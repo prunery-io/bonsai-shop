@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat demo</title>
+<link rel="stylesheet" href="demos.css">
+<style>
+  :root{ --fig:'Figtree',system-ui,-apple-system,sans-serif; color-scheme:dark }
+  body{ margin:0; background:#120d07; color:#d8ccbb; font:15px/1.6 var(--fig) }
+  .page{ max-width:860px; margin:0 auto; padding:48px 24px 80px }
+  h1{ font-size:28px; margin:0 0 10px; color:#ece2d4; letter-spacing:-.01em }
+  h2{ font-size:19px; margin:44px 0 6px; color:#ece2d4 }
+  .sub{ color:#9a8c78; margin:0 0 8px; max-width:64ch }
+</style>
+</head>
+<body>
+  <div class="page">
+    <h1>Chat demo</h1>
+    <p class="sub">The same buildout as the terminal, but a chat pane. Pick a flow up top, click a step to jump. Three blocks below: a DM, a channel thread, and the Claude Code desktop skin.</p>
+
+    <h2>DM</h2>
+    <div class="fc" data-fc data-fc-wpm="150" data-fc-claude-wpm="460">
+      <div class="fc-pills" role="group" aria-label="pick a flow">
+        <button type="button" class="fc-pill" data-fc-pill="0" aria-pressed="true">ask it</button>
+        <button type="button" class="fc-pill" data-fc-pill="1" aria-pressed="false">bonk it</button>
+        <button type="button" class="fc-pill" data-fc-pill="2" aria-pressed="false">it hedges</button>
+      </div>
+      <div class="fc-app">
+        <div class="fc-head">
+          <img class="fc-ava" src="avatar.png" alt="">
+          <span class="fc-title">pruniversity</span>
+          <span class="fc-tabs"><b>Chat</b></span>
+        </div>
+        <div class="fc-steps" data-fc-steps></div>
+        <div class="fc-thread" data-fc-screen></div>
+        <div class="fc-note" data-fc-note></div>
+        <div class="fc-compose">
+          <div class="fc-input fc-empty" data-fc-input data-ph="Type a message">
+            <span data-fc-input-tx></span><span class="fc-caret" data-fc-caret></span>
+          </div>
+          <div class="fc-send" data-fc-send aria-hidden="true">&#10148;</div>
+        </div>
+      </div>
+      <div class="fc-ctl"><button type="button" class="fc-replay" data-fc-replay>&#8635; replay</button>
+        <span class="fc-cap">pick a flow up top &middot; click a step to jump</span></div>
+      <script type="application/json" data-fc-scenarios>
+      [
+        {"label":"ask it",
+         "chapters":[
+           {"label":"you ask","at":0,"note":"<b>Ask it the way you'd ask a teammate.</b> No command, no flags."},
+           {"label":"it answers","at":2,"note":"<b>An answer with a confidence read.</b> Green means it's standing behind this one."},
+           {"label":"where's this from","at":3,"note":"<b>Hit the ⋯ and ask where it came from.</b> Every answer shows its receipts: who taught it, and the docs behind it."}
+         ],
+         "seq":[
+           {"t":"user","s":"what's actually in the day-one journey?","at":"9/2 10:14 AM"},
+           {"t":"typing","ms":2100},
+           {"t":"reply","conf":"confident","at":"9/2 10:14 AM","s":"Four stops, in order: **what Claude Code is**, **the permission model**, **skills and slash commands**, and a short project where you wire up a hook.\n\nWorth knowing before you assign it: a journey names its stops, it doesn't copy them. So editing the skills lesson changes what everybody on day-one sees, including people halfway through. Progress is derived from the stops, so a reordered journey doesn't reset anyone.\n\nThe fourth stop is the only one that needs a repo in front of you."},
+           {"t":"act","btn":"more","pick":"source"},
+           {"t":"source","items":[
+             {"taught":"alex","s":"A journey names its stops rather than copying them, so editing a lesson changes it for everybody enrolled."},
+             {"taught":"alex","s":"Progress is derived from the stops and lives in the progress file, not in the journey."},
+             {"src":"the docs","url":"pruniversity.prunery.io/journey/day-one","s":"day-one: four stops, ending in a hook-wiring project that needs a local repo.","internal":"Internal doc","public":"Public doc"}
+           ]},
+           {"t":"idle"}
+         ]},
+
+        {"label":"bonk it",
+         "chapters":[
+           {"label":"you ask","at":0,"note":"<b>A perfectly reasonable question</b> with a stale answer behind it."},
+           {"label":"it's wrong","at":2,"note":"<b>Confident and out of date.</b> The worst combination, and the one worth catching."},
+           {"label":"you bonk it","at":3,"note":"<b>👊 Bonk, then say what it should have said.</b> The correction is filed under your name and the old answer is retired."}
+         ],
+         "seq":[
+           {"t":"user","s":"how do i assign a journey to somebody?","at":"9/2 2:31 PM"},
+           {"t":"typing","ms":1700},
+           {"t":"reply","conf":"confident","at":"9/2 2:31 PM","s":"Edit the progress file for that person and add the journey id to their `enrolled` list by hand, then redeploy."},
+           {"t":"act","btn":"bonk","correction":"there's a command for it now: npm run journey -- --who <person> --assign <journey> --by <you>. hand-editing the progress file is the old way."},
+           {"t":"idle"}
+         ]},
+
+        {"label":"it hedges",
+         "chapters":[
+           {"label":"you ask","at":0,"note":"<b>A question that reaches past what it knows.</b>"},
+           {"label":"it hedges","at":2,"note":"<b>Amber, and it says why.</b> A guess labelled as a guess is worth more than a confident wrong answer."}
+         ],
+         "seq":[
+           {"t":"user","s":"does a new journey show up without a deploy?","at":"9/2 4:02 PM"},
+           {"t":"typing","ms":1900},
+           {"t":"reply","conf":"hedge","at":"9/2 4:02 PM","s":"Pretty sure it doesn't. Journeys are read at build time, so a new one needs a deploy before anybody can be put on it, and an *assignment* to an existing journey lands without one.\n\nI'm hedging because I've only got the build-time read confirmed, not the assignment path. If it matters, assign it locally first and watch whether the catalog picks it up."},
+           {"t":"idle"}
+         ]}
+      ]
+      </script>
+    </div>
+
+    <h2>Channel thread</h2>
+    <div class="fc" data-fc data-fc-layout="channel" data-fc-wpm="150" data-fc-claude-wpm="460"
+         data-fc-avatar="avatar.png" data-fc-name="pruniversity">
+      <div class="fc-app">
+        <div class="fc-head">
+          <span class="fc-title"># onboarding</span>
+          <span class="fc-tabs"><b>Posts</b><span>Files</span></span>
+        </div>
+        <div class="fc-steps" data-fc-steps></div>
+        <div class="fc-thread" data-fc-screen></div>
+        <div class="fc-note" data-fc-note></div>
+        <div class="fc-compose">
+          <div class="fc-input fc-empty" data-fc-input data-ph="Reply in thread">
+            <span data-fc-input-tx></span><span class="fc-caret" data-fc-caret></span>
+          </div>
+          <div class="fc-send" data-fc-send aria-hidden="true">&#10148;</div>
+        </div>
+      </div>
+      <div class="fc-ctl"><button type="button" class="fc-replay" data-fc-replay>&#8635; replay</button>
+        <span class="fc-cap">click a step to jump</span></div>
+      <script type="application/json" data-fc-scenarios>
+      [
+        {"label":"it chimes in",
+         "chapters":[
+           {"label":"the thread","at":0,"note":"<b>A normal channel question.</b> Nobody addressed the bot."},
+           {"label":"teammates guess","at":2,"note":"<b>Two half-answers.</b> Both close, neither complete."},
+           {"label":"it chimes in","at":4,"note":"<b>It volunteers only when it's grounded.</b> Same chip, same receipts, rendered flat instead of as a bubble."}
+         ],
+         "seq":[
+           {"t":"post","from":"a teammate","title":"new hire starts monday","s":"what do i put them on first? there's like six journeys in the list and i don't know which one isn't half-built","at":"9/2 9:05 AM"},
+           {"t":"expander","label":"Open 3 replies"},
+           {"t":"msg","from":"another teammate","s":"day-one is the safe one i think? i put someone on it in july and it was fine","at":"9/2 9:11 AM"},
+           {"t":"msg","from":"a third teammate","s":"there's also the mcp one but i'd hold off, i don't think the last two stops exist yet","at":"9/2 9:14 AM"},
+           {"t":"reply","conf":"confident","at":"9/2 9:16 AM","s":"day-one is the one to use. Four stops, all published, and the last one is a small hook-wiring project rather than another read.\n\nThe MCP journey is real but two of its five stops are still drafts, so somebody put on it today would hit a dead end at stop three."},
+           {"t":"learn","s":"noted that the MCP journey's drafts are blocking assignment"},
+           {"t":"idle"}
+         ]}
+      ]
+      </script>
+    </div>
+
+    <h2>Claude Code desktop skin</h2>
+    <div class="fc" data-fc data-fc-skin="cc" data-fc-wpm="150" data-fc-claude-wpm="520">
+      <div class="fc-app">
+        <div class="fc-head">
+          <span class="fc-ava fc-ava-claude">&#10035;</span>
+          <span class="fc-title">Claude Code</span>
+          <span class="fc-tabs"><b>Code</b></span>
+        </div>
+        <div class="fc-steps" data-fc-steps></div>
+        <div class="fc-thread" data-fc-screen></div>
+        <div class="fc-note" data-fc-note></div>
+        <div class="fc-compose">
+          <div class="fc-input fc-empty" data-fc-input data-ph="Ask Claude">
+            <span data-fc-input-tx></span><span class="fc-caret" data-fc-caret></span>
+          </div>
+          <div class="fc-send" data-fc-send aria-hidden="true">&#10148;</div>
+        </div>
+      </div>
+      <div class="fc-ctl"><button type="button" class="fc-replay" data-fc-replay>&#8635; replay</button>
+        <span class="fc-cap">click a step to jump</span></div>
+      <script type="application/json" data-fc-scenarios>
+      [
+        {"label":"the handoff",
+         "chapters":[
+           {"label":"you ask","at":0,"note":"<b>A right-aligned bubble, the way the real app does it.</b> No timestamp, no avatar."},
+           {"label":"it works","at":2,"note":"<b>Muted chevron lines for tool steps,</b> with diff counts where a file changed."},
+           {"label":"the artifact","at":5,"note":"<b>A published page instead of a wall of terminal output.</b>"}
+         ],
+         "seq":[
+           {"t":"user","s":"which journeys have stops that aren't published yet?"},
+           {"t":"tool","label":"called pruniversity_journeys","ms":900},
+           {"t":"claude","s":"Two of the six have gaps.","bullets":["**mcp-basics**: stops 3 and 4 are drafts, so anyone assigned stalls at stop three.","**shipping-safely**: stop 2 points at a lesson id that doesn't exist any more."]},
+           {"t":"tool","label":"edited journeys.json","add":4,"del":11,"ms":1100},
+           {"t":"claude","s":"Pulled the dead stop out of `shipping-safely` and left `mcp-basics` alone, since its drafts are real work in progress rather than a mistake. Put the rundown on a page:"},
+           {"t":"artifact","title":"Journey stop coverage"},
+           {"t":"idle"}
+         ]}
+      ]
+      </script>
+    </div>
+  </div>
+  <script src="chat.js" defer></script>
+</body>
+</html>

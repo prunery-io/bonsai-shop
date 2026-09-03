@@ -1,0 +1,193 @@
+/* board.css — a review-queue card, styled as an animated demo.
+   The card/scope/axis/sib/modal rules are a self-contained review-board component, wrapped in
+   @scope (.fb) so they namespace to the demo without a single selector rename. The palette vars
+   and the fb- chrome (stage, cursor, pills, note, bar) are the only additions. Re-lift the @scope
+   block if the board this is modeled on restyles.
+
+   The palette is the same frozen dark Prunery cut as demos.css (ft-/fc-), re-valued by role so a
+   page carrying both components reads as one thing. It stays dark in both themes on purpose, same
+   reasoning as the terminal and chat demos: a review card that goes cream in light mode stops
+   reading like a real card. */
+.fb{
+  --fig:'Figtree',system-ui,-apple-system,sans-serif;
+  --ink:#120d07; --ink-2:#1b140d; --ink-3:#241b12; --line:#33271b;
+  --yellow:#f5b800; --blue:#5fb6cd; --blue-2:#0b6278; --blue-3:#073f4d;
+  --text:#ece2d4; --muted:#9a8c78; --dim:#7a6c58;
+  --good:#76c26c; --good-bg:#1d2b15; --bad:#e0705a; --bad-bg:#3a1c15;
+  --edit:#f5b800; --edit-bg:#3a2b08; --warn:#f5b800; --warn-bg:#3a2b08;
+  --purp:#6fa8b0; --purp-bg:#1b2c2b;
+  --on:#ece2d4; --ring:0 0 0 3px rgba(11,98,120,.2);
+  --radius:12px; --radius-sm:8px;
+  position:relative; margin:22px 0;
+}
+
+@scope (.fb){
+  :scope{ font:15px/1.5 var(--fig); color:var(--text) }
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  .card{background:var(--ink-2); border:1px solid var(--line); border-left:4px solid var(--line); border-radius:var(--radius); display:grid; grid-template-columns:1fr 312px; overflow:hidden; transition:border-color .2s,opacity .2s}
+  .card.st-approve{border-left-color:var(--good)} .card.st-edit{border-left-color:var(--edit)} .card.st-reject{border-left-color:var(--bad); opacity:.5}
+  .card.newfam{border-left-color:var(--purp)}
+
+  .body{padding:15px 17px; min-width:0}
+  .meta{display:flex; gap:8px; align-items:center; margin-bottom:11px; flex-wrap:wrap}
+  .tag{font-size:11px; padding:2px 9px; border-radius:999px; background:var(--ink-3); color:var(--yellow); font-weight:600}
+  .tag.newfam{color:var(--purp); border:1px dashed var(--purp); background:var(--purp-bg)}
+  .conf{font-size:11px; color:var(--dim)} .conf b{color:var(--muted); font-weight:600} .conf.lo b{color:var(--warn)}
+  .cosign{font-size:11px; padding:2px 9px; border-radius:999px; background:var(--good-bg); color:var(--good); font-weight:600}
+  .cov{font-size:11px; padding:2px 9px; border-radius:999px; font-weight:600}
+  .cov.full{background:var(--good-bg); color:var(--good)}
+  .cov.partial{background:var(--warn-bg); color:var(--warn)}
+  .cov.none{background:var(--ink-3); color:var(--dim)}
+  .sib-cov{display:flex; gap:5px; flex-wrap:wrap}
+  .sib-cov .cov{font-size:9.5px; padding:1px 7px}
+  .linkdoc{border:1px dashed var(--line); background:transparent; color:var(--dim); font-size:10.5px; font-weight:600; padding:2px 8px; border-radius:6px; cursor:pointer}
+  .linkdoc:hover{color:var(--blue); border-color:var(--blue-2)}
+  .scopewarn{margin-top:9px; font-size:11.5px; color:var(--warn); background:var(--warn-bg); border:1px solid var(--warn); border-radius:var(--radius-sm); padding:7px 11px; font-weight:600}
+  .idtag{font-size:11px; color:var(--dim); margin-left:auto; font-family:ui-monospace,monospace}
+  .dtag{font-size:11px; color:var(--muted); padding:2px 9px; border-radius:999px; background:var(--ink-3)}
+  .cov-block .lead{color:var(--blue-2)}
+  .fam-chip{cursor:pointer} .fam-chip .pen{opacity:.5; font-size:10px} .fam-chip:hover{filter:brightness(1.12)}
+
+  select.pick{font:inherit; font-size:12px; background:var(--ink-3); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:3px 8px; cursor:pointer; max-width:170px}
+  select.pick:focus{outline:none; border-color:var(--blue-2)}
+  select.pick.unk{background:var(--warn-bg); color:var(--warn); border-color:var(--warn); font-weight:700}
+  select.pick.dom{max-width:150px}
+  .pick.flash{box-shadow:var(--ring); border-color:var(--blue-2)}
+
+  .fact{width:100%; background:transparent; color:var(--text); border:1px solid transparent; border-radius:var(--radius-sm); padding:8px 10px; font:inherit; resize:none; min-height:54px; line-height:1.55}
+  .fact:hover{border-color:var(--line)}
+  .rawline{margin-top:8px; font-size:12px; color:var(--dim)} .rawline .mono{color:var(--dim)} .rawline b{color:var(--muted)}
+  .linkchip{display:inline-flex; align-items:center; gap:5px; background:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 4px 2px 9px; font-size:11px; max-width:100%}
+  .lk-u{color:var(--blue); text-decoration:none; max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .lk-x{border:none; background:transparent; color:var(--dim); cursor:pointer; font-size:11px; line-height:1; padding:2px 5px; border-radius:999px}
+
+  .scope{margin-top:12px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:10px 12px; background:var(--ink); border:1px solid var(--line); border-radius:var(--radius-sm)}
+  .scope .lead{font-size:10.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--dim); font-weight:700}
+  .axis{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--muted)}
+  .axis .an{color:var(--dim); text-transform:capitalize}
+  .sens{border:1px solid var(--line); background:transparent; color:var(--dim); font-size:10px; font-weight:700; padding:2px 7px; border-radius:999px; cursor:pointer}
+  .sens.on{background:var(--warn-bg); color:var(--warn); border-color:var(--warn)}
+  .axis.block .an{color:var(--warn); font-weight:700}
+  .willask{font-size:10.5px; color:var(--warn); font-weight:700}
+  .noaxes{font-size:11.5px; color:var(--dim); font-style:italic}
+  .addax{border:1px dashed var(--line); background:transparent; color:var(--dim); font-size:11px; padding:2px 8px; border-radius:6px; cursor:pointer}
+  .addax:hover{color:var(--blue); border-color:var(--blue-2)}
+  @keyframes fbaxisin{from{opacity:0; transform:translateY(-4px)} to{opacity:1; transform:none}}
+  .axis.fresh{animation:fbaxisin .35s ease-out}
+
+  .actions{display:flex; gap:8px; margin-top:12px}
+  .act{border:1px solid var(--line); background:var(--ink-3); color:var(--muted); padding:6px 13px; border-radius:var(--radius-sm); font-size:13px; cursor:pointer; font-weight:600; display:inline-flex; align-items:center; gap:6px}
+  .act:hover{color:var(--text)}
+  .act.keep.on{background:var(--good-bg); color:var(--good); border-color:var(--good)}
+  .act.drop.on{background:var(--bad-bg); color:var(--bad); border-color:var(--bad)}
+  .act .k{font-size:10px; opacity:.6; font-family:ui-monospace,monospace}
+
+  .sibs{background:var(--ink); border-left:1px solid var(--line); padding:13px 15px; min-width:0}
+  .sibs h4{margin:0 0 4px; font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--dim); font-weight:700}
+  .sibs .sub{font-size:11.5px; color:var(--dim); margin-bottom:10px}
+  .sib{background:var(--ink-2); border:1px solid var(--line); border-radius:var(--radius-sm); padding:9px 11px; margin-bottom:9px; font-size:12.5px; line-height:1.45; color:var(--muted); transition:border-color .2s,opacity .2s}
+  .sib .stop{display:flex; justify-content:space-between; gap:8px; margin-bottom:5px; align-items:center}
+  .sim{font-size:10px; font-weight:700; padding:1px 7px; border-radius:999px; white-space:nowrap}
+  .sim.hi{background:var(--edit-bg); color:var(--edit)} .sim.mid{background:var(--ink-3); color:var(--muted)} .sim.con{background:var(--bad-bg); color:var(--bad)}
+  .sib .verbs{display:flex; gap:5px; margin-top:7px}
+  .verb{background:transparent; border:1px solid var(--line); color:var(--dim); font-size:10.5px; padding:3px 8px; border-radius:6px; cursor:pointer; font-weight:600}
+  .verb:hover{color:var(--text); border-color:var(--muted)}
+  .verb.on.supersede{background:var(--bad-bg); color:var(--bad); border-color:var(--bad)}
+  .verb-done,.verb-busy{font-size:10.5px; padding:3px 8px; border-radius:6px; font-weight:700}
+  .verb-done{color:var(--edit); border:1px solid var(--edit); background:var(--edit-bg)}
+  .verb-note{font-size:10.5px; color:var(--dim); align-self:center}
+  .sib.acted-merged{border-color:var(--edit); opacity:.72}
+  .sib.acted-merged .sib-text{text-decoration:line-through; text-decoration-color:var(--edit)}
+  @keyframes factflash{0%{background:var(--edit-bg); border-color:var(--edit)} 55%{background:var(--edit-bg); border-color:var(--edit)} 100%{background:transparent; border-color:transparent}}
+  .fact.flash{animation:factflash 2s ease-out}
+
+  /* modals: the board's chrome, re-anchored inside the demo stage instead of the viewport */
+  .modal-overlay{position:absolute; inset:0; z-index:60; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:20px; animation:fbfade .18s ease-out}
+  .modal-overlay[hidden]{display:none}
+  .modal{background:var(--ink-2); border:1px solid var(--line); border-radius:16px; width:min(440px,100%); padding:18px 20px; box-shadow:0 24px 70px rgba(0,0,0,.5); animation:fbmodalin .22s cubic-bezier(.22,.61,.36,1)}
+  @keyframes fbfade{from{opacity:0} to{opacity:1}}
+  @keyframes fbmodalin{from{opacity:0; transform:translateY(10px) scale(.97)} to{opacity:1; transform:none}}
+  .modal-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px}
+  .modal-head h3{margin:0; font-size:16px; color:var(--text)}
+  .mclose{background:transparent; border:none; color:var(--dim); font-size:18px; cursor:pointer; line-height:1}
+  .ask-input{width:100%; background:var(--ink); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font:inherit; font-size:14px}
+  .ask-input.focus{outline:none; border-color:var(--blue-2); box-shadow:var(--ring)}
+  .seg{display:flex; gap:8px; margin-bottom:12px}
+  .seg-opt{flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:3px; background:var(--ink); color:var(--muted); border:1px solid var(--line); border-radius:10px; padding:9px 12px; cursor:pointer; font:inherit; font-size:13px; font-weight:650; text-align:left}
+  .seg-opt.on{border-color:var(--blue-2); background:var(--blue-3); color:var(--on)}
+  .seg-sub{font-size:11px; font-weight:500; opacity:.8}
+  .gloss-list{max-height:170px; overflow:auto; margin-bottom:12px}
+  .gloss-row{display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); font-size:12.5px}
+  .gloss-c{color:var(--text); font-weight:600}
+  .gloss-t{color:var(--blue); font-size:10.5px; font-weight:600; background:var(--ink-3); padding:1px 8px; border-radius:999px; justify-self:center}
+  .gloss-p{color:var(--muted); text-align:right}
+  .gloss-add{display:flex; gap:8px; margin-bottom:4px}
+  .gloss-add .ask-input{font-size:12.5px; padding:8px 10px}
+  .modal-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:14px}
+  .btn{border:none; border-radius:var(--radius-sm); padding:10px 18px; font-size:14px; font-weight:650; cursor:pointer}
+  .btn.ghost{background:var(--ink-3); color:var(--muted); border:1px solid var(--line)}
+  .btn.primary{background:var(--yellow); color:#241a00}
+
+  /* the faux dropdown the cursor opens (a native select can't be animated) */
+  .fb-menu{position:absolute; z-index:72; background:var(--ink-2); border:1px solid var(--blue-2); border-radius:10px; padding:5px; box-shadow:0 14px 34px rgba(0,0,0,.45); max-height:180px; overflow:auto; animation:fbmenuin .15s ease-out}
+  @keyframes fbmenuin{from{opacity:0; transform:translateY(-6px)} to{opacity:1; transform:none}}
+  .fb-menu-opt{padding:6px 12px; border-radius:6px; font-size:12px; color:var(--muted); white-space:nowrap; cursor:pointer}
+  .fb-menu-opt.hot{background:var(--blue-3); color:var(--on)}
+
+  @media (max-width:760px){ .card{grid-template-columns:1fr} .sibs{border-left:none; border-top:1px solid var(--line)} }
+}
+
+/* ---- fb- chrome: the framing the board itself doesn't have (stage, cursor, walkthrough, bar) ---- */
+.fb-stage{position:relative; overflow:hidden; background:var(--ink); border:1px solid var(--line); border-radius:var(--radius); padding:18px}
+.fb-cursor{position:absolute; left:0; top:0; width:24px; height:24px; z-index:80; pointer-events:none; opacity:0; transition:transform .55s cubic-bezier(.22,.61,.36,1), opacity .3s; filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.fb-cursor.show{opacity:1}
+.fb-cursor.press{transform-origin:top left}
+.fb-cursor svg{display:block; width:100%; height:100%}
+.fb-cursor .fb-ring{position:absolute; left:-8px; top:-8px; width:40px; height:40px; border-radius:999px; border:2px solid var(--blue); opacity:0}
+.fb-cursor.press .fb-ring{animation:fbring .45s ease-out}
+@keyframes fbring{0%{opacity:.7; transform:scale(.3)} 100%{opacity:0; transform:scale(1)}}
+
+.fb-bar{display:flex; align-items:center; gap:14px; margin-top:14px; padding:12px 14px; background:var(--ink-2); border:1px solid var(--line); border-radius:var(--radius)}
+.fb-bar .note{font-size:12.5px; color:var(--muted)} .fb-bar .note b{color:var(--text)} .fb-bar .spacer{flex:1}
+.fb-commit{border:none; border-radius:var(--radius-sm); padding:9px 16px; font-size:13.5px; font-weight:650; background:var(--yellow); color:#241a00; cursor:pointer; opacity:.45}
+.fb-commit.live{opacity:1}
+
+.fb-toast{position:absolute; left:50%; bottom:16px; transform:translateX(-50%) translateY(8px); background:var(--good-bg); color:var(--good); border:1px solid var(--good); padding:9px 16px; border-radius:999px; font-size:13px; font-weight:600; opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; z-index:75}
+.fb-toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+.fb-toast.err{background:var(--bad-bg); color:var(--bad); border-color:var(--bad)}
+
+.fb-pills{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px}
+.fb-pill{background:var(--ink-2); color:var(--muted); border:1px solid var(--line); padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer}
+.fb-pill:hover{color:var(--text)}
+.fb-pill.on{background:var(--yellow); color:#241a00; border-color:var(--yellow)}
+
+.fb-steps{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px}
+.fb-step{background:var(--ink-2); color:var(--dim); border:1px solid var(--line); padding:5px 11px; border-radius:999px; font-size:12px; font-weight:600; cursor:pointer}
+.fb-step:hover{color:var(--text)}
+.fb-step.on{background:var(--blue-3); color:var(--on); border-color:var(--blue-2)}
+.fb-note{margin-top:12px; font-size:13px; color:var(--muted); line-height:1.55; min-height:1.5em}
+.fb-note b{color:var(--text)}
+.fb-note a{color:var(--blue); text-decoration:none} .fb-note a:hover{text-decoration:underline}
+
+/* the board framed as an MCP App inside a Claude Desktop window (the popout demo) */
+.fb-claude{border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 22px 55px rgba(0,0,0,.4)}
+.fb-claude-bar{display:flex; align-items:center; gap:9px; padding:9px 13px; background:var(--ink-3); border-bottom:1px solid var(--line)}
+.fb-claude-bar .dots{display:flex; gap:6px}
+.fb-claude-bar .dots i{width:11px; height:11px; border-radius:999px; display:block}
+.fb-claude-bar .dots i:nth-child(1){background:#ff5f57} .fb-claude-bar .dots i:nth-child(2){background:#febc2e} .fb-claude-bar .dots i:nth-child(3){background:#28c840}
+.fb-claude-bar .ttl{font-size:12.5px; color:var(--muted); font-weight:600}
+.fb-claude-bar .tag2{margin-left:auto; font-size:11px; color:var(--dim); font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.fb-claude-chat{padding:14px 16px; display:flex; flex-direction:column; gap:11px; background:var(--ink)}
+.fb-cc-user{align-self:flex-end; max-width:82%; background:var(--ink-3); border:1px solid var(--line); color:var(--text); padding:8px 12px; border-radius:12px 12px 3px 12px; font-size:13px}
+.fb-cc-asst{display:flex; gap:9px; align-items:flex-start}
+.fb-cc-ava{flex:0 0 auto; width:22px; height:22px; border-radius:6px; background:#d97757; color:#2a0f06; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:14px}
+.fb-cc-asst .tx{font-size:13px; color:var(--text); padding-top:2px}
+.fb-cc-tool{display:inline-flex; align-items:center; gap:7px; margin-top:5px; font-size:12px; color:var(--dim); font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.fb-cc-tool .chev{color:var(--blue-2)}
+.fb-claude .fb-stage{border:none; border-radius:0; border-top:1px solid var(--line)}
+
+.fb-ctl{display:flex; align-items:center; gap:12px; margin-top:12px}
+.fb-replay{background:var(--ink-2); color:var(--muted); border:1px solid var(--line); padding:6px 13px; border-radius:999px; font-size:13px; cursor:pointer}
+.fb-replay:hover{color:var(--text)}
+.fb-cap{font-size:12px; color:var(--dim)}

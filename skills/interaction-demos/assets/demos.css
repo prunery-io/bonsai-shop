@@ -1,0 +1,497 @@
+/* interaction demos: the animated Claude terminal and the chat / Claude Code desktop pane.
+   the chrome stays dark in both themes, because a terminal that goes cream in light mode
+   stops reading as a terminal. the palette is a frozen dark cut of the prunery brand for
+   that reason, so this file drops into any page without a token sheet behind it. */
+
+.ft, .fc {
+  --fig:'Figtree',system-ui,-apple-system,sans-serif;
+  --bg:#120d07;
+  --surface:#1b140d;
+  --surface-2:#241b12;
+  --line:#33271b;
+  --sunk:#0f0b06;
+  --sunk-2:#0b0805;
+  --ink:#ece2d4;
+  --body:#d8ccbb;
+  --slate:#9a8c78;
+  --mute:#7a6c58;
+  --brand:#0b6278;
+  --brand-bright:#f5b800;
+  --brand-deep:#073f4d;
+  --motion:#5fb6cd;
+  --mono:#7cc0d2;
+  --green:#76c26c;
+  --yellow:#f5b800;
+  --blue:#7fb6d8;
+  --danger:#e0705a;
+  --mono-face:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color:var(--body);
+}
+.ft *, .fc * { box-sizing:border-box; }
+
+.ft{margin:10px 0 24px}
+.ft-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.ft-pill{font:600 13px/1.4 var(--fig);background:transparent;
+     border:1px solid var(--line);color:var(--slate);border-radius:999px;
+     padding:6px 13px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.ft-pill:hover{border-color:var(--motion);color:var(--ink)}
+.ft-pill[aria-pressed="true"]{border-color:var(--brand-bright);color:var(--ink);
+     background:rgba(255,182,24,.12)}
+.ft-pill:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+
+.ft-term{background:var(--sunk);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+     box-shadow:0 18px 44px rgba(0,0,0,.35)}
+.ft-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;
+     border-bottom:1px solid var(--line);background:var(--surface-2)}
+.ft-dot{width:10px;height:10px;border-radius:50%}
+.ft-d1{background:var(--green)}.ft-d2{background:var(--brand-bright)}.ft-d3{background:var(--motion)}
+.ft-bar .ft-t{margin-left:10px;font-size:12px;color:var(--slate);font-weight:500}
+.ft-bar .ft-t b{color:var(--ink)}
+/* walkthrough step pills, a strip in the window's top chrome under the title bar */
+.ft-steps{display:flex;flex-wrap:wrap;gap:6px;padding:9px 13px;
+     border-bottom:1px solid var(--line);background:var(--sunk-2)}
+.ft-step{font:600 12px/1 var(--fig);background:transparent;
+     border:1px solid var(--line);color:var(--slate);border-radius:999px;padding:5px 11px;
+     cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.ft-step:hover{border-color:var(--motion);color:var(--ink)}
+.ft-step.on{border-color:var(--brand-bright);color:var(--ink);background:rgba(255,182,24,.14)}
+.ft-step:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+.ft-body{font-family:var(--mono-face);font-size:13px;
+     line-height:1.7;padding:16px 16px 18px;color:var(--ink);height:360px;overflow-y:auto;
+     white-space:pre-wrap;word-break:break-word}
+
+/* runtime-injected line classes */
+.ft-pr{color:var(--green);font-weight:700}
+.ft-cmd{color:var(--ink)}
+.ft-mk{color:var(--motion);font-weight:700}
+.ft-out{color:var(--body)}
+.ft-path{color:var(--motion)}
+.ft-amb{color:var(--brand-bright);font-weight:600}
+.ft-ok{color:var(--green);font-weight:700}
+.ft-dim{color:var(--slate)}
+.ft-tx{white-space:pre-wrap}
+.ft-sp{color:var(--motion);font-weight:700;display:inline-block;width:1ch}
+.ft-cur{display:inline-block;width:8px;height:15px;background:var(--green);
+     vertical-align:-3px;margin-left:2px}
+.ft-cur.ft-blink{animation:ft-bl 1.1s steps(1) infinite}
+.ft-blk{opacity:0;transform:translateY(6px);transition:opacity .34s ease,transform .34s ease}
+.ft-blk.in{opacity:1;transform:none}
+@keyframes ft-bl{50%{opacity:0}}
+
+/* content strip inside the window at the bottom, mirroring the steps strip up top;
+   follows the active step in a walkthrough. same dark chrome so it reads as part
+   of the terminal, not a detached callout. */
+.ft-note{border-top:1px solid var(--line);background:var(--sunk-2);padding:13px 16px;
+     color:var(--body);font-size:13.5px;line-height:1.5}
+.ft-note b{color:var(--ink);font-weight:600}
+.ft-note img{display:block;max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:10px}
+/* optional "learn more" link on a step's note */
+.ft-more{display:inline-block;margin-left:4px;color:var(--motion);text-decoration:none;
+     font-weight:600;white-space:nowrap}
+.ft-more:hover{text-decoration:underline}
+.ft-more:focus-visible{outline:2px solid var(--motion);outline-offset:2px;border-radius:4px}
+
+.ft-ctl{display:flex;gap:12px;align-items:center;margin-top:14px}
+.ft-replay{font:600 13px/1 var(--fig);background:transparent;
+     border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 13px;cursor:pointer}
+.ft-replay:hover{border-color:var(--brand-bright)}
+.ft-replay:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+.ft-cap{font-size:12.5px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.ft-cur.ft-blink{animation:none}}
+
+/* ── fake chat demo (chat.js) ──────────────────────────────────────
+   a Teams/Slack-style conversation pane for a doc: user bubbles, the assistant's
+   answer with a confidence chip and the 👍 👎 👊 Bonk row, and the
+   "where's this from?" source card. all classes are fc- prefixed. themed on
+   the same tokens as the terminal above. */
+.fc{margin:10px 0 24px}
+.fc-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.fc-pill{font:600 13px/1.4 var(--fig);background:transparent;
+     border:1px solid var(--line);color:var(--slate);border-radius:999px;
+     padding:6px 13px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.fc-pill:hover{border-color:var(--motion);color:var(--ink)}
+.fc-pill[aria-pressed="true"]{border-color:var(--brand-bright);color:var(--ink);
+     background:rgba(255,182,24,.12)}
+.fc-pill:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+
+.fc-app{background:var(--sunk);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+     box-shadow:0 18px 44px rgba(0,0,0,.35)}
+.fc-head{display:flex;align-items:center;gap:10px;padding:11px 15px;
+     border-bottom:1px solid var(--line);background:var(--surface-2)}
+.fc-head .fc-ava{width:26px;height:26px;border-radius:7px;object-fit:cover;
+     background:var(--brand-bright);flex:0 0 auto}
+.fc-title{font-weight:700;color:var(--ink);font-size:14px}
+.fc-tabs{display:flex;gap:16px;margin-left:6px;font-size:13px;color:var(--slate);align-items:center}
+.fc-tabs b{color:var(--ink);font-weight:600;position:relative;padding-bottom:11px;margin-bottom:-11px}
+.fc-tabs b::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--motion)}
+
+/* walkthrough step pills, a strip under the header (mirrors .ft-steps) */
+.fc-steps{display:flex;flex-wrap:wrap;gap:6px;padding:9px 13px;
+     border-bottom:1px solid var(--line);background:var(--sunk-2)}
+.fc-step{font:600 12px/1 var(--fig);background:transparent;
+     border:1px solid var(--line);color:var(--slate);border-radius:999px;padding:5px 11px;
+     cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.fc-step:hover{border-color:var(--motion);color:var(--ink)}
+.fc-step.on{border-color:var(--brand-bright);color:var(--ink);background:rgba(255,182,24,.14)}
+.fc-step:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+
+.fc-thread{padding:16px 16px 8px;height:430px;overflow-y:auto;
+     display:flex;flex-direction:column;gap:3px}
+
+/* a message row; left = the assistant, right = you */
+.fc-line{display:flex;gap:9px;margin-top:11px;max-width:100%}
+.fc-line.fc-right{justify-content:flex-end;flex-direction:column;align-items:flex-end}
+.fc-line.fc-left{align-items:flex-start}
+.fc-line .fc-ava{width:30px;height:30px;border-radius:8px;object-fit:cover;
+     background:var(--brand-bright);flex:0 0 auto;margin-top:19px}
+.fc-col{display:flex;flex-direction:column;min-width:0;max-width:82%}
+.fc-meta{font-size:11.5px;color:var(--slate);margin:0 0 4px 2px}
+.fc-meta b{color:var(--ink);font-weight:600}
+.fc-meta-r{align-self:flex-end;margin:0 2px 4px 0}
+
+.fc-bubble{border-radius:10px;padding:9px 13px;font-size:14px;line-height:1.55;
+     color:var(--ink);max-width:78%;word-wrap:break-word}
+.fc-line.fc-right .fc-bubble{max-width:min(78%,520px)}
+.fc-you{background:var(--brand);border:1px solid color-mix(in srgb, var(--motion) 45%, var(--bg));border-top-right-radius:3px}
+.fc-asst{background:var(--surface);border:1px solid var(--line);border-top-left-radius:3px}
+.fc-body p{margin:0 0 9px}.fc-body p:last-child{margin:0}
+.fc-body b{color:#fff;font-weight:700}
+
+/* confidence chip, bottom-right of a the assistant bubble */
+.fc-conf{display:inline-flex;align-items:center;gap:6px;float:right;clear:both;
+     margin:6px 0 1px 12px;font-size:12px;font-weight:600;color:var(--slate)}
+.fc-cdot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.fc-c-ok .fc-cdot{background:var(--green)}.fc-c-ok{color:var(--green)}
+.fc-c-guess .fc-cdot{background:var(--blue)}.fc-c-guess{color:var(--blue)}
+
+/* action row under a the assistant message */
+.fc-actions{display:flex;gap:7px;margin:8px 0 0 2px}
+.fc-act{font:600 13px/1 var(--fig);background:var(--surface);
+     border:1px solid var(--line);color:var(--body);border-radius:7px;padding:7px 9px;
+     cursor:pointer;transition:border-color .15s,background .15s,color .15s,transform .12s}
+.fc-act:hover{border-color:var(--motion)}
+.fc-act:active{transform:scale(.94)}
+.fc-bonk{padding:7px 12px;color:var(--ink)}
+/* active action = yellow outline + faint tint, so the emoji stays legible */
+.fc-act.on{border-color:var(--brand-bright);background:rgba(255,182,24,.16);color:var(--ink)}
+.fc-bonk.on{background:rgba(255,182,24,.2)}
+.fc-act:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+
+/* the bonk correction form */
+.fc-correct{margin:12px 2px 4px}
+.fc-correct-q{font-size:15px;font-weight:600;color:var(--ink);margin-bottom:10px}
+.fc-correct-box{min-height:92px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);
+     padding:12px 14px;color:var(--ink);font-size:14px;line-height:1.55;white-space:pre-wrap}
+.fc-correct-box.fc-empty::before{content:attr(data-ph);color:var(--mute)}
+.fc-fix-caret{display:none;width:2px;height:16px;background:var(--motion);vertical-align:-3px;
+     margin-left:1px;animation:fc-cur 1.05s steps(1) infinite}
+.fc-send-fix{margin-top:12px;background:rgba(255,182,24,.14);border:1px solid var(--brand-bright);
+     color:var(--ink);font:600 14px/1 var(--fig);border-radius:9px;padding:11px 17px;
+     cursor:pointer;transition:background .12s}
+.fc-send-fix:hover{background:rgba(255,182,24,.22)}
+.fc-send-fix.on{background:rgba(255,182,24,.3)}
+
+/* the ⋯ overflow menu — how a doc reaches "where's this from?" / "challenge this" */
+.fc-menu{position:absolute;top:0;z-index:20;min-width:212px;
+     background:var(--surface-2);border:1px solid var(--line);border-radius:10px;
+     padding:6px;box-shadow:0 16px 36px rgba(0,0,0,.5)}
+.fc-mi{display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+     font:600 14px/1.3 var(--fig);background:transparent;border:0;
+     color:var(--ink);border-radius:7px;padding:9px 11px;cursor:pointer;
+     transition:background .12s,box-shadow .12s}
+.fc-mi:hover{background:rgba(255,255,255,.06)}
+.fc-mi.on{background:rgba(255,255,255,.06);box-shadow:0 0 0 2px var(--ink)}
+
+/* the assistant typing indicator */
+.fc-typing{display:inline-flex;gap:4px;align-items:center;padding:12px 14px}
+.fc-typing span{width:6px;height:6px;border-radius:50%;background:var(--slate);
+     animation:fc-blink 1.2s infinite}
+.fc-typing span:nth-child(2){animation-delay:.2s}.fc-typing span:nth-child(3){animation-delay:.4s}
+@keyframes fc-blink{0%,60%,100%{opacity:.3}30%{opacity:1}}
+/* the little streaming cursor at the tail of a reply as it types */
+.fc-typedot{display:inline-block;width:7px;height:14px;background:var(--motion);
+     vertical-align:-2px;margin-left:2px;animation:fc-cur 1.05s steps(1) infinite}
+@keyframes fc-cur{50%{opacity:0}}
+
+/* "where's this from?" source card */
+.fc-source{background:var(--sunk-2);border:1px solid var(--line);border-radius:10px;
+     padding:13px 15px;margin:12px 0 2px;font-size:13px;line-height:1.5}
+.fc-src-lead{font-weight:600;color:var(--ink);margin-bottom:8px}
+.fc-source ul{margin:0;padding-left:20px}
+.fc-source li{margin:0 0 7px;color:var(--body)}.fc-source li:last-child{margin:0}
+.fc-source b{color:var(--ink);font-weight:600}
+.fc-source .fc-url{color:var(--motion)}
+.fc-lks{display:block;margin-top:3px}
+.fc-lk{display:inline-block;margin-right:14px;color:var(--motion);text-decoration:none;font-weight:600}
+.fc-lk:hover{text-decoration:underline}
+.fc-lk-int{color:var(--slate)}
+
+/* a small centered system line (a bonk, a logged vote) */
+.fc-sys{align-self:center;text-align:center;margin:12px auto 2px;font-size:12.5px;
+     color:var(--slate);background:var(--surface-2);border:1px solid var(--line);
+     border-radius:999px;padding:5px 14px}
+.fc-sys b{color:var(--brand-bright);font-weight:600}
+
+/* 🌐 inline translation, revealed on the same card when a 2nd language is set */
+.fc-tr{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);clear:both}
+.fc-tr-lead{font-size:11px;font-weight:600;color:var(--slate);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+
+/* ── summary report card (the /report roll-up) + the Full-write-up handoff ── */
+.fc-col-wide{max-width:94%}
+.fc-report{background:var(--sunk-2);border:1px solid var(--line);border-radius:12px;
+     padding:15px 16px;margin-top:2px;font-size:13px;line-height:1.5;max-width:560px}
+.fc-rep-title{font-size:17px;font-weight:700;color:#fff;margin-bottom:4px}
+.fc-rep-lead{color:var(--body);margin-bottom:14px}
+.fc-rep-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:12px 14px;margin-bottom:14px}
+.fc-rep-tile .v{font-size:22px;font-weight:800;color:#fff;line-height:1.1}
+.fc-rep-tile .l{color:var(--slate);font-size:12px;margin-top:4px}
+.fc-rep-dh{font-weight:700;font-size:14px;color:#fff;margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+.fc-rep-map{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55}
+.fc-rep-row{white-space:nowrap}
+.fc-rep-nums{color:var(--mute)}
+.fc-rep-cell{display:inline-block;width:23px;text-align:left}
+.fc-g-q{color:var(--mute)}.fc-g-x{color:var(--danger);font-weight:700}
+.fc-g-m{color:var(--motion);font-weight:700}.fc-g-a{color:var(--brand-bright);font-weight:700}
+.fc-rep-legend{display:flex;flex-wrap:wrap;gap:14px;margin:9px 0 4px;color:var(--slate);font-size:11.5px}
+.fc-rep-legend b{font-family:ui-monospace,Menlo,monospace;margin-right:3px}
+.fc-rep-tbl{width:100%;border-collapse:collapse;margin:14px 0 4px;font-size:12.5px}
+.fc-rep-tbl th{background:none;color:var(--slate);text-transform:uppercase;letter-spacing:.4px;
+     font-size:10.5px;font-weight:600;padding:5px 8px;border-bottom:1px solid var(--line)}
+.fc-rep-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);color:var(--ink);vertical-align:top}
+.fc-sev{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.fc-sev-major{background:color-mix(in srgb, var(--danger) 70%, black)}.fc-sev-high{background:var(--danger)}
+.fc-sev-medium{background:var(--yellow)}.fc-sev-low{background:var(--slate)}
+.fc-rep-more{color:var(--slate);font-size:12px;font-style:italic;margin:3px 0 4px}
+.fc-rep-shout{margin:7px 0;color:var(--ink)}.fc-rep-shout b{color:#fff}
+.fc-rep-line{margin:7px 0;color:var(--ink)}.fc-rep-line b{color:#fff}
+.fc-rep-foot{margin-top:15px}
+.fc-rep-btn{font:600 13px/1 var(--fig);background:rgba(255,182,24,.14);
+     border:1px solid var(--brand-bright);color:var(--ink);border-radius:8px;padding:9px 15px;
+     cursor:pointer;transition:background .12s}
+.fc-rep-btn:hover{background:rgba(255,182,24,.22)}
+.fc-rep-btn.on{background:rgba(255,182,24,.28)}
+.fc-rep-caret{font-size:11px;opacity:.8}
+.fc-rep-hand{margin-top:13px;padding-top:14px;border-top:1px solid var(--line)}
+.fc-rep-hand-lead{color:var(--ink);margin-bottom:11px}
+.fc-rep-links{display:flex;flex-wrap:wrap;gap:9px}
+.fc-rep-link{font:600 13px/1 var(--fig);background:var(--surface-2);
+     border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px 14px;
+     cursor:pointer;transition:border-color .12s}
+.fc-rep-link:hover{border-color:var(--motion)}
+.fc-rep-hand-note{color:var(--slate);font-size:12px;margin:14px 0 5px}
+.fc-rep-cli{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--motion);
+     background:var(--sunk-2);border:1px solid var(--line);border-radius:7px;padding:9px 11px;
+     white-space:pre-wrap;word-break:break-word}
+/* Claude's own turn in the desktop handoff (no chip, no feedback row) */
+.fc-ava.fc-ava-claude{display:flex;align-items:center;justify-content:center;background:var(--brand-deep);
+     color:#d97757;font-size:16px;font-weight:700;overflow:visible}
+
+/* ── Claude Code desktop skin (data-fc-skin="cc") ─────────────────
+   the "In Claude Desktop" handoff, rendered like the real Claude Code app
+   (title bar, right-aligned user bubbles, flowing assistant prose with
+   muted tool-step chevron lines, an artifact card, a command bar), but
+   re-tinted to the doc's own dark-ink surfaces so it belongs on the page.
+   icons are inline SVG (currentColor) so they always render. */
+.fc[data-fc-skin=cc]{--ccbg:var(--sunk);--ccbar:var(--surface);--ccln:var(--line);--cctx:var(--ink);
+     --ccmut:var(--slate);--ccbub:var(--surface-2)}
+.fc[data-fc-skin=cc] .fc-app{background:var(--ccbg);border:1px solid var(--ccln);border-radius:12px;overflow:hidden}
+.fc[data-fc-skin=cc] .cc-titlebar{display:flex;align-items:center;gap:11px;padding:11px 14px;
+     background:var(--ccbar);border-bottom:1px solid var(--ccln);font-size:13px}
+.fc[data-fc-skin=cc] .cc-ic{color:var(--ccmut);flex:none;display:inline-flex;align-items:center}
+.fc[data-fc-skin=cc] .cc-ic svg{width:16px;height:16px;display:block}
+.fc[data-fc-skin=cc] .cc-tb-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cctx);font-weight:500}
+.fc[data-fc-skin=cc] .cc-tb-r{display:flex;align-items:center;gap:15px;flex:none}
+/* chapter strip: on the same chrome as the title bar so it blends, not a stray band */
+.fc[data-fc-skin=cc] .fc-steps{background:var(--ccbar);border-bottom:1px solid var(--ccln);margin:0;padding:9px 12px}
+.fc[data-fc-skin=cc] .fc-step{background:var(--ccbg);border:1px solid var(--ccln);color:var(--ccmut)}
+.fc[data-fc-skin=cc] .fc-step.on{border-color:var(--brand-bright);color:var(--cctx)}
+.fc[data-fc-skin=cc] .fc-thread{background:var(--ccbg);padding:18px 18px 8px}
+.fc[data-fc-skin=cc] .fc-note{background:var(--ccbar);border-top:1px solid var(--ccln);color:var(--body)}
+/* user turn: a right-aligned bubble (kept, per the real app) */
+.fc[data-fc-skin=cc] .fc-line.fc-right{margin:6px 0 20px}
+.fc[data-fc-skin=cc] .fc-bubble.fc-you{background:var(--ccbub);color:var(--cctx);border-radius:12px;
+     padding:10px 14px;font-size:14px;line-height:1.5;max-width:80%}
+.fc[data-fc-skin=cc] .fc-meta-r{display:none}
+/* assistant prose */
+.fc[data-fc-skin=cc] .cc-msg{color:var(--cctx);font-size:14.5px;line-height:1.62;margin:2px 0 15px;max-width:94%}
+.fc[data-fc-skin=cc] .cc-msg .cc-p{margin:0 0 11px}
+.fc[data-fc-skin=cc] .cc-msg .cc-p:last-child{margin-bottom:0}
+.fc[data-fc-skin=cc] .cc-code{font-family:var(--mono-face);font-size:12.5px;
+     background:var(--bg);border:1px solid var(--ccln);color:var(--mono);border-radius:6px;padding:1px 6px}
+.fc[data-fc-skin=cc] .cc-link{color:var(--blue);text-decoration:none;word-break:break-all}
+.fc[data-fc-skin=cc] .cc-link:hover{text-decoration:underline}
+.fc[data-fc-skin=cc] .cc-ul{margin:2px 0 13px;padding-left:20px;color:var(--cctx);font-size:14.5px;line-height:1.6}
+.fc[data-fc-skin=cc] .cc-ul li{margin:5px 0}
+/* muted tool-step chevron line (the "half terminalish" bit) */
+.fc[data-fc-skin=cc] .cc-tool{display:flex;align-items:center;gap:8px;color:var(--ccmut);font-size:13.5px;margin:2px 0 13px}
+.fc[data-fc-skin=cc] .cc-tool .cc-chev{color:var(--mute)}
+.fc[data-fc-skin=cc] .cc-diff{display:inline-flex;gap:6px;font-family:"SF Mono",Menlo,monospace;font-size:12.5px}
+.fc[data-fc-skin=cc] .cc-add{color:var(--green)}
+.fc[data-fc-skin=cc] .cc-del{color:var(--danger)}
+/* the published-artifact card */
+.fc[data-fc-skin=cc] .cc-art{margin:2px 0 15px}
+.fc[data-fc-skin=cc] .cc-artcard{display:inline-flex;align-items:center;gap:10px;max-width:340px;
+     background:var(--ccbub);border:1px solid var(--ccln);border-radius:9px;padding:10px 13px;text-decoration:none}
+.fc[data-fc-skin=cc] .cc-artcard svg{width:15px;height:15px;color:var(--ccmut);flex:none;display:block}
+.fc[data-fc-skin=cc] .cc-art-nm{color:var(--cctx);font-size:13.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc[data-fc-skin=cc] .cc-art-ch{color:var(--ccmut);font-size:16px}
+/* idle: the orange asterisk, the way Claude Code sits waiting */
+.fc[data-fc-skin=cc] .cc-idle{margin:4px 0 2px}
+.fc[data-fc-skin=cc] .cc-idle-star{color:#d97757;font-size:17px;display:inline-block}
+@media (prefers-reduced-motion:no-preference){.fc[data-fc-skin=cc] .cc-idle-star{animation:ccpulse 1.6s ease-in-out infinite}}
+@keyframes ccpulse{0%,100%{opacity:.5}50%{opacity:1}}
+/* command bar */
+.fc[data-fc-skin=cc] .cc-cmd{background:var(--ccbar);border-top:1px solid var(--ccln);padding:10px 12px 9px}
+.fc[data-fc-skin=cc] .cc-cmd-in{display:flex;align-items:center;gap:9px}
+.fc[data-fc-skin=cc] .cc-cmd .fc-input{flex:1;background:var(--ccbg);border:1px solid var(--ccln);border-radius:9px;
+     padding:10px 12px;color:var(--cctx);font-size:13.5px;min-height:0}
+.fc[data-fc-skin=cc] .cc-cmd .fc-input.fc-empty::before{content:attr(data-ph);color:var(--mute)}
+.fc[data-fc-skin=cc] .cc-cmd .fc-caret{background:var(--cctx)}
+.fc[data-fc-skin=cc] .cc-cmd-ret{color:var(--ccmut);flex:none;display:inline-flex}
+.fc[data-fc-skin=cc] .cc-cmd-ret svg{width:15px;height:15px;display:block}
+.fc[data-fc-skin=cc] .cc-cmdbar{display:flex;align-items:center;gap:13px;margin-top:9px;color:var(--ccmut);font-size:12.5px}
+.fc[data-fc-skin=cc] .cc-cmdbar svg{width:14px;height:14px;display:block}
+.fc[data-fc-skin=cc] .cc-cmdbar .cc-ic-b{display:inline-flex;align-items:center}
+.fc[data-fc-skin=cc] .cc-cmdbar .cc-sp{flex:1}
+.fc[data-fc-skin=cc] .cc-model{color:var(--body)}
+.fc[data-fc-skin=cc] .cc-ring{width:12px;height:12px;border-radius:50%;border:2px solid var(--ccln);border-top-color:#d97757;display:inline-block;flex:none}
+
+/* ── popout / split-view (cc skin) ────────────────────────────────
+   a title-bar trigger flips the content area into a chat|preview split.
+   the chat shrinks to skeleton "activity" bubbles; the preview panel gets
+   the room. the command bar underneath is untouched. */
+.fc[data-fc-skin=cc] .cc-pop{position:relative;background:none;border:0;padding:0;margin:0;cursor:pointer;
+     color:var(--ccmut);display:inline-flex;align-items:center}
+.fc[data-fc-skin=cc] .cc-pop svg{width:16px;height:16px;display:block}
+.fc[data-fc-skin=cc] .cc-pop:hover{color:var(--cctx)}
+.fc[data-fc-skin=cc] .cc-pop.on{color:var(--motion)}
+.fc[data-fc-skin=cc] .cc-pop.on::before{content:"";position:absolute;left:-8px;top:50%;transform:translateY(-50%);
+     width:2px;height:17px;border-radius:2px;background:var(--motion)}
+.fc[data-fc-skin=cc] .cc-stage{display:flex;align-items:stretch;overflow:hidden}
+.fc[data-fc-skin=cc] .cc-stage .fc-thread{flex:0 0 100%;transition:flex-basis .45s ease}
+.fc[data-fc-skin=cc] .cc-panel{flex:0 0 0%;opacity:0;overflow:hidden;background:var(--ccbg);border-left:1px solid var(--ccln);
+     display:flex;flex-direction:column;transition:flex-basis .45s ease,opacity .35s ease}
+.fc[data-fc-skin=cc] .fc-app.cc-popped .cc-stage .fc-thread{flex-basis:26%}
+.fc[data-fc-skin=cc] .fc-app.cc-popped .cc-panel{flex-basis:74%;opacity:1}
+/* skeleton chat bubbles (activity, not real text) */
+.fc[data-fc-skin=cc] .cc-skel-line{display:flex;margin:0 0 11px;opacity:0;transform:translateY(4px);transition:opacity .3s ease,transform .3s ease}
+.fc[data-fc-skin=cc] .cc-skel-line.in{opacity:1;transform:none}
+.fc[data-fc-skin=cc] .cc-skel-line.r{justify-content:flex-end}
+.fc[data-fc-skin=cc] .cc-skel{height:30px;max-width:90%;border-radius:13px;background:var(--surface-2);opacity:.5}
+/* preview panel chrome + skeleton body */
+.fc[data-fc-skin=cc] .cc-panel-chrome{display:flex;align-items:center;gap:9px;padding:9px 12px;flex:none;
+     background:var(--ccbar);border-bottom:1px solid var(--ccln)}
+.fc[data-fc-skin=cc] .cc-pc-ic{color:var(--ccmut);display:inline-flex;flex:none}
+.fc[data-fc-skin=cc] .cc-pc-ic svg{width:15px;height:15px;display:block}
+.fc[data-fc-skin=cc] .cc-pc-url{flex:1;min-width:0;background:var(--ccbg);border:1px solid var(--ccln);border-radius:6px;
+     padding:4px 10px;color:var(--body);font-family:"SF Mono",Menlo,monospace;font-size:11.5px;
+     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc[data-fc-skin=cc] .cc-panel-body{position:relative;flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+.fc[data-fc-skin=cc] .cc-blk{background:var(--surface-2);border-radius:8px;opacity:.62;height:12px;flex:none;transition:width .4s ease,height .4s ease}
+.fc[data-fc-skin=cc] .cc-blk-title{height:22px}
+.fc[data-fc-skin=cc] .cc-blk-card,.fc[data-fc-skin=cc] .cc-blk-bar{width:100%}
+.fc[data-fc-skin=cc] .cc-blk-bar{height:34px}
+.fc[data-fc-skin=cc] .cc-blk-btn{opacity:.5}
+.fc[data-fc-skin=cc] .cc-blk-row{display:flex;gap:12px}
+.fc[data-fc-skin=cc] .cc-blk-tile{flex:1;height:64px;border-radius:8px;background:var(--surface-2);opacity:.62}
+/* the working beat: a shimmer sweep while the preview "rebuilds" */
+.fc[data-fc-skin=cc] .cc-panel-body::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+     background:linear-gradient(100deg,transparent 30%,rgba(99,218,244,.10),transparent 70%);transform:translateX(-100%)}
+.fc[data-fc-skin=cc] .cc-panel.cc-working .cc-panel-body::after{opacity:1}
+@media (prefers-reduced-motion:no-preference){.fc[data-fc-skin=cc] .cc-panel.cc-working .cc-panel-body::after{animation:ccsheen 1s linear infinite}}
+@keyframes ccsheen{to{transform:translateX(100%)}}
+.fc-claude{background:var(--surface);border:1px solid var(--line);border-top-left-radius:3px}
+.fc-artifact{display:flex;align-items:center;gap:12px;text-decoration:none;margin-top:4px;max-width:430px;
+     border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:12px 14px;
+     transition:border-color .12s}
+.fc-artifact:hover{border-color:var(--brand-bright)}
+.fc-art-ic{font-size:22px}
+.fc-art-body{display:flex;flex-direction:column;min-width:0;flex:1}
+.fc-art-body b{color:#fff;font-weight:700;font-size:14px}
+.fc-art-sub{color:var(--slate);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-art-open{color:var(--brand-bright);font-weight:600;font-size:12.5px;white-space:nowrap}
+
+/* ── channel thread layout (data-fc-layout="channel") ─────────────────────
+   a root post + flat authored replies + "Reply in thread", vs the dm bubbles.
+   the assistant can chime into a thread as a participant, or just observe and learn. */
+.fc-head .fc-hash{color:var(--slate);font-weight:700;font-size:16px;margin-right:-4px}
+.fc-post,.fc-msg{display:flex;gap:10px;margin-top:14px;align-items:flex-start}
+.fc-post .fc-ava,.fc-msg .fc-ava{width:32px;height:32px;border-radius:8px;object-fit:cover;
+     background:var(--brand-bright);flex:0 0 auto;margin-top:2px;overflow:hidden;
+     display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.fc-post .fc-ava-rnd,.fc-msg .fc-ava-rnd{border-radius:50%;color:#fff}
+.fc-post .fc-col,.fc-msg .fc-col{max-width:none;flex:1}
+.fc-post-title{font-weight:700;color:var(--ink);font-size:16px;margin:0 0 6px}
+.fc-post .fc-body,.fc-msg .fc-body{color:var(--ink);font-size:14px;line-height:1.55}
+.fc-post .fc-body p,.fc-msg .fc-body p{margin:0 0 8px}
+.fc-post .fc-body p:last-child,.fc-msg .fc-body p:last-child{margin:0}
+/* the assistant's chime-in: a hair of yellow + an accent edge so he reads as the bot, not a teammate */
+.fc-msg.fc-asst .fc-col{background:rgba(255,182,24,.08);border-left:2px solid var(--brand-bright);
+     border-radius:8px;padding:6px 11px 9px}
+.fc-msg.fc-asst .fc-conf{float:none;clear:none;align-self:flex-start;margin:6px 0 0}
+/* an attachment / screenshot placeholder */
+.fc-att{display:flex;align-items:center;gap:9px;margin-top:9px;max-width:340px;
+     border:1px solid var(--line);border-radius:9px;background:var(--surface-2);padding:14px 15px;
+     color:var(--slate);font-size:13px}
+.fc-att-ic{font-size:17px}
+/* the "Open N replies" divider */
+.fc-expander{margin:14px 0 2px;color:var(--motion);font-weight:600;font-size:13.5px;
+     padding-bottom:8px;border-bottom:1px solid var(--line)}
+/* the quiet "it was listening" note — casual, not a card */
+.fc-learn{margin:16px 2px 4px;padding-top:12px;border-top:1px solid var(--line);
+     color:var(--slate);font-size:12.5px;font-style:italic}
+
+/* entrance animation shared by every appended row */
+.fc-pop{opacity:0;transform:translateY(7px);transition:opacity .28s ease,transform .28s ease}
+.fc-pop.in{opacity:1;transform:none}
+
+/* compose box */
+.fc-compose{display:flex;align-items:center;gap:10px;padding:11px 13px 13px;
+     border-top:1px solid var(--line);background:var(--surface-2)}
+.fc-input{flex:1;min-height:22px;padding:9px 13px;border-radius:9px;background:var(--sunk);
+     border:1px solid var(--line);color:var(--ink);font-size:14px;line-height:1.4}
+.fc-input.fc-empty::before{content:attr(data-ph);color:var(--mute)}
+.fc-caret{display:none;width:2px;height:16px;background:var(--motion);vertical-align:-3px;margin-left:1px}
+.fc-caret.fc-blink{animation:fc-cur 1.05s steps(1) infinite}
+.fc-send{flex:0 0 auto;width:34px;height:34px;border-radius:8px;display:flex;
+     align-items:center;justify-content:center;color:var(--brand-bright);
+     background:rgba(255,182,24,.12);font-size:16px}
+
+.fc-note{border-top:1px solid var(--line);background:var(--sunk-2);padding:13px 16px;
+     color:var(--body);font-size:13.5px;line-height:1.5}
+.fc-note b{color:var(--ink);font-weight:600}
+.fc-more{display:inline-block;margin-left:4px;color:var(--motion);text-decoration:none;
+     font-weight:600;white-space:nowrap}
+.fc-more:hover{text-decoration:underline}
+
+.fc-ctl{display:flex;gap:12px;align-items:center;margin-top:14px}
+.fc-replay{font:600 13px/1 var(--fig);background:transparent;
+     border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 13px;cursor:pointer}
+.fc-replay:hover{border-color:var(--brand-bright)}
+.fc-replay:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+.fc-cap{font-size:12.5px;color:var(--mute)}
+.fc-cap a{color:var(--motion);text-decoration:none;font-weight:600}
+.fc-cap a:hover{text-decoration:underline}
+
+/* "shorty": the compact single-message opener (overview hero), fixed height so
+   the welcome bubble doesn't resize as it streams. */
+.fc-mini{margin:30px 0 8px}
+.fc-mini .fc-thread{height:210px;padding:14px 16px 10px}
+@media (prefers-reduced-motion:reduce){.fc-typing span,.fc-typedot,.fc-caret{animation:none}}
+/* choice menu step (terminal.js "choice"): a select-one prompt that walks a ❯ cursor
+   down numbered options and settles into a persisted answered state (picked row ● green with
+   a faint tint, the rest ○ dim, plus an "answered" receipt line). colors reuse the ft- palette
+   (amb question, dim/mk/ok options), so only layout and the settled-row tint live here. */
+.ft-choice{margin:6px 0}
+.ft-q{margin-bottom:5px}
+.ft-opt{display:block;padding:1px 8px 1px 2ch;line-height:1.9;border-radius:5px;transition:background .25s ease}
+.ft-opt.sel{background:rgba(49,196,141,.10)}
+.ft-mark{display:inline-block;width:1.9ch;font-weight:700}
+.ft-answered{padding-left:2ch;margin-top:8px;font-size:12.5px;letter-spacing:.2px}
+/* celebrate step (terminal.js "celebrate"): sparkle rows flicker like fireworks around a
+   centered completion banner (title, quality tier, the achievement), then settle. brief, festive. */
+.ft-fx{text-align:center;padding:12px 0 14px;line-height:1.75}
+.ft-fx-row{min-height:1.5em;letter-spacing:4px;font-size:14px}
+.ft-fx-title{font-weight:800;font-size:17px;letter-spacing:.5px;color:var(--brand-bright);margin:7px 0 3px}
+.ft-fx-tier{font-weight:700;color:var(--green)}
+.ft-fx-line{font-size:12.5px;margin-top:3px}

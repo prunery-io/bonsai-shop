@@ -1,0 +1,371 @@
+<title>De-Doody: Prunery Buildout Brief</title>
+<style>
+  :root {
+    /* prunery brand tokens, inlined (warm dark, mirrors shared/prunery-theme.css). */
+    --bg: #120d07; --ink: #ece2d4; --mute: #9a8c78; --hair: #2a2016;
+    --green: #76c26c; --teal: #419cb3; --amber: #f5b800; --brown: #c6a589; --bad: #e0705a;
+
+    --dv-lessons: var(--green);
+    --dv-journeys: var(--teal);
+    --dv-mcp: var(--brown);
+    --dv-site: color-mix(in srgb, var(--amber) 62%, var(--brown));
+
+    --brand: var(--amber);
+    --surface: color-mix(in srgb, var(--ink) 7%, var(--bg));
+    --surface-2: color-mix(in srgb, var(--ink) 13%, var(--bg));
+    --border: var(--hair);
+    --text: var(--ink); --text-dim: var(--mute);
+    --text-faint: color-mix(in srgb, var(--mute) 65%, var(--bg));
+    --yes-bg: color-mix(in srgb, var(--green) 16%, transparent); --yes-fg: var(--green);
+    --warn-bg: color-mix(in srgb, var(--amber) 18%, transparent); --warn-fg: var(--amber);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: 'Figtree', system-ui, -apple-system, sans-serif;
+    line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 20px 80px; }
+
+  header { padding: 56px 0 26px; border-bottom: 1px solid var(--border); }
+  .kicker {
+    font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .13em; text-transform: uppercase;
+    color: var(--warn-fg); font-weight: 600; display: flex; gap: 10px; align-items: center;
+  }
+  .kicker::before { content: ""; width: 22px; height: 2px; background: var(--brand); }
+  h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.08; margin: 16px 0 14px; letter-spacing: -.02em; text-wrap: balance; font-weight: 720; }
+  .lede { font-size: 18px; color: var(--text-dim); max-width: 70ch; margin: 0 0 8px; }
+  .lede b { color: var(--text); font-weight: 650; }
+
+  .glance { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 22px; }
+  .glance .g { display: flex; flex-direction: column; gap: 2px; }
+  .glance .gn { font-family: ui-monospace, monospace; font-size: 26px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .glance .gl { font-size: 12.5px; color: var(--text-dim); max-width: 20ch; }
+
+  .stack {
+    margin-top: 24px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; font-size: 14.5px; color: var(--text-dim);
+  }
+  .stack .lbl { font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--text-faint); display: block; margin-bottom: 7px; }
+  .stack b { color: var(--text); }
+
+  .product {
+    background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--dv);
+    border-radius: 14px; padding: 22px 24px; margin-top: 22px;
+  }
+  .prod-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .prod-name { font-size: 23px; font-weight: 730; letter-spacing: -.01em; }
+  .status-badge {
+    font-family: ui-monospace, monospace; font-size: 10.5px; font-weight: 700; letter-spacing: .07em;
+    text-transform: uppercase; padding: 3px 8px; border-radius: 5px;
+  }
+  .status-badge.new { background: var(--warn-bg); color: var(--warn-fg); }
+  .status-badge.improve {
+    background: color-mix(in srgb, var(--dv-journeys) 18%, var(--surface));
+    color: var(--text); border: 1px solid color-mix(in srgb, var(--dv-journeys) 42%, transparent);
+  }
+  .status-badge.finish { background: var(--yes-bg); color: var(--yes-fg); }
+  .status-badge.built { background: var(--yes-fg); color: var(--surface); }
+  .est {
+    font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 6px;
+    background: color-mix(in srgb, var(--dv) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--dv) 40%, transparent);
+    color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .est .u { color: var(--text-faint); font-weight: 600; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; margin-right: 5px; }
+  .est.ai { background: var(--surface-2); border: 1px solid var(--text-faint); }
+  .est.ai .u { color: var(--warn-fg); }
+  .team {
+    margin-left: auto; font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .05em;
+    text-transform: uppercase; color: var(--text-faint); border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px;
+  }
+  .headline {
+    margin-top: 24px; padding: 20px 24px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--brand);
+  }
+  .headline .hl-lbl { font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 15px; }
+  .hstats { display: flex; flex-wrap: wrap; gap: 18px 44px; align-items: flex-end; }
+  .hstat { display: flex; flex-direction: column; gap: 5px; }
+  .hstat .hn { font-family: ui-monospace, monospace; font-size: 38px; font-weight: 700; line-height: .95; font-variant-numeric: tabular-nums; }
+  .hstat .hl { font-size: 12.5px; color: var(--text-dim); }
+  .hstat.human .hn { color: var(--text-dim); }
+  .hstat.ai .hn { color: var(--text); }
+  .hstat.team .hn { color: var(--warn-fg); }
+  .headline .hnote { margin-top: 15px; font-size: 12.5px; color: var(--text-faint); }
+  @media (max-width: 560px) { .hstat .hn { font-size: 30px; } }
+  .prod-sub { margin: 12px 0 2px; font-size: 15.5px; color: var(--text-dim); max-width: 84ch; }
+  .prod-sub b { color: var(--text); }
+
+  .needs-label {
+    font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--text-faint); margin: 20px 0 0; font-weight: 600;
+  }
+  .phase-label { font-weight: 700; font-size: 13.5px; color: var(--text); margin: 16px 0 0; }
+  .phase-label .dep-note { font-weight: 400; color: var(--text-faint); font-size: 12.5px; }
+
+  ul.needs { margin: 9px 0 0; padding-left: 20px; }
+  ul.needs li { margin: 7px 0; color: var(--text-dim); font-size: 14.5px; line-height: 1.5; }
+  ul.needs li::marker { color: var(--dv); }
+  ul.needs strong { color: var(--text); font-weight: 620; }
+
+  ul.needs.check { list-style: none; padding-left: 0; }
+  ul.needs.check li { display: flex; gap: 11px; align-items: baseline; }
+  .mk { flex: none; font-family: ui-monospace, monospace; font-weight: 700; }
+  .mk.has { color: var(--yes-fg); font-size: 14px; width: 16px; }
+  .mk.gap {
+    color: var(--warn-fg); background: var(--warn-bg); font-size: 10px; letter-spacing: .06em; text-transform: uppercase;
+    padding: 1px 6px; border-radius: 4px; align-self: center;
+  }
+
+  .impact {
+    margin-top: 18px; padding: 14px 16px; border-radius: 10px; background: var(--surface-2);
+    border-left: 3px solid var(--dv); font-size: 14.5px; color: var(--text-dim);
+  }
+  .impact .lbl { font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); display: block; margin-bottom: 5px; }
+  .impact b { color: var(--text); }
+
+  .excl {
+    margin-top: 16px; padding: 13px 16px; border-radius: 10px; background: transparent;
+    border: 1px dashed var(--border); font-size: 14px; color: var(--text-dim);
+  }
+  .excl .lbl { font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); display: block; margin-bottom: 5px; }
+  .excl b { color: var(--text); }
+
+  .deps { margin-top: 15px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .deps .dlbl { font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-faint); }
+  .dep { font-size: 12.5px; padding: 3px 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); font-weight: 600; }
+  .dep.self { color: var(--text-faint); }
+  .traces { margin-top: 13px; font-family: ui-monospace, monospace; font-size: 11px; color: var(--text-faint); }
+
+  .layout { display: flex; gap: 34px; max-width: 1240px; margin: 0 auto; padding: 0 20px 80px; }
+  .main { flex: 1; min-width: 0; max-width: 1000px; }
+  .sidenav { position: sticky; top: 18px; align-self: flex-start; width: 236px; flex: none; padding-top: 60px; }
+  .sidenav .sn-lbl { font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 12px; }
+  .navlist { display: flex; flex-direction: column; gap: 6px; }
+  .nav-item { display: block; text-decoration: none; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border); border-left: 3px solid var(--dv); background: var(--surface); color: var(--text); }
+  .nav-item:hover { background: var(--surface-2); }
+  .nav-item:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .ni-name { display: block; font-size: 13px; font-weight: 650; margin-bottom: 7px; letter-spacing: -.005em; }
+  .ni-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .nichip { font-family: ui-monospace, monospace; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .nichip.new { color: var(--warn-fg); }
+  .nichip.improve { color: var(--text); }
+  .nichip.finish { color: var(--yes-fg); }
+  .nichip.complete { color: var(--yes-fg); }
+  .nichip.ai .p { color: var(--warn-fg); margin-right: 3px; }
+  .product { scroll-margin-top: 18px; }
+
+  footer { margin-top: 52px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--text-faint); font-size: 13px; max-width: 84ch; }
+  @media (max-width: 860px) {
+    .layout { flex-direction: column; gap: 16px; }
+    .sidenav { position: static; width: auto; padding-top: 20px; }
+    .navlist { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+    .nav-item { flex: 0 0 auto; min-width: 158px; }
+  }
+  @media (max-width: 620px) { .team { margin-left: 0; } .glance { gap: 18px; } }
+</style>
+
+<div class="layout">
+  <nav class="sidenav">
+    <div class="sn-lbl">builds</div>
+    <div class="navlist">
+      <a class="nav-item" href="#content-engine" style="--dv:var(--dv-lessons)">
+        <span class="ni-name">Lesson content engine</span>
+        <span class="ni-chips"><span class="nichip built">Built</span><span class="nichip">~32h</span><span class="nichip ai"><span class="p">ai</span>~28h</span></span>
+      </a>
+      <a class="nav-item" href="#journey-system" style="--dv:var(--dv-journeys)">
+        <span class="ni-name">Journey and assignment system</span>
+        <span class="ni-chips"><span class="nichip improve">Improve</span><span class="nichip">~160h</span><span class="nichip ai"><span class="p">ai</span>~109h</span></span>
+      </a>
+      <a class="nav-item" href="#mcp-server" style="--dv:var(--dv-mcp)">
+        <span class="ni-name">MCP server</span>
+        <span class="ni-chips"><span class="nichip finish">Finish</span><span class="nichip">~110h</span><span class="nichip ai"><span class="p">ai</span>~75h</span></span>
+      </a>
+      <a class="nav-item" href="#public-site" style="--dv:var(--dv-site)">
+        <span class="ni-name">Public site</span>
+        <span class="ni-chips"><span class="nichip new">New</span><span class="nichip">~320h</span><span class="nichip ai"><span class="p">ai</span>~225h</span></span>
+      </a>
+    </div>
+  </nav>
+  <div class="main">
+  <header>
+    <h1>De-Doody: Prunery Buildout Brief</h1>
+    <p class="lede">The brief bundles four separate builds. The <b>lesson content engine</b> is built. The <b>journey and assignment system</b> and the <b>MCP server</b> each extend something that already works. The <b>public site</b> work is net-new. About a third of the brief is filed under the wrong one of the four, because it treats prunery.io and Pruniversity as the same app.</p>
+
+    <div class="headline">
+      <div class="hl-lbl">what it takes to build all four</div>
+      <div class="hstats">
+        <div class="hstat human"><span class="hn">~620h</span><span class="hl">total human hours</span></div>
+        <div class="hstat ai"><span class="hn">~440h</span><span class="hl">with AI assistance</span></div>
+        <div class="hstat team"><span class="hn">~1 mo</span><span class="hl">for a 4-person team, with AI</span></div>
+      </div>
+      <div class="hnote">with-AI includes commits, reviews, integration, and security. back-of-napkin.</div>
+    </div>
+
+    <div class="glance">
+      <div class="g"><span class="gn" style="color:var(--yes-fg)">1</span><span class="gl">built (lesson content engine)</span></div>
+      <div class="g"><span class="gn" style="color:var(--dv-journeys)">2</span><span class="gl">extend an existing capability (journey system, MCP server)</span></div>
+      <div class="g"><span class="gn" style="color:var(--warn-fg)">1</span><span class="gl">fully net-new build (the public site scope)</span></div>
+      <div class="g"><span class="gn" style="color:var(--dv-site)">3</span><span class="gl">new integrations to stand up (email delivery, site analytics, contact-form spam gate)</span></div>
+    </div>
+
+    <div class="stack">
+      <span class="lbl">how they stack</span>
+      The <b>lesson content engine</b> is the shared base: its content loader, grader, and progress store are what the journey system reads and what the MCP server ships as tools. The <b>MCP server</b> is a transport over that same code, not a second implementation of it. The <b>public site</b> is a separate app on separate hosting, a static Cloudflare Worker with no filesystem, and shares no runtime with the other three. It only links across to Pruniversity.
+    </div>
+  </header>
+
+  <!-- LESSON CONTENT ENGINE -->
+  <div class="product" id="content-engine" style="--dv:var(--dv-lessons)">
+    <div class="prod-head">
+      <span class="prod-name">Lesson content engine</span>
+      <span class="status-badge built">Built</span>
+      <span class="est"><span class="u">human</span>~32h</span>
+      <span class="est ai"><span class="u">w/ ai</span>~28h</span>
+      <span class="team">owner: content eng</span>
+    </div>
+    <p class="prod-sub">the content model behind every lesson, course, path, and project: markdown plus frontmatter, six check kinds, a hand-rolled validator, and the Leitner-scheduled progress store. it is the shared code everything else in this brief reads from. the brief's asks for a self-serve journey builder and for assignment emails assume this is the layer that owns them.</p>
+
+    <div class="needs-label">what it does</div>
+    <ul class="needs check">
+      <li><span class="mk has">&#10003;</span><span>markdown + frontmatter content model, with six check kinds (mcq, multi, order, fill, scenario, code) and a hand-rolled validator</span></li>
+      <li><span class="mk has">&#10003;</span><span>progress store: Leitner-boxed spaced review, streaks, a weighted due queue, atomic writes</span></li>
+      <li><span class="mk has">&#10003;</span><span>grading: deterministic kinds locally, written answers self-graded against a rubric</span></li>
+      <li><span class="mk has">&#10003;</span><span>one ranked <strong>search</strong> engine across every content type, shared by the web app and the MCP server</span></li>
+      <li><span class="mk has">&#10003;</span><span><strong>gotchas</strong>: symptom, cause, and next move, rendered on lessons, courses, and workshop steps</span></li>
+      <li><span class="mk has">&#10003;</span><span>roles and tracks: six audiences and eight tracks, each with its own accent and glyph</span></li>
+      <li><span class="mk gap">gap</span><span>a corpus-wide gotchas index page (two lessons carry the field today; a listing page across all of them is flagged as worth doing, not built)</span></li>
+    </ul>
+
+    <div class="excl">
+      <span class="lbl">not the lesson content engine (belongs elsewhere)</span>
+      the brief assigns a self-serve <b>journey builder UI</b> and <b>assignment emails</b> to "the pruniversity app," meaning this layer. journeys are their own content type with their own assignment path, and nothing here has ever sent an email. both belong to the journey and assignment system.
+    </div>
+
+    <div class="impact">
+      <span class="lbl">scope impact to this team</span>
+      every listed item ships today across the web app, the API, and the MCP server, off one shared code path. the only gap is a gotchas index page, itself flagged as a small job rather than a real hole. no new integration, no new surface.
+    </div>
+    <div class="deps"><span class="dlbl">depends on</span><span class="dep self">content model + shared lib (exists)</span></div>
+    <div class="traces">brief &sect;2 lesson platform &middot; &sect;2.3 gotchas &amp; search (also cited for the journey and site asks, incorrectly)</div>
+  </div>
+
+  <!-- JOURNEY AND ASSIGNMENT SYSTEM -->
+  <div class="product" id="journey-system" style="--dv:var(--dv-journeys)">
+    <div class="prod-head">
+      <span class="prod-name">Journey and assignment system</span>
+      <span class="status-badge improve">Improve</span>
+      <span class="est"><span class="u">human</span>~160h &middot; 20d</span>
+      <span class="est ai"><span class="u">w/ ai</span>~109h &middot; 14d</span>
+      <span class="team">owner: platform eng</span>
+    </div>
+    <p class="prod-sub">journeys bundle lessons, paths, courses, and projects into the run you hand one person, with derived progress and enrollment recorded in their own file. assigning one today is a CLI command or an MCP call. <b>a self-serve assignment flow is new.</b></p>
+
+    <div class="needs-label">what it does</div>
+    <ul class="needs check">
+      <li><span class="mk has">&#10003;</span><span>ordered runs (paths) and longer builds (projects) through lessons that already exist</span></li>
+      <li><span class="mk has">&#10003;</span><span>journeys bundle any of the above, with a library, featured and new flags, and a <code>follows</code> chain for what comes next</span></li>
+      <li><span class="mk has">&#10003;</span><span>derived progress: a lesson stop clears when the lesson is solid, a path or course stop counts solid lessons, a project stop counts ticked steps</span></li>
+      <li><span class="mk has">&#10003;</span><span>enrollment recorded per learner: who assigned it and when, readable by the web app and the MCP server</span></li>
+      <li><span class="mk has">&#10003;</span><span>a CLI command and an MCP tool assign a journey to somebody by name</span></li>
+    </ul>
+
+    <div class="phase-label">what the brief is actually asking for</div>
+    <ul class="needs">
+      <li>a web UI for assigning a journey, so it stops being a maintainer running a script or an MCP call</li>
+      <li>an email sent to the learner when they're put on a journey, a send path that doesn't exist anywhere in the app today</li>
+    </ul>
+
+    <div class="excl">
+      <span class="lbl">not the journey and assignment system (belongs elsewhere)</span>
+      the brief files "search across all lessons and journeys" here, since it sits right next to the assignment ask. search is one engine over every content type already, owned by the lesson content engine and shared with its MCP tool. there is nothing journey-specific left to build.
+    </div>
+
+    <div class="impact">
+      <span class="lbl">scope impact to this team</span>
+      assigning and tracking a journey works today, by CLI or MCP. net-new: a web assignment flow and an email send, neither of which exists in any form yet. the email send needs a provider, which is a new integration, not a config flag.
+    </div>
+    <div class="deps"><span class="dlbl">depends on</span><span class="dep self">journeys + progress store (exists)</span><span class="dep">lesson content engine (exists)</span><span class="dep">email delivery (new)</span></div>
+    <div class="traces">brief &sect;3 learner journeys &middot; &sect;3.4 notifications</div>
+  </div>
+
+  <!-- MCP SERVER -->
+  <div class="product" id="mcp-server" style="--dv:var(--dv-mcp)">
+    <div class="prod-head">
+      <span class="prod-name">MCP server</span>
+      <span class="status-badge finish">Finish</span>
+      <span class="est"><span class="u">human</span>~110h &middot; 14d</span>
+      <span class="est ai"><span class="u">w/ ai</span>~75h</span>
+      <span class="team">owner: tooling eng</span>
+    </div>
+    <p class="prod-sub">the stdio server every Claude Code session in this brief reaches through: status, lessons, journeys, tutoring, adding a lesson, checking upstream sources. it shares its code with the web app entirely; it is a transport, not a second implementation. <b>the brief's marketing-site asks landed here</b> because it reads "MCP" as "the backend for everything."</p>
+
+    <div class="needs-label">what it does</div>
+    <ul class="needs check">
+      <li><span class="mk has">&#10003;</span><span>nine tools over stdio: status, lessons, read, start, answer, tutor, journeys, add, sync</span></li>
+      <li><span class="mk has">&#10003;</span><span>shares the same content loader, grader, and progress store as the web app</span></li>
+      <li><span class="mk has">&#10003;</span><span>the tutor tool hands a session the lesson and the person's weak spots so Claude can teach, with gotchas appended</span></li>
+      <li><span class="mk has">&#10003;</span><span>the journeys tool can write someone else's progress file to assign them a journey, the one tool that touches more than the caller's own state</span></li>
+      <li><span class="mk gap">gap</span><span>no record of what a tutoring session actually covered (an open question already, not a gap someone forgot)</span></li>
+    </ul>
+
+    <div class="phase-label">what the brief is actually asking for</div>
+    <ul class="needs">
+      <li>capture and store what a tutoring session covered, so "what was I stuck on last week" is answerable later</li>
+    </ul>
+
+    <div class="excl">
+      <span class="lbl">not the MCP server (belongs elsewhere)</span>
+      the brief also files the marketing site's <b>contact form</b> and <b>page analytics</b> here, on the theory that MCP is the shared backend. the MCP server is stdio, local to a Claude Code session, and shares nothing with prunery.io, which is a static Cloudflare Worker with no server code at all. both belong to the public site.
+    </div>
+
+    <div class="impact">
+      <span class="lbl">scope impact to this team</span>
+      every listed tool ships today, sharing the same code as everything else in this brief. the one real ask is session capture: a new field on an existing write path, not a new surface.
+    </div>
+    <div class="deps"><span class="dlbl">depends on</span><span class="dep self">mcp server + shared lib (exists)</span></div>
+    <div class="traces">brief &sect;4 Claude Code integration &middot; &sect;4.2 "shared backend" (misfiled, see public site)</div>
+  </div>
+
+  <!-- PUBLIC SITE -->
+  <div class="product" id="public-site" style="--dv:var(--dv-site)">
+    <div class="prod-head">
+      <span class="prod-name">Public site</span>
+      <span class="status-badge new">New</span>
+      <span class="est"><span class="u">human</span>~320h &middot; 40d</span>
+      <span class="est ai"><span class="u">w/ ai</span>~225h &middot; 28d</span>
+      <span class="team">owner: site eng</span>
+    </div>
+    <p class="prod-sub">prunery.io: three public routes, static output, an assets-only Cloudflare Worker with no server code and no filesystem. the brief asks for a blog, case studies, a contact form, and page analytics, <b>none of which exist</b>, and assigns two more items to the wrong app entirely.</p>
+
+    <div class="needs-label">what it needs to do</div>
+    <div class="phase-label">phase 1 &middot; content and reach</div>
+    <ul class="needs">
+      <li>a writing section: route, list page, and a post template, matching the site's stylesheet and token palette</li>
+      <li>case studies: a template and at least one real one worth publishing, once there's a client story to name</li>
+      <li>a contact form, since an email address in the footer has no way to be tracked or triaged</li>
+    </ul>
+    <div class="phase-label">phase 2 <span class="dep-note">&middot; measurement</span></div>
+    <ul class="needs">
+      <li>page-view and referrer analytics; nothing on the site is instrumented today</li>
+      <li>a spam gate on the contact form, the same bot-check pattern Pruniversity's own sign-up already runs</li>
+    </ul>
+
+    <div class="excl">
+      <span class="lbl">not the public site (belongs elsewhere)</span>
+      the brief assigns a <b>training progress dashboard</b> and <b>the lesson quiz widget</b> to the site, on the assumption that prunery.io and Pruniversity are the same app. they are not: Pruniversity needs a filesystem for its progress store, prunery.io is assets only with none, and that is the documented reason the two are hosted separately. anything with state belongs to Pruniversity, not the site.
+    </div>
+
+    <div class="impact">
+      <span class="lbl">scope impact to this team</span>
+      the three public routes and the brand chrome exist today. everything the brief is actually asking for here, writing, case studies, a contact form, analytics, is net-new work on a static site, and the contact form's spam gate is a new integration, not a toggle.
+    </div>
+    <div class="deps"><span class="dlbl">depends on</span><span class="dep self">site chrome + tokens (exists)</span><span class="dep">spam gate (new)</span><span class="dep">analytics (new)</span></div>
+    <div class="traces">brief &sect;5 marketing &amp; growth &middot; &sect;5.3 "the dashboard" (misfiled, see lesson content engine / Pruniversity) &middot; &sect;5.4 "the quiz widget" (misfiled, see lesson content engine)</div>
+  </div>
+
+  <footer>
+    the source brief is AI-generated slop: one document covering four separate builds, about a third of it filed under the wrong one because it treats prunery.io and Pruniversity as the same app. this splits it into the four it's actually asking for. estimates are back-of-napkin. the lesson content engine is as-built; the other three carry real, separately-sized gaps. 2026-09-03.
+  </footer>
+  </div>
+</div>
