@@ -1,6 +1,12 @@
 ---
 name: flow-deck
-description: Build an interactive dark-mode stepped flow presentation (a Prezi-style explainer) from a workflow, process, deal flow, system, or set of scenarios. Use when the user wants to turn something into a clickable diagram they can walk a room through one piece at a time, like the Disti Connect deck. Triggers: "make a flow deck", "turn this into a presentation/explainer", "build me a stepped diagram", "a presentation like the disti one", "walk through this flow visually", "step through this for a room".
+description: >-
+  Build an interactive dark-mode stepped flow presentation (a Prezi-style explainer) from a
+  workflow, process, deal flow, system, or set of scenarios. Use when the user wants to turn
+  something into a clickable diagram they can walk a room through one piece at a time, like the
+  Disti Connect deck. Triggers: "make a flow deck", "turn this into a presentation/explainer",
+  "build me a stepped diagram", "a presentation like the disti one", "walk through this flow
+  visually", "step through this for a room".
 ---
 
 # flow-deck
