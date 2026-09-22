@@ -5,6 +5,8 @@ without ever dragging the base64 through an LLM's context.
   python3 icon-tools.py extract "<deck>.html"   # inlined -> files in <deck>-icons/, IC rewritten to paths
   python3 icon-tools.py inline  "<deck>.html"    # referenced files -> inlined raw-byte data-URIs
 
+windows: python icon-tools.py, or py icon-tools.py.
+
 extract = authoring mode (small, cheap-to-edit deck). inline = delivery (one portable file).
 both are lossless: extract decodes the raw original bytes, inline re-embeds them as-is.
 the IC object must be a single `const IC = {...};` line of `"key":"value"` string pairs.

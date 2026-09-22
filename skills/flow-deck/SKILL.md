@@ -113,6 +113,7 @@ Screenshot the spine, one breakout, and the alternate perspective. Don't hand ba
 
 ```
 cd <output dir> && python3 -m http.server 8806   # then preview http://localhost:8806/<file>
+# windows: python -m http.server 8806, or py -m http.server 8806
 ```
 
 ## driving it afterward (the verbs map to the model)

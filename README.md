@@ -9,18 +9,22 @@ commands/       slash commands, one .md per command
 output-styles/  response-shape presets
 templates/      project doc templates
 shared/         prunery-theme.css
+install.py      links it all into ~/.claude
 ```
 
 ## install
 
-Symlink so a `git pull` lands everywhere.
-
 ```sh
-BS=~/Documents/Code/bonsai-shop
-for d in "$BS"/skills/*/;        do ln -sfn "$d" ~/.claude/skills/;        done
-for f in "$BS"/commands/*.md;    do ln -sfn "$f" ~/.claude/commands/;      done
-for f in "$BS"/output-styles/*;  do ln -sfn "$f" ~/.claude/output-styles/; done
+python3 install.py
 ```
+
+Links every skill, command, and output style into `~/.claude`, so a `git pull` here lands
+everywhere at once. Symlinks on macOS and Linux, directory junctions on Windows — a junction
+needs neither Developer Mode nor an admin shell, which a Windows symlink does. On Windows the
+interpreter is `python` or `py`.
+
+`--dry-run` reports and writes nothing. `--force` replaces a link pointing somewhere else.
+Anything real already sitting at a destination is left alone and reported, never clobbered.
 
 Skills load next session. Commands and styles are immediate.
 

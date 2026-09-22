@@ -19,8 +19,12 @@ You reach for this when the voice in the current session can't be trusted or ste
 
 1. take the target text (default: the previous assistant message in this conversation, verbatim, no trimming)
 2. write it to a temp file
-3. run `~/.claude/skills/hot-pockets/hot-pocket.sh < /path/to/temp.txt`
+3. run `python3 hot-pocket.py /path/to/temp.txt`, with `hot-pocket.py` the one sitting next to this
+   SKILL.md. on windows the interpreter is `python` or `py`.
 4. print exactly what comes back, in a markdown quote block or as-is, and nothing else
+
+pass the temp file as an argument rather than redirecting it in. powershell has no `<`
+redirection, so `hot-pocket.py < file` only works in a posix shell.
 
 no commentary before or after. no "here's what gpt said". no notes about how the original was written or how the next one will be better. the whole response for this turn is the rewrite.
 
@@ -34,7 +38,7 @@ the script takes about 15-25 seconds because codex has to spin up a session, so 
 
 | file | role |
 |------|------|
-| `hot-pocket.sh` | stdin to stdout wrapper around `codex exec` |
+| `hot-pocket.py` | file-or-stdin to stdout wrapper around `codex exec` |
 | `rules.md` | the rewrite prompt sent to GPT. also the thing to paste into chatgpt.com by hand if the cli is down |
 
 auth is the codex cli's ChatGPT login, so there is no API key and no per-call billing beyond the user's subscription. `codex login status` shows the state, `codex login` fixes it.
