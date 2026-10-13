@@ -37,6 +37,7 @@ Skills load next session. Commands and styles are immediate.
 | `ground-truth` | distill a hyped source into an honest Rundown |
 | `doody-docs` | split a bloated BRD into scoped builds |
 | `hot-pockets` | rewrite an unreadable reply through codex |
+| `bento` | close a turn by flavor: housekeeping, commit, push, deploy, release |
 
 ## adding a skill
 
