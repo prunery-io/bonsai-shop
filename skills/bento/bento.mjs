@@ -18,7 +18,7 @@ usage
   node bento.mjs where              lane or not, branch, and whether HEAD is pushed
 `;
 
-const git = (args, root) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim();
+const git = (args, root) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trimEnd();
 const tryGit = (args, root) => {
   try {
     return git(args, root);
