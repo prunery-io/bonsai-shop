@@ -50,6 +50,8 @@ these fail when they appear in authored prose outside quoted material, code, pat
 - reassurance phrases on the hard list
 - a staged `not X, Y` contrast used as rhetoric
 - a recap paragraph or aphoristic closer that adds no fact
+- a sentence over 30 words
+- a writer note about sources in reader-facing text: "the docs don't say", "the docs this lesson draws on", "my call", "my judgment". give the reader the move ("check X before you rely on it") or cut it
 
 deterministic hooks enforce the subset they can see. keep those hooks and their wiring unchanged.
 
@@ -95,6 +97,7 @@ preserve a voice-bearing line when it carries a true observation and fits the go
 
 full definitions and guards live in `references/structures.md`; phrase substitutions and contextual suspects live in `references/phrases.md`.
 
+- consequence tail
 - contrast cascade
 - phantom concession
 - appositive triple
@@ -162,7 +165,3 @@ then read the result once as the declared reader. if it still fails because it e
 ## fix it silently
 
 when a gate catches a tell, return only the clean result. the reader does not need to watch the gate work.
-
-## license
-
-the original skill was MIT-licensed by Hardik Pandya (https://hvpandya.com) and extended locally. the existing phrase, structure, and example references remain unchanged.

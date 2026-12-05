@@ -33,6 +33,11 @@ if hasattr(sys.stdout, "reconfigure"):          # windows consoles are cp1252 by
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 DASH = re.compile(r"[—–]")
+TAIL = re.compile(r",\s+(?:so|which means|since)\s", re.I)
+WRITER_NOTE = re.compile(
+    r"\b(?:the )?docs? (?:this lesson|behind (?:this|the) lesson|don['’]t|do not|never) "
+    r"|\bthis (?:lesson|page|doc) draws on\b|\bmy (?:call|judgment|judgement|guess)\b"
+    r"|\btreat (?:that|this|it) as (?:my|a) |\bsources? (?:don['’]t|do not)\b", re.I)
 FRONTMATTER = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n", re.S)
 CASCADE = re.compile(r", not |instead of |rather than ", re.I)
 CONNECTIVES = ["so", "and", "which", "because", "since", "while", "but",
@@ -247,12 +252,21 @@ def split_and_gate(resp, files, outdir):
             fh.write(ofm + body)
         written[str(f)] = dest
 
-        # sprawl may never come out worse than it went in
+        # no join may create a sentence over the ceiling, even where the file already had some
         ob, nb = burst.over_ceiling(f), burst.over_ceiling(dest)
-        omax, nmax = (ob[0][0] if ob else 0), (nb[0][0] if nb else 0)
-        if len(nb) > len(ob) or nmax > omax:
-            bad.append(f"sprawl {len(ob)}->{len(nb)} over {burst.CEILING}w, "
-                       f"longest {omax}->{nmax}w")
+        old_long = {s for _, s in ob}
+        made = [w for w, s in nb if s not in old_long]
+        if made:
+            bad.append(f"made {len(made)} sentence(s) over {burst.CEILING}w, longest {max(made)}w")
+
+        # a join must not buy flow with a consequence tail; ", so" on every fact reads as talking down
+        ot, nt = len(TAIL.findall(obody)), len(TAIL.findall(body))
+        if nt > ot:
+            bad.append(f'", so / which means / since" tails {ot}->{nt}')
+
+        on, nn = len(WRITER_NOTE.findall(obody)), len(WRITER_NOTE.findall(body))
+        if nn > on:
+            bad.append(f"writer notes about sources {on}->{nn}")
 
         tag = "FAIL" if bad else "ok"
         if bad:

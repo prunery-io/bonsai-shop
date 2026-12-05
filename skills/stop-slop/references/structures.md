@@ -388,3 +388,12 @@ Also leave alone regardless of register:
 - **first-person voice.** "you"/"I" is fine. don't strip the writer out in the name of directness.
 
 Still fire on the real tells even in technical docs: throat-clearing, binary contrasts, dramatic fragmentation, empty intensifiers, false agency ("the code decides"), narrator-from-a-distance.
+
+## consequence tail
+
+"X does Y, so Z happens" where Z is what a capable reader would conclude alone. Same shape with ", which means" and ", since". One or two in a page is ordinary; one on most facts reads as talking down, and splitting it into "X does Y. Z happens." keeps the problem. Cut Z when it is obvious. Keep it as its own sentence or after a colon only when it adds a fact, a condition, or a move.
+
+> The extension bundles its own copy of the CLI, so the standalone install is a separate step you haven't done yet.
+
+> The bundled CLI only drives the panel. The standalone install is a separate step.
+

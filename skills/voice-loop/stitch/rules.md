@@ -26,7 +26,7 @@ the objective is natural explanatory movement. longer sentences, more connective
 
 # available stitches
 
-- **logical:** cause, consequence, condition, or qualification. `because`, `so`, `since`, `which means`, `unless`.
+- **logical:** cause, condition, or qualification the reader couldn't work out alone. `because`, `unless`, a colon. a `, so` / `, which means` / `, since` tail that spells out an obvious consequence is talking down, not a stitch, and the runner refuses any output with more of them than the source.
 - **conversational:** continuation, qualification, or ordinary contrast. `and`, `but`, `while`, a pronoun, or absorption with no named connective.
 - **compressive:** supporting detail becomes a relative clause, appositive, participle, or short phrase inside the main claim.
 - **sequential:** real time or order. `once`, `until`, `then`, `when`, `after`.
@@ -37,7 +37,7 @@ pick from the relationship already present. never choose a connective first and 
 # moves that usually help
 
 - join adjacent frame echoes when the second depends on the first
-- absorb an orphaned consequence into the claim that causes it
+- cut an orphaned consequence the reader would infer; absorb it only when it adds something
 - attach a definition or qualification as supporting detail
 - move useful uncertainty next to the exact claim it qualifies
 - repeat the concrete subject when another pronoun would make the paragraph feel generated or unclear
@@ -61,6 +61,7 @@ do not:
 - add padding, reassurance, a recap, or a rhetorical landing
 - reuse or adapt a line from the voice guide
 - put back an em dash, en dash, staged contrast, or other hard pattern
+- leave or add a writer note about sources ("the docs don't say", "my call", "my judgment"). a reader never sees the writer checking sources; give the practical move or cut it
 
 # rhythm and sprawl
 
@@ -68,7 +69,7 @@ joining and splitting are both available. use either when meaning calls for it.
 
 the runner reports sentence lengths, connective spread, burst, joins, and splits. those numbers are evidence for the final read. do not edit to improve a metric.
 
-30 words is a review line, not a prose law. never create more sentences over that line or a longer maximum than the source. when an inherited long sentence carries several relationships, split it where the meaning breaks and avoid two equal declarative halves. when a long sentence is clear, necessary, and structurally honest, leave it visible for human review.
+30 words is the ceiling. the runner refuses any join that produces a sentence over it. never fix a long sentence by swapping commas for semicolons. when an inherited long sentence carries several relationships, split it where the meaning breaks and avoid two equal declarative halves. when a long sentence is clear, necessary, and structurally honest, leave it visible for human review.
 
 an identical repair repeated several times is a tell. vary only when the relationships differ. leaving one pair unjoined is better than swapping in a connective for cosmetic variety.
 
