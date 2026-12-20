@@ -1,0 +1,56 @@
+# Writing
+
+Rewrite any text in a tone and strip what reads like AI wrote it, or write something new the same way.
+
+<!-- kicker: Start here -->
+## Tone
+
+Give `/tone` some text, a file, or a request, and it comes back rewritten. With no tone named it uses `deslop`, which keeps your own voice and only removes what reads machine-made.
+
+<!-- demo: tone -->
+```text
+> /tone In today's fast-paced world, our new export feature seamlessly empowers teams to unlock their data. It's not just a download, it's a game-changer.
+
+  Read tone/tones/deslop.json
+
+The new export feature lets your team download its data.
+```
+
+Name a tone first to change who the text is for: `/tone executive` then the text.
+
+| Tone | For |
+|---|---|
+| `deslop` | Any text that reads like AI wrote it. Keeps the writer's own voice |
+| `peer` | A coworker who knows the work |
+| `brief` | A quick answer in the fewest words |
+| `teaching` | A practitioner learning something they'll use |
+| `outsider` | Engineers outside the company |
+| `customer` | Customers trying to get their work done |
+| `executive` | Leadership: business, risk, cost and dates without the code |
+
+Add `stitch` after the tone to have GPT smooth the joins between sentences once the scrub is done. It runs through your own Codex login and only when you ask.
+
+### Your Own Tones
+
+A tone is a small JSON file. Put yours in `~/.claude/tones/<id>.json`. One with a built-in's id replaces that built-in, and `from` starts from another tone and changes only what you set.
+
+```json
+{
+  "label": "Release Notes",
+  "about": "What shipped, for the people who use it",
+  "from": "customer",
+  "rules": ["Lead with what changed for the reader", "One line per change"]
+}
+```
+
+<!-- kicker: Under the hood -->
+## The Pieces Tone Uses
+
+- **stance** Settles who's reading, who's talking, what the text is doing, how sure it sounds, what kind of document it is and how sentences join. Every rewrite starts here.
+- **stop-slop** The pattern pass: banned phrases, staged contrasts, recap paragraphs, sentences over 30 words and the rest. It fixes hard hits and judges the rest in context.
+- **voice-loop** For copy that has to land. One writer holds the pen while fresh readers check fit, task success and whether it still reads machine-made, round after round.
+
+<!-- kicker: Can't read it -->
+## Hot Pockets
+
+When a Claude reply is too dense to follow, `/hot-pockets` sends it to GPT through your Codex login and prints back a version you can read in one pass. It works on the last reply unless you point it somewhere else.

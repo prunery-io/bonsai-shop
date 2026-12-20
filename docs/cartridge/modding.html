@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modding Games · Cartridge</title>
+<link rel="icon" href="../assets/cartridge/mark.png">
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <aside class="sidenav">
+<a class="brand" href="../index.html"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="lab">Start Here</div>
+<a class="item" href="index.html">Overview</a>
+<div class="lab">Use It</div>
+<a class="item" href="making.html">Making Games</a>
+<a class="item active" aria-current="page" href="modding.html">Modding Games</a>
+<a class="item" href="memory.html">Memory and Cheats</a>
+<a class="item" href="handheld.html">Handheld</a>
+<div class="lab">Reference</div>
+<a class="item" href="commands.html">Commands</a>
+<a class="item" href="how-it-works.html">How It Works</a>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#swap-the-art">Swap the Art</a><a href="#things-to-say">Things to Say</a><a href="#how-put-backs-work">How Put-Backs Work</a><a href="#art">Art</a><a href="#text">Text</a><a href="#sound-and-music">Sound and Music</a><a href="#video">Video</a><a href="#console-notes">Console Notes</a></nav>
+  <main class="wrap">
+    <div class="dochead">
+      <h1>Modding Games</h1>
+      <p class="sub">Change the art, text, sound and video in a copy of a game you own.</p>
+    </div>
+<div class="callout">Cartridge works on files you give it. It never downloads games, BIOS files or keys, and it doesn't decrypt anything.</div>
+<div class="kicker">Walkthrough</div>
+<h2 class="head" id="swap-the-art">Swap the Art</h2>
+<div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: Mod a game you own">
+  <div class="cs-window">
+    <div class="cs-bar"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg><span class="cs-title">Mod a game you own</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5l3 3-3 3M8 11h5"/></svg></div>
+    <div class="cs-steps"></div>
+    <div class="cs-thread" style="height:400px"></div>
+    <div class="cs-note"></div>
+    <div class="cs-cmd">
+      <div class="cs-input empty" data-ph="Reply to Claude"><span class="cs-typed"></span><span class="cs-caret" hidden></span></div>
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 4v4H4M6 6L4 8l2 2"/></svg>
+    </div>
+  </div>
+  <div class="cs-ctl"><button type="button" class="cs-replay">Replay</button></div>
+  <script type="application/json" data-cs-steps>{"chapters": [{"label": "Pull the art", "at": 0, "note": "<b>Point Claude at your copy.<\/b> Every image in a standard format comes out as a PNG."}, {"label": "Put it back", "at": 3, "note": "<b>Edit the PNGs anywhere, keeping the names.<\/b> Only changed pixels go back, into a new <code>-mod<\/code> file."}, {"label": "Play it", "at": 6, "note": "<b>Your original stays as it was.<\/b> The modded copy sits next to it."}], "seq": [{"t": "user", "s": "Pull the sprites out of Star Quest (USA).nds"}, {"t": "tool", "label": "Ran cart rip \"Star Quest (USA).nds\"", "ms": 1300}, {"t": "claude", "s": "The art is in **Star Quest (USA) art**, as PNG folders for characters, backgrounds and tile sheets. Edit any of them in your image app and keep the file names."}, {"t": "user", "s": "I recolored the hero, put it back in"}, {"t": "tool", "label": "Ran cart paint \"Star Quest (USA) art\"", "ms": 1200}, {"t": "claude", "s": "Wrote **Star Quest (USA)-mod.nds** with your new hero. The original file is untouched."}, {"t": "user", "s": "Play it"}, {"t": "tool", "label": "Ran cart play \"Star Quest (USA)-mod.nds\"", "ms": 1000}, {"t": "claude", "s": "It's running with the recolored hero."}, {"t": "idle"}]}</script>
+</div>
+<div class="kicker">Talk to it</div>
+<h2 class="head" id="things-to-say">Things to Say</h2>
+<div class="tablewrap"><table><thead><tr><th>Say</th><th>What happens</th></tr></thead><tbody><tr><td>"Open up my copy of this game"</td><td>A <code>.nds</code>, <code>.cue</code> or <code>.iso</code> is unpacked into its files</td></tr><tr><td>"Pull all the sprites out of this game"</td><td>Every image in a standard format is exported to PNG</td></tr><tr><td>"Grab the art on screen right now"</td><td>The sprites and textures loaded in the running game are captured</td></tr><tr><td>"I edited the sprites, put them back in"</td><td>A <code>-mod</code> copy is written with only the changed pixels</td></tr><tr><td>"Change the menu text"</td><td>The text is found and rewritten in the space the game allows</td></tr><tr><td>"Swap the title music" or "Use my clip as the intro"</td><td>Audio or video is replaced at the original length</td></tr><tr><td>"Upscale this game's textures"</td><td>Textures are bundled for an image model, then checked and installed</td></tr></tbody></table></div>
+<div class="kicker">The rules</div>
+<h2 class="head" id="how-put-backs-work">How Put-Backs Work</h2>
+<p class="body">A put-back is the step that writes your edits into a copy of the game.</p>
+<ul><li><span class="pill">New file every time</span> Each put-back writes <code>&lt;name&gt;-mod</code> next to the original. A second one writes <code>-mod2</code>, never over the first.</li><li><span class="pill">Only changes go back</span> Art put-backs rewrite only the pixels that changed, snapped to colors the image already uses. Pick colors from the image itself.</li><li><span class="pill">Stacking changes</span> Each put-back starts from the game its rip came from. To combine art, sound and text, rip from the newest <code>-mod</code> and put back into that.</li><li><span class="pill">Sharing</span> To share a mod, share a patch.</li></ul>
+<div class="kicker">By type</div>
+<h2 class="head" id="art">Art</h2>
+<p class="body">Claude gets art out of a game in two ways. Ripping reads the standard formats straight off the game file: DS Nitro graphics, PS1 TIM, PSP GIM, TIM2 on PSP and PS2, PNG and BMP, including inside gzip archives. A game with its own format comes back with nothing found; grab from the running game instead.</p>
+<p class="body">Grabbing works on any game whatever its format, because it captures what's loaded at that moment. Move to the screen with the art you want, then grab. Grab a few spots to collect a full set.</p>
+<h3 class="sub2" id="textures-and-upscaling">Textures and Upscaling</h3>
+<p class="body">On PSP, Claude can dump what's on screen as a texture pack, and edited PNGs go back in with the same names. For upscaling, textures are bundled into zips with a prompt for an image model. Results that come back redrawn, shifted or recolored are rejected, and the rest go in.</p>
+<h2 class="head" id="text">Text</h2>
+<p class="body">Claude finds the text you saw first, then exports the game's text to a file you edit. DS text can grow. PS1 and PSP text has to fit the space it had, and a failure says how much to cut. Text that isn't stored as letters is a picture, so it's changed as art.</p>
+<h2 class="head" id="sound-and-music">Sound and Music</h2>
+<p class="body">Sounds and music come out as WAV files, plus MIDI for DS music. Only the WAVs you change go back. DS and PS1 CD tracks can be any length; other PS1 and PSP sounds are cut to fit their old slot. PSP <code>.at3</code> audio can't go back in.</p>
+<h2 class="head" id="video">Video</h2>
+<p class="body">Movies come out as MP4. Edited clips go back at the original's length and size, squeezed to fit. That works for PS1 STR and PSP PMF; DS movies are export only.</p>
+<div class="kicker">Per console</div>
+<h2 class="head" id="console-notes">Console Notes</h2>
+<ul><li><span class="pill">DS</span> The unpacked folder has <code>data/</code> with the game's files, <code>arm9.bin</code> with the main code and <code>banner.bin</code> with the title and icon. DSi-enhanced games rebuild as their DS half; DSi-only games can't be rebuilt.</li><li><span class="pill">PS1</span> <code>files/</code> holds the disc contents and <code>layout.xml</code> the order. Keep file sizes the same unless you know the game reads them by name.</li><li><span class="pill">PSP</span> Files come out of the ISO as they are. Same size or smaller keeps them in place, and new files can't be added. A game that hangs after an art put-back checks its archives; use texture packs for it instead.</li><li><span class="pill">PS2</span> <code>.iso</code> only. Keep <code>.IRX</code> and <code>.ELF</code> files the same size. On a two-layer disc every edited file has to fit its old space.</li></ul>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/session.js" defer></script>
+  <script src="../assets/anchors.js" defer></script>
+</body>
+</html>

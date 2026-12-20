@@ -1,0 +1,19 @@
+{
+  "name": "bonsai-shop",
+  "owner": {
+    "name": "Prunery"
+  },
+  "description": "Claude Code plugins from Prunery's bonsai shop.",
+  "plugins": [
+    {
+      "name": "cartridge",
+      "source": "./cartridge",
+      "description": "Make and mod Nintendo DS, PlayStation, PSP and PlayStation 2 games by talking to Claude."
+    },
+    {
+      "name": "shears",
+      "source": "./shears",
+      "description": "Writing, review and docs tools for Claude Code."
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory and Cheats · Cartridge</title>
+<link rel="icon" href="../assets/cartridge/mark.png">
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <aside class="sidenav">
+<a class="brand" href="../index.html"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="lab">Start Here</div>
+<a class="item" href="index.html">Overview</a>
+<div class="lab">Use It</div>
+<a class="item" href="making.html">Making Games</a>
+<a class="item" href="modding.html">Modding Games</a>
+<a class="item active" aria-current="page" href="memory.html">Memory and Cheats</a>
+<a class="item" href="handheld.html">Handheld</a>
+<div class="lab">Reference</div>
+<a class="item" href="commands.html">Commands</a>
+<a class="item" href="how-it-works.html">How It Works</a>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#infinite-lives">Infinite Lives</a><a href="#things-to-say">Things to Say</a><a href="#finding-a-value">Finding a Value</a><a href="#freezing-and-cheats">Freezing and Cheats</a><a href="#questions">Questions</a></nav>
+  <main class="wrap">
+    <div class="dochead">
+      <h1>Memory and Cheats</h1>
+      <p class="sub">Find where a game keeps a value like lives or money, then pin it or switch on the game's known cheats.</p>
+    </div>
+<div class="kicker">Walkthrough</div>
+<h2 class="head" id="infinite-lives">Infinite Lives</h2>
+<div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: Find and freeze a value">
+  <div class="cs-window">
+    <div class="cs-bar"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg><span class="cs-title">Find and freeze a value</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5l3 3-3 3M8 11h5"/></svg></div>
+    <div class="cs-steps"></div>
+    <div class="cs-thread" style="height:420px"></div>
+    <div class="cs-note"></div>
+    <div class="cs-cmd">
+      <div class="cs-input empty" data-ph="Reply to Claude"><span class="cs-typed"></span><span class="cs-caret" hidden></span></div>
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 4v4H4M6 6L4 8l2 2"/></svg>
+    </div>
+  </div>
+  <div class="cs-ctl"><button type="button" class="cs-replay">Replay</button></div>
+  <script type="application/json" data-cs-steps>{"chapters": [{"label": "Search", "at": 0, "note": "<b>Start from the number on screen.<\/b> Plenty of places in memory hold it at first."}, {"label": "Narrow", "at": 3, "note": "<b>Change it in the game and search again.<\/b> Each round keeps only the addresses that changed the same way."}, {"label": "Freeze", "at": 6, "note": "<b>Pin it through the emulator's cheat engine.<\/b> The game restarts right where you were."}], "seq": [{"t": "user", "s": "Find where it stores my lives. I have 3 right now."}, {"t": "tool", "label": "Ran cart find 3", "ms": 1200}, {"t": "claude", "s": "Lots of addresses hold a 3 right now. Lose a life and tell me."}, {"t": "user", "s": "Ok, I died. 2 left."}, {"t": "tool", "label": "Ran cart find 2", "ms": 1100}, {"t": "claude", "s": "Down to one address, `0x000F448C`. That's your lives."}, {"t": "user", "s": "Keep it at 9"}, {"t": "tool", "label": "Ran cart freeze 0x000F448C:1 9", "ms": 1000}, {"t": "claude", "s": "Lives are pinned at 9, and the game picked up where you were. Say **let it go** to undo it."}, {"t": "idle"}]}</script>
+</div>
+<div class="kicker">Talk to it</div>
+<h2 class="head" id="things-to-say">Things to Say</h2>
+<div class="tablewrap"><table><thead><tr><th>Say</th><th>What happens</th></tr></thead><tbody><tr><td>"Find where it stores my lives"</td><td>Memory is searched and narrowed as the value changes</td></tr><tr><td>"Give me infinite health"</td><td>The game's known cheats are looked up and the right one switched on</td></tr><tr><td>"Freeze my money at 9999"</td><td>The value is pinned through the emulator's cheat engine</td></tr><tr><td>"Let it go"</td><td>Every frozen value is released</td></tr></tbody></table></div>
+<div class="kicker">Search</div>
+<h2 class="head" id="finding-a-value">Finding a Value</h2>
+<p class="body">Start from the number on screen, change it in the game, and search for the new number. Each round keeps only the addresses that now hold it, and a few rounds usually leave one.</p>
+<p class="body">A value you can't see, like a hidden timer, starts from every address. Each round then narrows by how the value moved: less, more, the same, changed, or up or down by a set amount.</p>
+<div class="kicker">Pin it</div>
+<h2 class="head" id="freezing-and-cheats">Freezing and Cheats</h2>
+<ul><li><span class="pill">Freeze</span> Pins a value at a number you choose. The game restarts right where you were. Not on PS2, and on PSP the value can drift for a few frames between rewrites.</li><li><span class="pill">Known cheats</span> Claude looks up libretro's cheat database for the running game and switches on the one you ask for. Not on PS2.</li><li><span class="pill">Change it once</span> On DS and PS1, a single write that only goes through if the value there is what Claude expects. On PSP, freeze it and then let it go.</li></ul>
+<div class="qa">
+</div>
+<h2 class="head" id="questions">Questions</h2>
+<p class="body"><b>Does this change my game file?</b></p>
+<p class="body">No. Freezes and cheats live in the emulator session, and your game file stays as it was.</p>
+<p class="body"><b>Why does the game restart when I freeze something?</b></p>
+<p class="body">The emulator's cheat engine loads with the game, so Cartridge saves your spot, restarts with the cheat on and puts you back.</p>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/session.js" defer></script>
+  <script src="../assets/anchors.js" defer></script>
+</body>
+</html>

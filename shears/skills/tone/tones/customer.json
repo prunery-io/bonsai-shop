@@ -1,0 +1,18 @@
+{
+  "label": "Customer",
+  "about": "Customers trying to get their work done",
+  "voice": {
+    "reader": "Knows their own job and what they were trying to do. Doesn't know our systems or engineering terms",
+    "relationship": "The product or support team helping them get going again, with no blame",
+    "posture": "Answer and give the steps. Explain only enough for them to pick their next move",
+    "uncertainty": "Be straight about who owns it, when it will happen and what isn't known yet",
+    "vantage": "Steps to follow, or an update",
+    "stitching": "Short. Numbered for steps, with the cause and the fix clearly linked"
+  },
+  "rules": [
+    "Standard casing: capitalize sentence starts, product names and acronyms, whatever the house style elsewhere",
+    "No internal names, ticket numbers or team names",
+    "No swearing, slang or in-jokes"
+  ],
+  "stitch": false
+}

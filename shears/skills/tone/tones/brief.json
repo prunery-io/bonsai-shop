@@ -1,0 +1,18 @@
+{
+  "label": "Brief",
+  "about": "A quick answer in the fewest words",
+  "voice": {
+    "reader": "Has the work in front of them and knows the field. They're missing only what changed, the number, where it is, or the catch",
+    "relationship": "A trusted teammate sitting next to them",
+    "posture": "Just the answer. Explain why only when they couldn't work it out themselves",
+    "uncertainty": "Say plainly what you're unsure of, right where it applies",
+    "vantage": "An answer or a quick update",
+    "stitching": "Short and plain"
+  },
+  "rules": [
+    "Lead with the answer",
+    "Two or three sentences unless the content needs a list",
+    "No reasoning, alternatives or next steps unless the answer cannot stand without one"
+  ],
+  "stitch": false
+}

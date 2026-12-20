@@ -1,0 +1,47 @@
+{
+ "title": "Play on a handheld",
+ "height": 320,
+ "chapters": [
+  {
+   "label": "Send it",
+   "at": 0,
+   "note": "<b>Plug the handheld in over USB</b> with USB debugging on."
+  },
+  {
+   "label": "Check it",
+   "at": 3,
+   "note": "<b>Claude can read the handheld's screen</b> the same way it reads RetroArch on your computer."
+  }
+ ],
+ "seq": [
+  {
+   "t": "user",
+   "s": "Put dodge on my handheld"
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart handheld play dodge",
+   "ms": 1400
+  },
+  {
+   "t": "claude",
+   "s": "**dodge** is running on the handheld."
+  },
+  {
+   "t": "user",
+   "s": "What's it showing?"
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart handheld look",
+   "ms": 900
+  },
+  {
+   "t": "claude",
+   "s": "The yellow square in the middle of the purple sky, waiting for input."
+  },
+  {
+   "t": "idle"
+  }
+ ]
+}

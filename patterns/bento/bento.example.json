@@ -1,0 +1,19 @@
+{
+  "push": { "branch": "main" },
+  "beforeCommit": [],
+  "deploy": {
+    "site": {
+      "run": "npm run site:deploy",
+      "paths": ["apps/site"],
+      "check": "npx wrangler whoami"
+    }
+  },
+  "release": {
+    "app": {
+      "run": "npm run app:release",
+      "paths": ["apps/app"],
+      "check": "flyctl auth whoami",
+      "confirm": true
+    }
+  }
+}

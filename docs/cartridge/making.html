@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Making Games · Cartridge</title>
+<link rel="icon" href="../assets/cartridge/mark.png">
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <aside class="sidenav">
+<a class="brand" href="../index.html"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="lab">Start Here</div>
+<a class="item" href="index.html">Overview</a>
+<div class="lab">Use It</div>
+<a class="item active" aria-current="page" href="making.html">Making Games</a>
+<a class="item" href="modding.html">Modding Games</a>
+<a class="item" href="memory.html">Memory and Cheats</a>
+<a class="item" href="handheld.html">Handheld</a>
+<div class="lab">Reference</div>
+<a class="item" href="commands.html">Commands</a>
+<a class="item" href="how-it-works.html">How It Works</a>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#start-a-game">Start a Game</a><a href="#things-to-say">Things to Say</a><a href="#the-loop">The Loop</a><a href="#art-sound-and-music">Art, Sound and Music</a><a href="#console-limits">Console Limits</a></nav>
+  <main class="wrap">
+    <div class="dochead">
+      <h1>Making Games</h1>
+      <p class="sub">Start a homebrew game and shape it by describing how it should play.</p>
+    </div>
+<div class="kicker">Start</div>
+<h2 class="head" id="start-a-game">Start a Game</h2>
+<p class="body">Name the console and the game: <b>make me a DS game called starfall</b>. Claude creates a project from the starter for that console and runs it in RetroArch.</p>
+<div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: Make a game">
+  <div class="cs-window">
+    <div class="cs-bar"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg><span class="cs-title">Make a game</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5l3 3-3 3M8 11h5"/></svg></div>
+    <div class="cs-steps"></div>
+    <div class="cs-thread" style="height:420px"></div>
+    <div class="cs-note"></div>
+    <div class="cs-cmd">
+      <div class="cs-input empty" data-ph="Reply to Claude"><span class="cs-typed"></span><span class="cs-caret" hidden></span></div>
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 4v4H4M6 6L4 8l2 2"/></svg>
+    </div>
+  </div>
+  <div class="cs-ctl"><button type="button" class="cs-replay">Replay</button></div>
+  <script type="application/json" data-cs-steps>{"chapters": [{"label": "Ask for a game", "at": 0, "note": "<b>Name the console and the game.<\/b> Claude starts a project from the starter and runs it in RetroArch."}, {"label": "Change it", "at": 4, "note": "<b>Talk about the game, not the code.<\/b> Claude edits the C and rebuilds."}, {"label": "See it", "at": 8, "note": "<b>Claude presses the buttons and reads the screen.<\/b>"}], "seq": [{"t": "user", "s": "Make me a PS1 game called dodge"}, {"t": "tool", "label": "Ran cart new ps1 dodge", "ms": 700}, {"t": "tool", "label": "Ran cart play dodge", "ms": 1100}, {"t": "claude", "s": "**dodge** is running in RetroArch. It's a yellow square on a purple sky that moves with the d-pad. Tell me how it should play."}, {"t": "user", "s": "Make the square faster and add a jump"}, {"t": "tool", "label": "Edited main.c", "add": 14, "del": 1, "ms": 900}, {"t": "tool", "label": "Ran cart play", "ms": 1100}, {"t": "claude", "s": "The square moves half again as fast, and cross jumps."}, {"t": "user", "s": "Show me"}, {"t": "tool", "label": "Ran cart press right:500 cross", "ms": 800}, {"t": "tool", "label": "Ran cart look", "ms": 700}, {"t": "claude", "s": "Mid-jump on the right side of the screen, about two squares off the ground."}, {"t": "idle"}]}</script>
+</div>
+<div class="kicker">Talk to it</div>
+<h2 class="head" id="things-to-say">Things to Say</h2>
+<div class="tablewrap"><table><thead><tr><th>Say</th><th>What happens</th></tr></thead><tbody><tr><td>"Make me a DS game called <em>starfall</em>"</td><td>A starter project is created and running</td></tr><tr><td>"It feels floaty" or "Make it harder"</td><td>The numbers behind the feel get tuned</td></tr><tr><td>"Use this picture as the player"</td><td>The PNG becomes a sprite the game can draw</td></tr><tr><td>"Add a coin sound" or "Make some music for it"</td><td>The sound or song is generated and wired in</td></tr><tr><td>"Hold right for a second and show me"</td><td>Buttons get pressed and you get a screenshot</td></tr><tr><td>"Save this moment" or "Go back"</td><td>A save state is made or loaded</td></tr></tbody></table></div>
+<div class="kicker">How it changes</div>
+<h2 class="head" id="the-loop">The Loop</h2>
+<p class="body">Claude runs the same loop for every change you ask for.</p>
+<ol><li>Claude changes the code, usually a number in the <code>// tuning</code> block at the top of the main source file.</li><li>It rebuilds and runs the game. A build error comes back with the compiler's message, and Claude fixes it without asking.</li><li>When the change is visible, it presses buttons and looks at the screen once.</li><li>It replies in game terms, like "jump is floatier, hang time about doubled".</li></ol>
+<h3 class="sub2" id="feel-words">Feel Words</h3>
+<p class="body">Claude maps how a game feels to the numbers behind it, changing one or two by about a quarter to a half each round.</p>
+<ul><li><span class="pill">Floaty or heavy</span> Gravity and jump strength.</li><li><span class="pill">Slippery or sticky</span> Acceleration and friction.</li><li><span class="pill">Sluggish or twitchy</span> Speed and input delay.</li><li><span class="pill">Too hard or too easy</span> Enemy speed, damage and spawn rate.</li></ul>
+<div class="kicker">Assets</div>
+<h2 class="head" id="art-sound-and-music">Art, Sound and Music</h2>
+<ul><li><span class="pill">Sprites</span> Bring a PNG and say what it's for. It becomes a header file the game includes, with a preview image to check.</li><li><span class="pill">Sound effects</span> Coin, jump, laser, explosion, powerup, hit and blip, each with variations. Ask for another one for a different take on the same sound.</li><li><span class="pill">Music</span> Describe the tune, or write it yourself as text.</li></ul>
+<p class="body">Images, sounds and music you bring go in as they are. When Claude makes art itself, it makes original characters.</p>
+<h3 class="sub2" id="writing-a-song">Writing a Song</h3>
+<p class="body">A song is a text file with up to four lines. One step is a 16th note, <code>.</code> is a rest, <code>-</code> holds the note and <code>|</code> is only there for reading.</p>
+<pre><code class="lang-text">tempo 120
+lead square: C5 . E5 . G5 - - . | E5 . C5 . D5 - - .
+bass saw:    C3 - . . G2 - . .  | A2 - . . F2 - . .
+drums:       k . h . s . h .    | k . h k s . h h</code></pre>
+<p class="body">Lines can be <code>square</code>, <code>saw</code>, <code>triangle</code> or <code>noise</code>, or a line called <code>drums</code> using <code>k</code>, <code>s</code> and <code>h</code>. A shorter line repeats under the longer ones.</p>
+<div class="kicker">Limits</div>
+<h2 class="head" id="console-limits">Console Limits</h2>
+<div class="tablewrap"><table><thead><tr><th>Console</th><th>Screen</th><th>Worth knowing</th></tr></thead><tbody><tr><td>DS</td><td>256x192, two screens</td><td>The top screen is the main one. Built on libnds through BlocksDS</td></tr><tr><td>PS1</td><td>320x240</td><td>No floating point unit and 2 MB of RAM, so keep floats out of hot loops</td></tr><tr><td>PSP</td><td>480x272</td><td>Colors are written <code>0xAABBGGRR</code></td></tr><tr><td>PS2</td><td>640x448</td><td>Needs a BIOS. No sprite, sound or music helpers yet</td></tr></tbody></table></div>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/session.js" defer></script>
+  <script src="../assets/anchors.js" defer></script>
+</body>
+</html>

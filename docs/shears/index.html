@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shears · Bonsai Shop</title>
+<link rel="icon" href="../assets/shears/mark.png">
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <aside class="sidenav">
+<a class="brand" href="../index.html"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="lab">Start Here</div>
+<a class="item active" aria-current="page" href="index.html">Overview</a>
+<div class="lab">The Kit</div>
+<a class="item" href="writing.html">Writing</a>
+<a class="item" href="reviewers.html">Reviewers</a>
+<a class="item" href="doc-builders.html">Doc Builders</a>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#the-kit">The Kit</a><a href="#install">Install</a><a href="#what-it-needs">What It Needs</a><a href="#update-and-uninstall">Update and Uninstall</a></nav>
+  <main class="wrap">
+    <div class="dochead">
+      <img class="docmark" src="../assets/shears/mark.png" alt="">
+      <h1>Shears</h1>
+      <p class="sub">A Claude Code plugin for writing that doesn't read machine-made, reviews that fix what they find, and docs worth handing to people.</p>
+    </div>
+<div class="kicker">What's in it</div>
+<h2 class="head" id="the-kit">The Kit</h2>
+<ul><li><span class="pill">Writing</span> Rewrite any text in a tone, strip what reads like AI wrote it, and rescue a reply you can't follow. <a href="writing.html">Writing</a></li><li><span class="pill">Reviewers</span> Five review passes over your uncommitted work, each fixing what it finds before it reports. <a href="reviewers.html">Reviewers</a></li><li><span class="pill">Doc builders</span> Styled doc sets, animated Claude sessions, click-through flow decks and honest rundowns. <a href="doc-builders.html">Doc Builders</a></li></ul>
+<div class="kicker">Step 1</div>
+<h2 class="head" id="install">Install</h2>
+<p class="body">In Claude Code, run these two commands:</p>
+<pre><code class="lang-text">/plugin marketplace add prunery-io/bonsai-shop
+/plugin install shears@bonsai-shop</code></pre>
+<p class="body">Or from a terminal:</p>
+<pre><code class="lang-bash">claude plugin install shears --marketplace prunery-io/bonsai-shop</code></pre>
+<p class="body">Everything loads in your next Claude Code session.</p>
+<div class="kicker">Before you start</div>
+<h2 class="head" id="what-it-needs">What It Needs</h2>
+<ul><li><span class="pill">Claude Code</span> In the terminal, or the Code tab of the Claude desktop app.</li><li><span class="pill">Codex CLI</span> Only for the GPT passes: the stitch in <code>tone</code> and <code>voice-loop</code>, and <code>hot-pockets</code>. They use your own Codex login.</li><li><span class="pill">Node and Python</span> The tone stitch runs on Node and the voice-loop stitch on Python 3.</li></ul>
+<div class="kicker">Later</div>
+<h2 class="head" id="update-and-uninstall">Update and Uninstall</h2>
+<pre><code class="lang-bash">claude plugin marketplace update bonsai-shop
+claude plugin update shears@bonsai-shop
+claude plugin uninstall shears@bonsai-shop</code></pre>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/anchors.js" defer></script>
+</body>
+</html>

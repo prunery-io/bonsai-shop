@@ -1,53 +1,34 @@
-# bonsai-shop
+# Bonsai Shop
 
-Shared Claude tooling: skills, slash commands, output styles, project doc templates, and the
-theme they draw from.
+Prunery's shared stuff, for anyone who wants it. One folder per thing, and each folder carries its
+own README for how to use it.
 
-```
-skills/         a folder per skill, each with a SKILL.md
-commands/       slash commands, one .md per command
-output-styles/  response-shape presets
-templates/      project doc templates
-shared/         prunery-theme.css
-```
+| Folder | What It Is | Kind | How You Use It |
+|---|---|---|---|
+| [`cartridge`](cartridge) | Make and mod DS, PS1, PSP and PS2 games by talking to Claude | Claude plugin | `/plugin install cartridge@bonsai-shop` |
+| [`shears`](shears) | Writing passes, fix-first reviewers and doc builders | Claude plugin | `/plugin install shears@bonsai-shop` |
+| [`patterns`](patterns) | Ways of working with Claude Code to copy and adapt: Bento, answer styles | Patterns | Copy a folder, then edit it |
+| [`templates`](templates) | Project doc templates: README, ARCHITECTURE, CLAUDE, VOICE and friends | Doc templates | Copy into a project |
+| [`prunery-theme`](prunery-theme) | The Prunery color tokens for single-file pages | CSS | Inline it |
+| [`docs`](docs) | The shop's docs site: Cartridge, Shears and Patterns | GitHub Pages | Edit the `.md` files, then run `python3 docs/build.py` |
 
-## install
+## Adding Something
 
-Symlink so a `git pull` lands everywhere.
+Give it a folder and a row in the table above. Whatever shape it needs is fine, as long as its
+README says how to use it.
 
-```sh
-BS=~/Documents/Code/bonsai-shop
-for d in "$BS"/skills/*/;        do ln -sfn "$d" ~/.claude/skills/;        done
-for f in "$BS"/commands/*.md;    do ln -sfn "$f" ~/.claude/commands/;      done
-for f in "$BS"/output-styles/*;  do ln -sfn "$f" ~/.claude/output-styles/; done
-```
+If it's a Claude plugin, add an entry to `.claude-plugin/marketplace.json` pointing at the folder.
+Nothing else in here has to be a plugin.
 
-Skills load next session. Commands and styles are immediate.
+If it needs docs, give it a folder under `docs/` with Markdown pages and add its sidebar to `NAV` in
+`docs/build.py`. The build writes a styled HTML page next to each Markdown file, and GitHub Pages
+serves `docs/` from `main`.
 
-## skills
+## License
 
-| skill | what |
-|---|---|
-| `stance` | resolve the voice contract before writing prose |
-| `stop-slop` | phrase and sentence-pattern enforcement |
-| `voice-loop` | adversarial revision against a resolved contract |
-| `branded-user-docs` | paired Markdown + styled HTML doc sets |
-| `interaction-demos` | animated terminal, chat, and review-card demos |
-| `flow-deck` | stepped click-through flow presentation |
-| `ground-truth` | distill a hyped source into an honest Rundown |
-| `doody-docs` | split a bloated BRD into scoped builds |
-| `hot-pockets` | rewrite an unreadable reply through codex |
-| `bento` | close a turn by flavor: housekeeping, commit, push, deploy, release |
+MIT, in [`LICENSE`](LICENSE), unless a folder has its own. `cartridge` is GPL-3.0.
 
-## adding a skill
-
-A folder with a `SKILL.md`. The frontmatter `description` is all Claude reads before deciding to
-load it, so it says what the skill does and when to reach for it. Templates and css in `assets/`,
-on-demand material in `references/`.
-
-Skills that emit standalone HTML inline `shared/prunery-theme.css` rather than linking it.
-
-## out of scope
+## Out of Scope
 
 Nothing employer-internal. No customer or tenant names, no credential stores, no coworker names,
 no internal process, and no real client work as an example asset.

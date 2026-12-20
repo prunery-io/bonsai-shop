@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How It Works · Cartridge</title>
+<link rel="icon" href="../assets/cartridge/mark.png">
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <aside class="sidenav">
+<a class="brand" href="../index.html"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="lab">Start Here</div>
+<a class="item" href="index.html">Overview</a>
+<div class="lab">Use It</div>
+<a class="item" href="making.html">Making Games</a>
+<a class="item" href="modding.html">Modding Games</a>
+<a class="item" href="memory.html">Memory and Cheats</a>
+<a class="item" href="handheld.html">Handheld</a>
+<div class="lab">Reference</div>
+<a class="item" href="commands.html">Commands</a>
+<a class="item active" aria-current="page" href="how-it-works.html">How It Works</a>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#the-pieces">The Pieces</a><a href="#troubleshooting">Troubleshooting</a><a href="#your-games-your-copies">Your Games, Your Copies</a><a href="#credits">Credits</a><a href="#license">License</a></nav>
+  <main class="wrap">
+    <div class="dochead">
+      <h1>How It Works</h1>
+      <p class="sub">What Cartridge runs under the hood, and what it will never do with your games.</p>
+    </div>
+<div class="kicker">Under the hood</div>
+<h2 class="head" id="the-pieces">The Pieces</h2>
+<ul><li><span class="pill">Toolchains run in Docker</span> Pinned by digest, so every platform produces the same builds.</li><li><span class="pill">Games run in RetroArch</span> One core per console and a config of their own, so your existing RetroArch setup stays as it is.</li><li><span class="pill">Memory tools read save states</span> Value searches pull the console's memory out of a save state, which is why they work on every emulator.</li><li><span class="pill">Your files stay untouched</span> Every put-back writes a new <code>-mod</code> copy next to the original.</li><li><span class="pill">RetroArch listens on your network</span> While a game runs, its virtual gamepad port, and on Windows its command port, accept connections from other machines on the same network. Play on a network you trust.</li><li><span class="pill">Changes are verified</span> Emulator cores are hash-locked on their first download. Test programs check every save state layout, and each check has a control that has to fail.</li></ul>
+<div class="tablewrap"><table><thead><tr><th></th><th>DS</th><th>PS1</th><th>PSP</th><th>PS2</th></tr></thead><tbody><tr><td>Emulator core</td><td>melonDS DS</td><td>PCSX ReARMed</td><td>PPSSPP</td><td>LRPS2</td></tr><tr><td>Toolchain</td><td>BlocksDS</td><td>PSn00bSDK</td><td>pspdev</td><td>ps2dev</td></tr></tbody></table></div>
+<div class="kicker">When it breaks</div>
+<h2 class="head" id="troubleshooting">Troubleshooting</h2>
+<p class="body">A failed command prints its own fix. For anything else, <a href="https://github.com/prunery-io/bonsai-shop/blob/main/cartridge/FIXES.md">FIXES.md</a> lists every known problem with its cause and fix, and Claude checks it whenever something breaks. <a href="https://github.com/prunery-io/bonsai-shop/blob/main/cartridge/GAMES.md">GAMES.md</a> tracks which commercial games have been tried and what worked on each.</p>
+<div class="kicker">Legal</div>
+<h2 class="head" id="your-games-your-copies">Your Games, Your Copies</h2>
+<p class="body">Cartridge is for making your own games and modifying copies of games you own. It ships no games.</p>
+<ul><li>It never downloads games, BIOS files or keys, and the repository holds no copyrighted game data.</li><li>It doesn't decrypt anything. Encrypted files inside a game are skipped and reported.</li><li>Modified games are written as new files next to the originals. To share a mod, share a patch.</li><li>Nintendo DS is a trademark of Nintendo. PlayStation, PS1, PSP and PlayStation 2 are trademarks of Sony Interactive Entertainment. Cartridge isn't affiliated with or endorsed by either company.</li></ul>
+<div class="kicker">Thanks</div>
+<h2 class="head" id="credits">Credits</h2>
+<p class="body">None of these projects are bundled with Cartridge. Toolchains arrive as Docker images, and emulator cores come from the libretro buildbot during setup. The full list with licenses is in the <a href="https://github.com/prunery-io/bonsai-shop/tree/main/cartridge#credits">README</a>.</p>
+<ul><li><span class="pill">Emulation</span> <a href="https://github.com/libretro/RetroArch">RetroArch</a>, <a href="https://github.com/JesseTG/melonds-ds">melonDS DS</a>, <a href="https://github.com/libretro/pcsx_rearmed">PCSX ReARMed</a>, <a href="https://github.com/hrydgard/ppsspp">PPSSPP</a>, <a href="https://github.com/libretro/ps2">LRPS2</a> and <a href="https://github.com/PCSX2/pcsx2">PCSX2</a>.</li><li><span class="pill">Toolchains</span> <a href="https://github.com/blocksds/sdk">BlocksDS</a>, <a href="https://github.com/blocksds/maxmod">maxmod</a>, <a href="https://github.com/Lameguy64/PSn00bSDK">PSn00bSDK</a>, <a href="https://github.com/pspdev/pspsdk">pspdev</a>, <a href="https://github.com/ps2dev/ps2sdk">ps2dev</a> and <a href="https://github.com/ps2dev/gsKit">gsKit</a>.</li><li><span class="pill">Files and media</span> <a href="https://github.com/RoadrunnerWMC/ndspy">ndspy</a>, <a href="https://ffmpeg.org">FFmpeg</a>, <a href="https://www.videolan.org/developers/x264.html">x264</a>, <a href="https://www.7-zip.org">7-Zip</a> and <a href="https://www.gnu.org/software/xorriso/">xorriso</a>.</li><li><span class="pill">Cheats</span> <a href="https://github.com/libretro/libretro-database">libretro-database</a>.</li><li><span class="pill">Sound effects</span> Follow <a href="https://drpetter.se/project_sfxr.html">sfxr</a> and its classic presets, Copyright (c) 2007 Tomas Pettersson, MIT License.</li><li><span class="pill">Inspiration</span> <a href="https://github.com/monteslu/romdev">romdev</a>, <a href="https://github.com/mcpads/emucap">emucap</a> and the <a href="https://github.com/sadnescity/duckstation-claude-plugin">DuckStation Claude plugin</a>, whose work with agents inside emulators inspired the memory search, frame-exact input and guarded writes.</li></ul>
+<h2 class="head" id="license">License</h2>
+<p class="body">Cartridge is free software under the <a href="https://github.com/prunery-io/bonsai-shop/blob/main/cartridge/LICENSE">GNU General Public License v3.0 or later</a>.</p>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/anchors.js" defer></script>
+</body>
+</html>

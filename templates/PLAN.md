@@ -1,4 +1,4 @@
-# [project]: the plan ([version])
+# [project]: The Plan ([version])
 
 Fill in the bracketed parts. Everything unbracketed is the pattern and works as written.
 
@@ -13,7 +13,7 @@ Fill in the bracketed parts. Everything unbracketed is the pattern and works as 
 [One paragraph: what this plan synthesizes. A design doc, an outside review, prior measurements,
 the state of the thing on disk. Name the files, so a reader can go check.]
 
-## ground truth we're building on
+## Ground Truth We're Building On
 
 [Three to six bullets of what is already known and settled, each stating where it came from.
 This section exists to stop re-litigation, so write it as facts with sources rather than as
@@ -25,14 +25,14 @@ assumptions.]
 *Guidance: if you can't name where a bullet came from, it belongs under open questions instead.
 The whole value of this section is that it is checkable.*
 
-## the pivot
+## The Pivot
 
 *Use this section when the plan replaces an earlier one. Delete it on a first plan.*
 
 **[One bold paragraph: the change, in the words you'd use out loud. What we keep, what shrinks,
 what gets bought instead of built.]**
 
-### locked decisions
+### Locked Decisions
 
 [A numbered list. Each entry is a decision plus the reason it holds. Number them, because you
 will refer to "decision 3" in a commit message and in `PLAN-PROGRESS.md`.]
@@ -58,7 +58,7 @@ Worked example of an amended decision, from a real plan:
 >    Drums are in, decided and built [date]: 100% round-trip on all 522 drum charts, and as of
 >    [date] drums is the only instrument clearing the generation gate.
 
-## the success bar
+## The Success Bar
 
 **[Concrete, and in parts if it has parts. Each part is a number or a state somebody else could
 check without asking you what you meant.]**
@@ -90,12 +90,12 @@ wrong in at least one of them.]
 **Consequence for every quality gate:** [what a metric must judge, and what it must not mistake
 for an error.]
 
-## the phases
+## The Phases
 
 [Run them back to back, one handoff per phase. Each one gets a goal, the work, and an exit test
 written **before** the work starts.]
 
-### phase 1: [name] *([where it runs, what it mostly is])*
+### Phase 1: [name] *([where it runs, what it mostly is])*
 
 **Goal:** [the single most decision-relevant thing this phase settles. One sentence. If the goal
 is "build the X", ask what you learn by building it, and lead with that instead.]
@@ -106,7 +106,7 @@ is "build the X", ask what you learn by building it, and lead with that instead.
 **Exit:** [the test. Specific enough that a reader can tell whether it passed without asking
 you. List every condition; "and it works" is not one of them.]
 
-### phase 2: [name] *([where])*
+### Phase 2: [name] *([where])*
 
 **Goal:** [...]
 
@@ -116,7 +116,7 @@ you. List every condition; "and it works" is not one of them.]
 kill the project first, even when it is the least fun one, and say in its goal what result would
 reopen or close the whole plan.*
 
-## amendment [date]: [what we got wrong]
+## Amendment [date]: [what we got wrong]
 
 *Amendments live at the bottom, dated, one section each, and they are the honest part of the
 document. Write the finding, then what it costs the plan, then what it changes in the phases
@@ -126,12 +126,12 @@ above. Then go back up and strike what it overturned.*
 
 [What was believed, what was measured, and the number. Then the consequence.]
 
-### carried into the phases
+### Carried into the Phases
 
 [The concrete edits this amendment makes upstream, so the phases and this section cannot drift
 apart.]
 
-## open questions
+## Open Questions
 
 [The things genuinely not decided. Keep this list honest and short. Anything here that has been
 sitting for a month is either a decision nobody wants to make or a decision that was made

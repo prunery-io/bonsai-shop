@@ -1,0 +1,22 @@
+{
+  "name": "cartridge",
+  "version": "0.2.0",
+  "description": "Make and mod Nintendo DS, PlayStation, PSP and PlayStation 2 games by talking to Claude: build, play, mod, find values in memory, use cheats and put games on a handheld.",
+  "author": {
+    "name": "Prunery"
+  },
+  "homepage": "https://github.com/prunery-io/bonsai-shop/tree/main/cartridge",
+  "repository": "https://github.com/prunery-io/bonsai-shop",
+  "license": "GPL-3.0-or-later",
+  "keywords": [
+    "nintendo-ds",
+    "playstation",
+    "psp",
+    "ps2",
+    "homebrew",
+    "modding",
+    "retroarch",
+    "emulation",
+    "game-development"
+  ]
+}

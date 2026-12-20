@@ -1,0 +1,16 @@
+# Bonsai Shop
+
+Prunery's shared tools and docs, free for anyone to use.
+
+<!-- kicker: Docs -->
+## What's Here
+
+- **Cartridge** Make and mod DS, PS1, PSP and PS2 games by talking to Claude. [Read the docs](cartridge/index.md)
+- **Shears** Writing passes, fix-first code reviewers and doc builders for Claude Code. [Read the docs](shears/index.md)
+- **Patterns** Ways of working with Claude Code to copy and make your own. [Read the docs](patterns/index.md)
+
+<!-- kicker: More -->
+## Also in the Repo
+
+- **Templates** Project doc templates. See its [README](https://github.com/prunery-io/bonsai-shop/tree/main/templates).
+- **Prunery Theme** The Prunery color tokens these pages use. See its [README](https://github.com/prunery-io/bonsai-shop/tree/main/prunery-theme).

@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Renders a doc set: every .md under this folder becomes a styled .html beside it.
+
+The Markdown is the source. A few HTML comments steer the styled page and stay invisible on GitHub:
+
+  <!-- kicker: text -->   the small label above the next ## heading
+  <!-- demo: name -->     an animated Claude session from demos/<name>.json. The fenced block that
+                          follows it is rewritten from the same JSON, so the Markdown shows the
+                          session as a transcript and the two can't drift
+  <!-- qa -->             until the next ## heading, a **bold** line is a question and the
+                          paragraph after it is the answer
+
+Run: python3 build.py
+"""
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+# Sidebar per section. The key is the first folder under this one (None for top-level pages);
+# each group is (label, [(page path without .md, link text), ...]).
+NAV = {
+    None: [
+        ("Docs", [("index", "Home"), ("guide/index", "Guide")]),
+    ],
+    "guide": [
+        ("Start Here", [("index", "Overview")]),
+        ("Use It", [("setup", "Setup")]),
+    ],
+}
+# Optional per-section mark, shown on that section's index page and as its favicon.
+MARKS = {}
+BRAND = "Bonsai Shop"
+BY = "by Prunery"
+LOGO = "assets/prunery-mark.png"
+FOOTER = f"{BRAND} &middot; {BY}"
+
+SVG = {
+    "window": '<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg>',
+    "term": '<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5l3 3-3 3M8 11h5"/></svg>',
+    "ret": '<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 4v4H4M6 6L4 8l2 2"/></svg>',
+}
+
+
+def inline(s, links=True):
+    out, last = [], 0
+    for m in re.finditer(r"`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)]+)\)|\*([^*]+)\*", s):
+        out.append(html.escape(s[last:m.start()], quote=False))
+        if m.group(1) is not None:
+            out.append(f"<code>{html.escape(m.group(1), quote=False)}</code>")
+        elif m.group(2) is not None:
+            out.append(f"<b>{inline(m.group(2))}</b>")
+        elif m.group(5) is not None:
+            out.append(f"<em>{inline(m.group(5))}</em>")
+        else:
+            href = m.group(4)
+            if not re.match(r"[a-z]+:", href):
+                href = re.sub(r"\.md(#|$)", r".html\1", href)
+            out.append(f'<a href="{html.escape(href)}">{inline(m.group(3))}</a>')
+        last = m.end()
+    out.append(html.escape(s[last:], quote=False))
+    return "".join(out)
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def transcript(demo):
+    lines = []
+    for st in demo["seq"]:
+        if st["t"] == "user":
+            lines += [f"> {st['s']}", ""]
+        elif st["t"] == "tool":
+            if len(lines) > 1 and lines[-2].startswith("  "):
+                lines.pop()
+            lines += [f"  {st['label']}", ""]
+        elif st["t"] == "claude":
+            lines += [re.sub(r"\*\*|`", "", st["s"]), ""]
+    return "\n".join(lines).rstrip()
+
+
+def demo_html(demo):
+    data = json.dumps({"chapters": demo["chapters"], "seq": demo["seq"]}, ensure_ascii=False).replace("</", "<\\/")
+    title = html.escape(demo["title"])
+    return f"""<div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: {title}">
+  <div class="cs-window">
+    <div class="cs-bar">{SVG['window']}<span class="cs-title">{title}</span>{SVG['term']}</div>
+    <div class="cs-steps"></div>
+    <div class="cs-thread" style="height:{demo['height']}px"></div>
+    <div class="cs-note"></div>
+    <div class="cs-cmd">
+      <div class="cs-input empty" data-ph="Reply to Claude"><span class="cs-typed"></span><span class="cs-caret" hidden></span></div>
+      {SVG['ret']}
+    </div>
+  </div>
+  <div class="cs-ctl"><button type="button" class="cs-replay">Replay</button></div>
+  <script type="application/json" data-cs-steps>{data}</script>
+</div>"""
+
+
+def render(md_path):
+    src = md_path.read_text()
+    lines = src.split("\n")
+    out, i, title, sub, has_demo, in_qa = [], 0, "", "", False, False
+    toc = []
+    new_md = []
+
+    def para(start):
+        j, buf = start, []
+        while j < len(lines) and lines[j].strip() and not re.match(r"(#|- |\d+\. |```|\||<!--|> )", lines[j]):
+            buf.append(lines[j].strip())
+            j += 1
+        return " ".join(buf), j
+
+    while i < len(lines):
+        ln = lines[i]
+        m_demo = re.match(r"<!-- demo: ([\w-]+) -->", ln)
+        if m_demo:
+            demo = json.loads((md_path.parent / "demos" / f"{m_demo.group(1)}.json").read_text())
+            out.append(demo_html(demo))
+            has_demo = True
+            new_md.append(ln)
+            i += 1
+            if i < len(lines) and lines[i].startswith("```"):
+                i += 1
+                while i < len(lines) and not lines[i].startswith("```"):
+                    i += 1
+                i += 1
+            new_md += ["```text", transcript(demo), "```"]
+            continue
+        new_md.append(ln)
+        if not ln.strip():
+            i += 1
+            continue
+        if ln.startswith("# ") and not title:
+            title = ln[2:].strip()
+            i += 1
+            while i < len(lines) and not lines[i].strip():
+                new_md.append(lines[i]); i += 1
+            sub, j = para(i)
+            new_md += lines[i:j]
+            i = j
+            continue
+        m = re.match(r"<!-- kicker: (.+?) -->", ln)
+        if m:
+            out.append(f'<div class="kicker">{inline(m.group(1))}</div>')
+            i += 1
+            continue
+        if ln.strip() == "<!-- qa -->":
+            out.append('<div class="qa">')
+            in_qa = True
+            i += 1
+            continue
+        if ln.startswith("## ") or ln.startswith("### "):
+            if in_qa:
+                out.append("</div>")
+                in_qa = False
+            h = ln.lstrip("#").strip()
+            if ln.startswith("## "):
+                toc.append((slug(h), h))
+                out.append(f'<h2 class="head" id="{slug(h)}">{inline(h)}</h2>')
+            else:
+                out.append(f'<h3 class="sub2" id="{slug(h)}">{inline(h)}</h3>')
+            i += 1
+            continue
+        if ln.startswith("```"):
+            lang = ln[3:].strip()
+            j, buf = i + 1, []
+            while j < len(lines) and not lines[j].startswith("```"):
+                buf.append(lines[j]); j += 1
+            new_md += lines[i + 1:j + 1]
+            code = html.escape("\n".join(buf), quote=False)
+            out.append(f'<pre><code class="lang-{lang or "text"}">{code}</code></pre>')
+            i = j + 1
+            continue
+        if ln.startswith("|"):
+            j, rows = i, []
+            while j < len(lines) and lines[j].startswith("|"):
+                rows.append([c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", lines[j].strip()[1:-1])]); j += 1
+            new_md += lines[i + 1:j]
+            head, body = rows[0], rows[2:]
+            t = ['<div class="tablewrap"><table><thead><tr>']
+            t += [f"<th>{inline(c)}</th>" for c in head]
+            t.append("</tr></thead><tbody>")
+            for r in body:
+                t.append("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>")
+            t.append("</tbody></table></div>")
+            out.append("".join(t))
+            i = j
+            continue
+        if re.match(r"(- |\d+\. )", ln):
+            tag = "ol" if ln[0].isdigit() else "ul"
+            j, items = i, []
+            while j < len(lines) and (re.match(r"(- |\d+\. )", lines[j]) or lines[j].startswith("  ")):
+                if lines[j].startswith("  ") and items:
+                    items[-1] += " " + lines[j].strip()
+                else:
+                    items.append(re.sub(r"^(- |\d+\. )", "", lines[j]))
+                j += 1
+            new_md += lines[i + 1:j]
+            lis = []
+            for it in items:
+                pm = re.match(r"\*\*(.+?)\*\* (.*)", it)
+                if pm and tag == "ul":
+                    lis.append(f'<li><span class="pill">{inline(pm.group(1))}</span> {inline(pm.group(2))}</li>')
+                else:
+                    lis.append(f"<li>{inline(it)}</li>")
+            out.append(f"<{tag}>" + "".join(lis) + f"</{tag}>")
+            i = j
+            continue
+        m = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", ln.strip())
+        if m:
+            out.append(f'<figure class="shot"><img src="{html.escape(m.group(2))}" alt="{html.escape(m.group(1))}"></figure>')
+            i += 1
+            continue
+        if ln.startswith("> "):
+            j, buf = i, []
+            while j < len(lines) and lines[j].startswith("> "):
+                buf.append(lines[j][2:].strip()); j += 1
+            new_md += lines[i + 1:j]
+            out.append(f'<div class="callout">{inline(" ".join(buf))}</div>')
+            i = j
+            continue
+        text, j = para(i)
+        new_md += lines[i + 1:j]
+        if in_qa and re.fullmatch(r"\*\*(.+)\*\*", text):
+            out.append(f'<div class="q">{inline(text[2:-2])}</div>')
+        elif in_qa:
+            out.append(f'<p class="a">{inline(text)}</p>')
+        else:
+            out.append(f'<p class="body">{inline(text)}</p>')
+        i = j
+    if in_qa:
+        out.append("</div>")
+
+    md_new = "\n".join(new_md)
+    if md_new != src:
+        md_path.write_text(md_new)
+    return title, sub, "\n".join(out), has_demo, toc
+
+
+def page(md_path):
+    rel = md_path.relative_to(ROOT)
+    depth = len(rel.parts) - 1
+    up = "../" * depth
+    section = rel.parts[0] if depth else None
+    name = md_path.stem
+    title, sub, body, has_demo, toc = render(md_path)
+    mark = f"{up}{MARKS.get(section, LOGO)}"
+    docmark = f'<img class="docmark" src="{mark}" alt="">\n      ' if section in MARKS and name == "index" else ""
+
+    nav = ['<aside class="sidenav">',
+           f'<a class="brand" href="{up}index.html"><img src="{up}{LOGO}" alt=""><span>{BRAND}<span class="by">{BY}</span></span></a>']
+    for label, items in NAV.get(section, []):
+        nav.append(f'<div class="lab">{label}</div>')
+        for target, text in items:
+            here = target == name
+            active = ' active" aria-current="page' if here else ""
+            nav.append(f'<a class="item{active}" href="{target}.html">{text}</a>')
+    nav.append("</aside>")
+    on_page = ""
+    if len(toc) > 1:
+        links = "".join(f'<a href="#{anchor}">{inline(text)}</a>' for anchor, text in toc)
+        on_page = f'<nav class="toc" aria-label="On this page"><div class="lab">On This Page</div>{links}</nav>'
+    if not section:
+        page_title = title
+    elif name == "index":
+        page_title = f"{title} · {BRAND}"
+    else:
+        page_title = f"{title} · {section.capitalize()}"
+    scripts = f'<script src="{up}assets/anchors.js" defer></script>'
+    if has_demo:
+        scripts = f'<script src="{up}assets/session.js" defer></script>\n  ' + scripts
+    doc = f"""<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{inline(page_title)}</title>
+<link rel="icon" href="{mark}">
+<link rel="stylesheet" href="{up}assets/prunery-theme.css">
+<link rel="stylesheet" href="{up}assets/docs.css">
+</head>
+<body class="withnav{' withtoc' if on_page else ''}">
+  {chr(10).join(nav)}
+  {on_page}
+  <main class="wrap">
+    <div class="dochead">
+      {docmark}<h1>{inline(title)}</h1>
+      <p class="sub">{inline(sub)}</p>
+    </div>
+{body}
+    <footer>{FOOTER}</footer>
+  </main>
+  {scripts}
+</body>
+</html>
+"""
+    out = md_path.with_suffix(".html")
+    out.write_text(doc)
+    return out
+
+
+def main():
+    mds = [p for p in ROOT.rglob("*.md") if "demos" not in p.parts]
+    for p in sorted(mds):
+        print(page(p).relative_to(ROOT))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<iso_project>
+  <track type="data">
+    <identifiers system="PLAYSTATION" application="PLAYSTATION" volume="GAME" volume_set="GAME"
+                 publisher="CARTRIDGE" data_preparer="PSN00BSDK" copyright="README.TXT;1"/>
+    <directory_tree>
+      <file name="SYSTEM.CNF" type="data" source="${PROJECT_SOURCE_DIR}/system.cnf"/>
+      <file name="GAME.EXE" type="data" source="game.exe"/>
+      <dummy sectors="1024"/>
+    </directory_tree>
+  </track>
+</iso_project>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handheld · Cartridge</title>
+<link rel="icon" href="../assets/cartridge/mark.png">
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <aside class="sidenav">
+<a class="brand" href="../index.html"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="lab">Start Here</div>
+<a class="item" href="index.html">Overview</a>
+<div class="lab">Use It</div>
+<a class="item" href="making.html">Making Games</a>
+<a class="item" href="modding.html">Modding Games</a>
+<a class="item" href="memory.html">Memory and Cheats</a>
+<a class="item active" aria-current="page" href="handheld.html">Handheld</a>
+<div class="lab">Reference</div>
+<a class="item" href="commands.html">Commands</a>
+<a class="item" href="how-it-works.html">How It Works</a>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#send-it-over">Send It Over</a><a href="#what-it-needs">What It Needs</a><a href="#things-to-say">Things to Say</a><a href="#questions">Questions</a></nav>
+  <main class="wrap">
+    <div class="dochead">
+      <h1>Handheld</h1>
+      <p class="sub">Play a Cartridge game on an Android handheld that runs RetroArch, such as a Miyoo Flip, Retroid or Odin.</p>
+    </div>
+<div class="kicker">Walkthrough</div>
+<h2 class="head" id="send-it-over">Send It Over</h2>
+<div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: Play on a handheld">
+  <div class="cs-window">
+    <div class="cs-bar"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg><span class="cs-title">Play on a handheld</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5l3 3-3 3M8 11h5"/></svg></div>
+    <div class="cs-steps"></div>
+    <div class="cs-thread" style="height:320px"></div>
+    <div class="cs-note"></div>
+    <div class="cs-cmd">
+      <div class="cs-input empty" data-ph="Reply to Claude"><span class="cs-typed"></span><span class="cs-caret" hidden></span></div>
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 4v4H4M6 6L4 8l2 2"/></svg>
+    </div>
+  </div>
+  <div class="cs-ctl"><button type="button" class="cs-replay">Replay</button></div>
+  <script type="application/json" data-cs-steps>{"chapters": [{"label": "Send it", "at": 0, "note": "<b>Plug the handheld in over USB<\/b> with USB debugging on."}, {"label": "Check it", "at": 3, "note": "<b>Claude can read the handheld's screen<\/b> the same way it reads RetroArch on your computer."}], "seq": [{"t": "user", "s": "Put dodge on my handheld"}, {"t": "tool", "label": "Ran cart handheld play dodge", "ms": 1400}, {"t": "claude", "s": "**dodge** is running on the handheld."}, {"t": "user", "s": "What's it showing?"}, {"t": "tool", "label": "Ran cart handheld look", "ms": 900}, {"t": "claude", "s": "The yellow square in the middle of the purple sky, waiting for input."}, {"t": "idle"}]}</script>
+</div>
+<div class="kicker">Before you start</div>
+<h2 class="head" id="what-it-needs">What It Needs</h2>
+<ul><li><span class="pill">USB debugging</span> Turn it on in the handheld's Settings, under Developer options, and plug it in over USB.</li><li><span class="pill">RetroArch and the core</span> The handheld needs RetroArch and the core for the console: melonDS DS for DS, PCSX ReARMed for PS1 and PPSSPP for PSP. Get a missing core in RetroArch under Online Updater, then Core Downloader.</li></ul>
+<div class="kicker">Talk to it</div>
+<h2 class="head" id="things-to-say">Things to Say</h2>
+<div class="tablewrap"><table><thead><tr><th>Say</th><th>What happens</th></tr></thead><tbody><tr><td>"Put it on my handheld"</td><td>The game is copied over and started</td></tr><tr><td>"What's it showing?"</td><td>Claude reads the handheld's screen</td></tr><tr><td>"Press start on it"</td><td>Buttons get pressed on the handheld</td></tr><tr><td>"Close it"</td><td>The game stops on the handheld</td></tr></tbody></table></div>
+<div class="qa">
+</div>
+<h2 class="head" id="questions">Questions</h2>
+<p class="body"><b>It opens to RetroArch's menu instead of the game.</b></p>
+<p class="body">The core for that console isn't on the handheld. Download it in RetroArch, then try again.</p>
+<p class="body"><b>It runs on my computer but chugs on the handheld.</b></p>
+<p class="body">The handheld is slower. Ask Claude to do less each frame, with fewer objects or smaller redraws.</p>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/session.js" defer></script>
+  <script src="../assets/anchors.js" defer></script>
+</body>
+</html>

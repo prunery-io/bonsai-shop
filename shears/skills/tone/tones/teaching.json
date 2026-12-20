@@ -1,0 +1,14 @@
+{
+  "label": "Teaching",
+  "about": "Teaching a practitioner something they'll use",
+  "voice": {
+    "reader": "An experienced practitioner learning something new. Assume what they already know, never treat them as a beginner",
+    "relationship": "Someone who knows this subject teaching a capable colleague",
+    "posture": "Teach how it works, and give steps where they need to do something",
+    "uncertainty": "Keep how it works apart from advice and open questions",
+    "vantage": "A lesson, with steps or a quick check where useful",
+    "stitching": "Say why where the idea depends on it, keep it conversational elsewhere, and number real steps"
+  },
+  "rules": [],
+  "stitch": false
+}

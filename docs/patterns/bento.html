@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bento · Patterns</title>
+<link rel="icon" href="../assets/prunery-mark.png">
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <aside class="sidenav">
+<a class="brand" href="../index.html"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="lab">Start Here</div>
+<a class="item" href="index.html">Overview</a>
+<div class="lab">Patterns</div>
+<a class="item active" aria-current="page" href="bento.html">Bento</a>
+<a class="item" href="answer-styles.html">Answer Styles</a>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#order-off-the-menu">Order Off the Menu</a><a href="#only-what-changed-ships">Only What Changed Ships</a><a href="#set-up-your-own">Set Up Your Own</a></nav>
+  <main class="wrap">
+    <div class="dochead">
+      <h1>Bento</h1>
+      <p class="sub">One word closes out a piece of work: Claude runs your closing steps in order, as far as the flavor goes.</p>
+    </div>
+<div class="kicker">The idea</div>
+<h2 class="head" id="order-off-the-menu">Order Off the Menu</h2>
+<p class="body">Finishing a change is the same few steps every time: clean up, commit, push, and sometimes deploy or release. Bento names each stopping point so one word says how far to go, and Claude runs every step up to it without asking at each one. It still stops when a check fails or a decision is yours.</p>
+<div class="tablewrap"><table><thead><tr><th>Flavor</th><th>Steps</th></tr></thead><tbody><tr><td><code>snack</code></td><td>Cleanup, commit</td></tr><tr><td><code>lunch</code></td><td>Cleanup, commit, push</td></tr><tr><td><code>dinner</code></td><td>Cleanup, commit, push, deploy</td></tr><tr><td><code>feast</code></td><td>Cleanup, commit, push, deploy, release</td></tr><tr><td><code>menu</code></td><td>A dry run of what each step would do, with nothing run</td></tr></tbody></table></div>
+<div class="kicker">Deploys</div>
+<h2 class="head" id="only-what-changed-ships">Only What Changed Ships</h2>
+<p class="body">Each repo lists its deploy and release targets in <code>.claude/bento.json</code>: the command that ships it, the paths it covers, and a check that this machine can ship it. A target ships only when files under its paths changed since it last shipped, and each ship is recorded as a <code>bento/&lt;target&gt;</code> git tag. Targets real people use can be marked <code>confirm</code> so Claude asks first.</p>
+<pre><code class="lang-json">{
+  "push": { "branch": "main" },
+  "deploy": {
+    "site": { "run": "npm run site:deploy", "paths": ["apps/site"], "check": "npx wrangler whoami" }
+  },
+  "release": {
+    "app": { "run": "npm run app:release", "paths": ["apps/app"], "confirm": true }
+  }
+}</code></pre>
+<div class="kicker">Make it yours</div>
+<h2 class="head" id="set-up-your-own">Set Up Your Own</h2>
+<ol><li>Copy <a href="https://github.com/prunery-io/bonsai-shop/tree/main/patterns/bento"><code>patterns/bento</code></a> to <code>~/.claude/skills/bento</code>.</li><li>Edit <code>SKILL.md</code>: rename the flavors, change the steps, or point the cleanup step at your own pass. The <code>housekeeping</code> skill from <a href="../shears/reviewers.html">Shears</a> is the default.</li><li>Add a <code>.claude/bento.json</code> to each repo that deploys. <code>bento.example.json</code> shows every field.</li></ol>
+<p class="body">The runner, <code>bento.mjs</code>, needs Node.</p>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/anchors.js" defer></script>
+</body>
+</html>

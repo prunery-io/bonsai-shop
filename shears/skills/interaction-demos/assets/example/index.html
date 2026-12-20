@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add a Dry-Run Flag</title>
+<link rel="stylesheet" href="../prunery-theme.css">
+<link rel="stylesheet" href="../session.css">
+<style>
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fig);line-height:1.6}
+  main{max-width:760px;margin:0 auto;padding:40px 22px 72px}
+  .sub,.kicker{color:var(--mute)}
+  .kicker{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-top:40px}
+</style>
+</head>
+<body>
+  <main>
+    <h1>Add a Dry-Run Flag</h1>
+    <p class="sub">A worked example of an animated Claude session in a docs page.</p>
+<div class="kicker">Demo</div>
+<h2 class="head" id="one-small-change">One Small Change</h2>
+<p class="body">Ask for the change in plain words. Claude reads the script, edits it, and runs the tests before it answers.</p>
+<div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: Add a dry-run flag">
+  <div class="cs-window">
+    <div class="cs-bar"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg><span class="cs-title">Add a dry-run flag</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5l3 3-3 3M8 11h5"/></svg></div>
+    <div class="cs-steps"></div>
+    <div class="cs-thread" style="height:380px"></div>
+    <div class="cs-note"></div>
+    <div class="cs-cmd">
+      <div class="cs-input empty" data-ph="Reply to Claude"><span class="cs-typed"></span><span class="cs-caret" hidden></span></div>
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 4v4H4M6 6L4 8l2 2"/></svg>
+    </div>
+  </div>
+  <div class="cs-ctl"><button type="button" class="cs-replay">Replay</button></div>
+  <script type="application/json" data-cs-steps>{"chapters": [{"label": "Ask", "at": 0, "note": "<b>Say what you want in plain words.<\/b> No need to name the file."}, {"label": "Edit", "at": 1, "note": "<b>Claude reads the script before it changes it.<\/b> The diff count shows how big the edit was."}, {"label": "Check", "at": 4, "note": "<b>It runs the tests and says what passed.<\/b> Then it waits for the next message."}], "seq": [{"t": "user", "s": "Add a --dry-run flag to tidy.py that lists what it would delete"}, {"t": "tool", "label": "Read tidy.py", "ms": 700}, {"t": "tool", "label": "Edited tidy.py", "add": 14, "del": 2, "ms": 1100}, {"t": "claude", "s": "Added `--dry-run`. With it, **tidy.py** prints each file it would delete and exits without touching anything."}, {"t": "tool", "label": "Ran pytest", "ms": 1400}, {"t": "claude", "s": "All 9 tests pass, including a new one for the flag.\n\nTry `python3 tidy.py --dry-run ~/Downloads` to see the list."}, {"t": "idle"}]}</script>
+</div>
+  </main>
+  <script src="../session.js" defer></script>
+</body>
+</html>

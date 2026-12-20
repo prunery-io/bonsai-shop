@@ -1,0 +1,19 @@
+{
+ "title": "Clean up before a commit",
+ "height": 360,
+ "chapters": [
+  {"label": "Run it", "at": 0, "note": "<b>One command over your uncommitted work.</b> Add a path to narrow it."},
+  {"label": "Fixes", "at": 1, "note": "<b>It fixes as it goes</b> and reruns lint, tests and build."},
+  {"label": "Report", "at": 5, "note": "<b>One line per file it touched.</b>"}
+ ],
+ "seq": [
+  {"t": "user", "s": "/housekeeping"},
+  {"t": "tool", "label": "Edited src/export.ts", "add": 3, "del": 11, "ms": 900},
+  {"t": "tool", "label": "Edited src/export.test.ts", "add": 0, "del": 4, "ms": 800},
+  {"t": "tool", "label": "Edited README.md", "add": 2, "del": 1, "ms": 700},
+  {"t": "tool", "label": "Ran npm run lint && npm test && npm run build", "ms": 1400},
+  {"t": "claude", "s": "Housekeeping, all under `src/`:"},
+  {"t": "claude", "s": "`export.ts`: removed a leftover debug log and an unused import, and renamed `doStuff` to `exportRows`.\n\n`export.test.ts`: dropped a skipped test for the old CSV path.\n\n`README.md`: the export section now names the new flag.\n\nLint, tests and build pass. Want a commit, a push or a pull request?"},
+  {"t": "idle"}
+ ]
+}

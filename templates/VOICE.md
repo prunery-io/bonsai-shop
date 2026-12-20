@@ -1,4 +1,4 @@
-# [Company] voice
+# [Company] Voice
 
 `BRAND.md` defines who we are, who we're talking to, and what we believe. This file turns that
 identity into writing. It gives the writer somewhere to go while the guardrails keep the obvious
@@ -10,7 +10,7 @@ down, `stop-slop` owns pattern enforcement, and `voice-loop` checks a draft agai
 Don't copy stop-slop's ban list into this file. A list of banned phrases kept in two places
 drifts, and the copy in the project file is always the one nobody remembers to update.
 
-## Two kinds of voice file
+## Two Kinds of Voice File
 
 This is a project voice file: it describes a center the writing aims at, and every section here
 should be checkable against a real draft. That's a different job from a personal voice file, the
@@ -22,7 +22,7 @@ blend the two. A project voice file like this one governs the project's public a
 surfaces; a personal one governs everything else, chat, commits, internal notes, anything with no
 project voice attached to it.
 
-## The center
+## The Center
 
 The one-paragraph read on what this should sound like: whose register it borrows, what kind of
 experience backs the judgment, and what two things the reader should feel at once. A center this
@@ -33,7 +33,7 @@ things a reader should feel reading it.]
 
 That feeling is the voice.
 
-## The relationship
+## The Relationship
 
 Define the stance toward the reader in one line (beside them, not above them), then say what each
 side brings and where the useful conversation actually happens. Say plainly who gets punched at
@@ -42,7 +42,7 @@ reader, ever, from a podium).
 
 [The stance. What each side knows. What gets punched at and what doesn't.]
 
-## Personality is expected
+## Personality Is Expected
 
 List where personality is allowed to come from: a true reaction, an opinion, a specific detail
 already present in the source, calm confidence about something other people dramatize. Then say
@@ -51,7 +51,7 @@ permission to manufacture one.
 
 [Your list of where personality comes from. The line ruling out manufactured moments.]
 
-## Useful first, with a pulse
+## Useful First, with a Pulse
 
 The sequence: give the reader something worth having first (an answer, a distinction, a working
 example), then let the person who wrote it stay visible. A real reaction can carry an honest
@@ -61,7 +61,7 @@ with all of this is exhausting, and a lot of it feels like a mess, because it is
 [What "useful" means on your surfaces. One example of a reaction that earns its place because it
 carries real information.]
 
-## Make complicated things feel smaller
+## Make Complicated Things Feel Smaller
 
 The technique: keep the real technical nouns, remove the ceremony around them, and spend the
 explanation on the one dependency that actually changes the answer. Skip the tour through
@@ -71,7 +71,7 @@ complexity is ordinary to the person writing it.
 [How this applies on your surfaces. What "ceremony" looks like in your category, so a writer
 knows what to cut.]
 
-## Funny commiseration
+## Funny Commiseration
 
 Commiseration belongs at openings, at naming a failure, and at the move from a clean explanation
 to what people actually live with. It says: we recognize this room too. Good commiseration points
@@ -81,7 +81,7 @@ or detail just to make the moment land.
 [Where commiseration fits on your surfaces, and what a manufactured version of it looks like so a
 writer can catch their own.]
 
-## Have a point of view
+## Have a Point of View
 
 Say the annoying part out loud rather than hedging it into nothing. Opinions come from having done
 the work, and having done the work also means being able to say "usually" and "pretty sure"
@@ -91,7 +91,7 @@ beats certainty theater.
 
 [The opinions you're actually willing to state. What "the annoying part" looks like in your work.]
 
-## Surface calibration
+## Surface Calibration
 
 One identity, volume varying by surface. Fill in the energy for each row; keep the identity fixed
 and move only how loud it gets.
@@ -107,7 +107,7 @@ and move only how loud it gets.
 
 Keep the identity fixed inside one artifact and move the energy by surface.
 
-## Organic matter
+## Organic Matter
 
 Relaxed explanatory prose favors conversational and compressive joins, with logical joins where a
 mechanism, condition, or consequence needs to be made explicit. Sequential joins belong to real
@@ -132,7 +132,7 @@ These are defaults; keep the ones that fit and replace the rest.
 - Rhythm matters more than making every sentence independently quotable.
 - [Add your own defaults as a draft teaches you one.]
 
-## The cringe line
+## The Cringe Line
 
 Two failures sit on either side of the voice. Name both, because a writer aiming away from one
 usually drifts straight into the other.
@@ -143,19 +143,19 @@ performing a personality instead of having one.
 
 Avoid:
 
-- slang added to prove the writer is in on something
-- a joke standing in for an actual observation
-- a punchline installed because the section looked empty
-- a decorative date, anecdote, or vivid detail added because the facts felt too plain
-- three funny lines competing in one paragraph
-- diagnosing the reader so you can sell them the fix
-- a clever line whose underlying observation isn't true
+- Slang added to prove the writer is in on something
+- A joke standing in for an actual observation
+- A punchline installed because the section looked empty
+- A decorative date, anecdote, or vivid detail added because the facts felt too plain
+- Three funny lines competing in one paragraph
+- Diagnosing the reader so you can sell them the fix
+- A clever line whose underlying observation isn't true
 - [Add your own as you catch them in a real draft. A single stale joke shape, once everyone's
   used it, belongs here too; the source's own retired example was "your tech stack called."]
 
 A line is allowed to land. It earns the landing by being true first.
 
-## [Governing metaphor] language
+## [Governing metaphor] Language
 
 Only needed if BRAND.md defines a governing metaphor. The same warning applies to sentences as to
 the brand overall: the metaphor should guide decisions more often than it supplies copy. Turning
@@ -172,7 +172,7 @@ customer harm). If it's not allowed on any surface, say that instead.
 
 [Your policy. Where the volume goes down regardless of surface.]
 
-## Drift pass
+## Drift Pass
 
 A short numbered list of questions asked before a draft ships. Keep the ones that generalize and
 add whatever your own drafts have actually needed checked.

@@ -1,0 +1,87 @@
+/* prunery theme for single-file artifacts: decks, doc pages, demos.
+   mirrors packages/brand/tokens.css in the prunery monorepo. brand hues are locked,
+   everything else is a mix of them. never introduce a new pigment.
+
+   two ways in:
+     dark-only artifact  -> keep :root as-is, it ships warm-dark
+     both themes         -> also paste the light block below
+*/
+
+:root{
+  --fig:'Figtree',system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+
+  /* brand, dark-lifted */
+  --green:#76c26c;
+  --teal:#419cb3;
+  --amber:#f5b800;
+  --brown:#c6a589;
+
+  /* ground: warm near-black, never pure */
+  --bg:#120d07;
+  --ink:#ece2d4;
+  --mute:#9a8c78;
+  --hair:#2a2016;
+
+  --primary:var(--green);
+  --interactive:var(--teal);
+  --accent:var(--amber);
+
+  /* surfaces lift toward the ink on a dark ground */
+  --surface:color-mix(in srgb, var(--ink) 7%, var(--bg));
+  --surface-2:color-mix(in srgb, var(--ink) 13%, var(--bg));
+  --sunk:color-mix(in srgb, black 55%, var(--bg));
+
+  /* states */
+  --ok:var(--green);
+  --warn:var(--amber);
+  --bad:#e0705a;
+  --info:var(--teal);
+
+  --ok-wash:color-mix(in srgb, var(--ok) 14%, transparent);
+  --warn-wash:color-mix(in srgb, var(--warn) 18%, transparent);
+  --bad-wash:color-mix(in srgb, var(--bad) 14%, transparent);
+  --info-wash:color-mix(in srgb, var(--info) 12%, transparent);
+
+  /* categorical accents for channels, tracks, lanes, owners.
+     brand hues plus mixes of them, all dark-legible. */
+  --t-1:var(--green);
+  --t-2:var(--teal);
+  --t-3:var(--amber);
+  --t-4:var(--brown);
+  --t-5:color-mix(in srgb, var(--green) 55%, var(--amber));
+  --t-6:color-mix(in srgb, var(--amber) 62%, var(--brown));
+  --t-7:color-mix(in srgb, var(--teal) 62%, var(--green));
+  --t-8:color-mix(in srgb, var(--brown) 62%, var(--green));
+  --t-9:color-mix(in srgb, var(--teal) 45%, var(--amber));
+  --t-10:color-mix(in srgb, var(--green) 40%, var(--brown));
+  --t-11:color-mix(in srgb, var(--teal) 78%, var(--amber));
+  --t-12:color-mix(in srgb, var(--amber) 40%, var(--green));
+  --t-13:color-mix(in srgb, var(--teal) 30%, var(--brown));
+
+  /* shape */
+  --r:10px;
+  --r-lg:16px;
+  --r-pill:999px;
+  --shadow:0 1px 2px rgb(0 0 0 / .4), 0 8px 24px -12px rgb(0 0 0 / .6);
+  --focus:0 0 0 3px color-mix(in srgb, var(--interactive) 40%, transparent);
+}
+
+/* light: cream ground. paste this too if the artifact honours the reader's theme.
+   surfaces flip direction, they are the one derived thing that cannot be theme-agnostic. */
+:root[data-theme=light]{
+  --green:#348538;
+  --teal:#0b6278;
+  --brown:#623a15;
+  --bg:#f5f1ea;
+  --ink:#231a10;
+  --mute:#6b5d4a;
+  --hair:#e4dccd;
+  --bad:#a8341f;
+  --surface:color-mix(in srgb, white 62%, var(--bg));
+  --surface-2:color-mix(in srgb, white 92%, var(--bg));
+  --sunk:color-mix(in srgb, var(--ink) 7%, var(--bg));
+  --shadow:0 1px 2px rgb(35 26 16 / .04), 0 2px 10px -6px rgb(35 26 16 / .12);
+}
+
+*:focus-visible{ outline:none; box-shadow:var(--focus); border-radius:inherit; }

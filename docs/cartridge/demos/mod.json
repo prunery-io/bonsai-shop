@@ -1,0 +1,65 @@
+{
+ "title": "Mod a game you own",
+ "height": 400,
+ "chapters": [
+  {
+   "label": "Pull the art",
+   "at": 0,
+   "note": "<b>Point Claude at your copy.</b> Every image in a standard format comes out as a PNG."
+  },
+  {
+   "label": "Put it back",
+   "at": 3,
+   "note": "<b>Edit the PNGs anywhere, keeping the names.</b> Only changed pixels go back, into a new <code>-mod</code> file."
+  },
+  {
+   "label": "Play it",
+   "at": 6,
+   "note": "<b>Your original stays as it was.</b> The modded copy sits next to it."
+  }
+ ],
+ "seq": [
+  {
+   "t": "user",
+   "s": "Pull the sprites out of Star Quest (USA).nds"
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart rip \"Star Quest (USA).nds\"",
+   "ms": 1300
+  },
+  {
+   "t": "claude",
+   "s": "The art is in **Star Quest (USA) art**, as PNG folders for characters, backgrounds and tile sheets. Edit any of them in your image app and keep the file names."
+  },
+  {
+   "t": "user",
+   "s": "I recolored the hero, put it back in"
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart paint \"Star Quest (USA) art\"",
+   "ms": 1200
+  },
+  {
+   "t": "claude",
+   "s": "Wrote **Star Quest (USA)-mod.nds** with your new hero. The original file is untouched."
+  },
+  {
+   "t": "user",
+   "s": "Play it"
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart play \"Star Quest (USA)-mod.nds\"",
+   "ms": 1000
+  },
+  {
+   "t": "claude",
+   "s": "It's running with the recolored hero."
+  },
+  {
+   "t": "idle"
+  }
+ ]
+}

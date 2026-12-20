@@ -1,0 +1,55 @@
+{
+ "title": "Add a dry-run flag",
+ "height": 380,
+ "chapters": [
+  {
+   "label": "Ask",
+   "at": 0,
+   "note": "<b>Say what you want in plain words.</b> No need to name the file."
+  },
+  {
+   "label": "Edit",
+   "at": 1,
+   "note": "<b>Claude reads the script before it changes it.</b> The diff count shows how big the edit was."
+  },
+  {
+   "label": "Check",
+   "at": 4,
+   "note": "<b>It runs the tests and says what passed.</b> Then it waits for the next message."
+  }
+ ],
+ "seq": [
+  {
+   "t": "user",
+   "s": "Add a --dry-run flag to tidy.py that lists what it would delete"
+  },
+  {
+   "t": "tool",
+   "label": "Read tidy.py",
+   "ms": 700
+  },
+  {
+   "t": "tool",
+   "label": "Edited tidy.py",
+   "add": 14,
+   "del": 2,
+   "ms": 1100
+  },
+  {
+   "t": "claude",
+   "s": "Added `--dry-run`. With it, **tidy.py** prints each file it would delete and exits without touching anything."
+  },
+  {
+   "t": "tool",
+   "label": "Ran pytest",
+   "ms": 1400
+  },
+  {
+   "t": "claude",
+   "s": "All 9 tests pass, including a new one for the flag.\n\nTry `python3 tidy.py --dry-run ~/Downloads` to see the list."
+  },
+  {
+   "t": "idle"
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "title": "Find and freeze a value",
+ "height": 420,
+ "chapters": [
+  {
+   "label": "Search",
+   "at": 0,
+   "note": "<b>Start from the number on screen.</b> Plenty of places in memory hold it at first."
+  },
+  {
+   "label": "Narrow",
+   "at": 3,
+   "note": "<b>Change it in the game and search again.</b> Each round keeps only the addresses that changed the same way."
+  },
+  {
+   "label": "Freeze",
+   "at": 6,
+   "note": "<b>Pin it through the emulator's cheat engine.</b> The game restarts right where you were."
+  }
+ ],
+ "seq": [
+  {
+   "t": "user",
+   "s": "Find where it stores my lives. I have 3 right now."
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart find 3",
+   "ms": 1200
+  },
+  {
+   "t": "claude",
+   "s": "Lots of addresses hold a 3 right now. Lose a life and tell me."
+  },
+  {
+   "t": "user",
+   "s": "Ok, I died. 2 left."
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart find 2",
+   "ms": 1100
+  },
+  {
+   "t": "claude",
+   "s": "Down to one address, `0x000F448C`. That's your lives."
+  },
+  {
+   "t": "user",
+   "s": "Keep it at 9"
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart freeze 0x000F448C:1 9",
+   "ms": 1000
+  },
+  {
+   "t": "claude",
+   "s": "Lives are pinned at 9, and the game picked up where you were. Say **let it go** to undo it."
+  },
+  {
+   "t": "idle"
+  }
+ ]
+}

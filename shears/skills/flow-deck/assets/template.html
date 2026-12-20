@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Flow Deck</title>
+<style>
+  :root{
+    /* prunery warm-dark, mirrors prunery-theme/prunery-theme.css */
+    --green:#76c26c; --teal:#419cb3; --amber:#f5b800; --brown:#c6a589;
+    --bg:#120d07; --ink:#ece2d4; --mute:#9a8c78; --hair:#2a2016;
+    --surface:color-mix(in srgb, var(--ink) 7%, var(--bg));
+    --surface-2:color-mix(in srgb, var(--ink) 13%, var(--bg));
+    --bad:#e0705a;
+    --t-1:var(--green); --t-2:var(--teal); --t-3:var(--amber); --t-4:var(--brown);
+    --t-5:color-mix(in srgb, var(--green) 55%, var(--amber));
+    --t-6:color-mix(in srgb, var(--amber) 62%, var(--brown));
+    --t-7:color-mix(in srgb, var(--teal) 62%, var(--green));
+    --t-8:color-mix(in srgb, var(--brown) 62%, var(--green));
+    --t-9:color-mix(in srgb, var(--teal) 45%, var(--amber));
+    --t-10:color-mix(in srgb, var(--green) 40%, var(--brown));
+    --t-11:color-mix(in srgb, var(--teal) 78%, var(--amber));
+    --t-12:color-mix(in srgb, var(--amber) 40%, var(--green));
+    --t-13:color-mix(in srgb, var(--teal) 30%, var(--brown));
+
+    --panel:var(--surface); --muted:var(--mute); --line:var(--hair);
+    --card:var(--surface); --card-line:color-mix(in srgb, var(--ink) 18%, var(--bg));
+    --shadow:0 10px 30px rgba(0,0,0,.40);
+    --keep:var(--amber); --hot:var(--teal); --danger:var(--bad); --good:var(--green); --dim:.4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:radial-gradient(ellipse 80% 50% at 50% 0%,color-mix(in srgb, var(--teal) 10%, transparent),transparent),var(--bg);color:var(--ink);font:15px/1.5 'Figtree',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1560px;margin:0 auto;padding:18px 20px 24px;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  h1{font-size:19px;margin:0;letter-spacing:-.01em}
+  h1 .sub{color:var(--muted);font-weight:500}
+  .toolbar{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+  .seg{display:inline-flex;background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer;transition:.18s}
+  .seg button.on{background:var(--hair);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .seg .lbl{font-size:11px;color:var(--muted);align-self:center;padding:0 4px 0 2px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .crumb{font-size:12px;color:var(--muted);font-weight:600}
+  .crumb b{color:var(--keep)}
+  .flowbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 8px;min-height:1px}
+  .flowchip{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--ink);background:var(--surface-2);border:1px solid color-mix(in srgb, var(--ink) 26%, var(--bg));border-radius:999px;padding:5px 13px}
+  .flowchip i{width:9px;height:9px;border-radius:999px;display:inline-block}
+  .stage{position:relative;background:radial-gradient(ellipse 90% 60% at 50% 0%,color-mix(in srgb, var(--teal) 10%, transparent),transparent),linear-gradient(180deg, var(--surface), var(--bg));border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;flex:1 1 0;min-height:0}
+  .stage.bx{border-color:color-mix(in srgb, var(--ink) 26%, var(--bg));box-shadow:0 0 0 1px color-mix(in srgb, var(--teal) 18%, transparent),var(--shadow)}
+  svg{display:block;width:100%;height:100%}
+  .node rect{fill:var(--card);stroke:var(--card-line);stroke-width:1.5;transition:opacity .35s,stroke .25s,filter .25s}
+  .node .ttl{font-size:15px;font-weight:700;fill:var(--ink)}
+  .node .sub{font-size:11.5px;fill:var(--muted)}
+  .node text{transition:opacity .35s}
+  .node.dim{opacity:var(--dim)}
+  .node.hot rect{stroke:var(--accent,var(--hot));stroke-width:2.5;filter:drop-shadow(0 4px 14px color-mix(in srgb, var(--teal) 30%, transparent))}
+  .node.hero rect{fill:color-mix(in srgb, var(--amber) 18%, var(--bg));stroke:var(--keep)}
+  .node.hero.hot rect{filter:drop-shadow(0 6px 16px color-mix(in srgb, var(--amber) 40%, transparent))}
+  .node.warn rect{fill:color-mix(in srgb, var(--bad) 16%, var(--bg))}
+  .node.warn.hot rect{filter:drop-shadow(0 4px 14px color-mix(in srgb, var(--bad) 32%, transparent))}
+  .node.ghost{opacity:.42}
+  .node.ghost rect{stroke:var(--accent,var(--mute));stroke-dasharray:6 5;fill:var(--surface)}
+  .edge path{fill:none;stroke-width:2.6;transition:opacity .35s;opacity:.95}
+  .edge.dim{opacity:.12}
+  .edge.live path{stroke-dasharray:9 7;animation:march 1s linear infinite}
+  .edge.wanted path{stroke-dasharray:2 8}
+  .edge.broken path{stroke-dasharray:7 6;opacity:.8}
+  .edge.faint path{opacity:.4;stroke-width:2}
+  .edge.dim.live path{animation:none}
+  @keyframes march{to{stroke-dashoffset:-32}}
+  .xmark{font-size:20px;font-weight:800;fill:var(--danger);opacity:0;transition:opacity .3s}
+  .edge:not(.dim) .xmark{opacity:1}
+  .elabel{opacity:0;transition:opacity .25s;pointer-events:none}
+  .elabel.on{opacity:1}
+  .elabel rect{fill:var(--surface-2);stroke:color-mix(in srgb, var(--ink) 26%, var(--bg));stroke-width:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+  .elabel text{font-size:13.5px;font-weight:700;fill:var(--ink)}
+  .group rect{fill:color-mix(in srgb, var(--surface-2) 40%, transparent);stroke:color-mix(in srgb, var(--ink) 18%, var(--bg));stroke-width:1.5;transition:.3s}
+  .group .glabel{font-size:14.5px;font-weight:700;fill:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+  .callout rect{fill:var(--surface-2);stroke:color-mix(in srgb, var(--ink) 26%, var(--bg));stroke-width:1}
+  .callout text{fill:var(--ink);font-size:12px;font-weight:600}
+  .callout .who{fill:var(--keep);font-weight:800}
+  .dock{display:flex;align-items:stretch;gap:14px;margin-top:14px;min-height:150px;flex:none}
+  .cap{overflow:hidden}
+  .cap{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;box-shadow:var(--shadow)}
+  .cap.problem{border-color:color-mix(in srgb, var(--bad) 30%, var(--bg))}.cap.good{border-color:color-mix(in srgb, var(--green) 30%, var(--bg))}
+  .cap .step{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--keep)}
+  .cap h2{margin:2px 0 4px;font-size:17px}
+  .cap p{margin:0;color:var(--muted);max-width:70ch}
+  .digpanel{flex:0 0 360px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:center;gap:8px}
+  .dighint{font-size:12px;color:var(--mute);font-style:italic}
+  .digs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .digs .lead{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .bchip{display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb, var(--teal) 55%, var(--bg));background:color-mix(in srgb, var(--teal) 14%, var(--bg));color:color-mix(in srgb, var(--teal) 40%, var(--ink));font:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer;transition:.15s}
+  .bchip:hover{background:color-mix(in srgb, var(--teal) 22%, var(--bg));border-color:color-mix(in srgb, var(--teal) 75%, var(--bg));color:color-mix(in srgb, var(--teal) 22%, var(--ink))}
+  .bx{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .bx .back{border:1px solid var(--card-line);background:var(--surface-2);color:var(--hot);font:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer}
+  .bx .back:hover{border-color:var(--hot)}
+  .bx .bxname{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .nav{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:128px}
+  .nav .btns{display:flex;gap:8px}
+  .nav button{flex:1;border:1px solid var(--card-line);background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 0;font:inherit;font-weight:700;cursor:pointer;transition:.15s}
+  .nav button:hover{border-color:var(--hot);color:var(--hot)}
+  .nav button:disabled{opacity:.4;cursor:default;border-color:var(--card-line);color:var(--muted)}
+  .dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .dots i{width:8px;height:8px;border-radius:999px;background:color-mix(in srgb, var(--ink) 26%, var(--bg));transition:.2s;cursor:pointer}
+  .dots i.on{background:var(--hot);transform:scale(1.25)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:22px;height:3px;border-radius:2px;display:inline-block}
+  .legend i.sq{width:12px;height:12px;border-radius:3px}
+  .foot{margin-top:10px;font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1 id="title"></h1></header>
+  <div class="toolbar" id="toolbar"></div>
+  <div class="flowbar" id="flowbar"></div>
+  <div class="stage" id="stage">
+    <svg id="scene" viewBox="0 0 1340 580" preserveAspectRatio="xMidYMid meet" aria-label="flow diagram">
+      <defs id="defs"></defs>
+      <g id="groups"></g><g id="edges"></g><g id="nodes"></g><g id="labels"></g><g id="callouts"></g>
+    </svg>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="dock">
+    <div class="cap" id="cap">
+      <div class="step" id="capStep"></div>
+      <h2 id="capTitle"></h2>
+      <p id="capBody"></p>
+    </div>
+    <div class="digpanel" id="digpanel">
+      <div class="digs" id="digs"></div>
+      <div class="bx" id="bx" style="display:none">
+        <button class="back" id="back">← back to the story</button>
+        <span class="bxname" id="bxname"></span>
+        <span class="seg" id="depth" style="display:none"></span>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="btns"><button id="prev">&larr;</button><button id="next">&rarr;</button></div>
+      <div class="dots" id="dots"></div>
+    </div>
+  </div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+/* =====================================================================
+   PRESENTATION: the only thing a deck changes. Everything below the
+   ENGINE line is generic and stays put.
+
+   THE MODEL: one spine, dug into by breakouts, restyled by perspective.
+
+     title, subtitle
+     channels: { key:{ label, color } }              // line kinds -> legend
+     perspectives: [ { id, name, vars?:{}, bucketed?:true } ]
+        // audiences. [0] = default. SAME spine, restyled. `vars` feed {token}
+        // substitution. `bucketed:true` colors nodes by node.bucket + shows a
+        // bucket legend (use it for an infra-vs-build / devops view).
+     spineScene?: { layout, nodes, lines, groups }   // OPTIONAL shared diagram
+        // for a highlight-walk spine (steps light up parts via `focus`).
+     spine: [ STEP, ... ]                            // the linear story, start->end
+
+   TWO DISCIPLINES (break these and you are back to a pile of toggles):
+     1. Breakouts hang off a spine step and RETURN to it. They are never
+        peers in the top bar.
+     2. A perspective RESTYLES the spine. It never spawns a new flow.
+
+   a STEP (spine or breakout):
+     { id, title, body, tone?:"problem"|"good", show?:["perspId"],
+       layout?, nodes?:[...], lines?:[...], groups?:[...],   // scene-walk, OR
+       focus?:{ nodes:[ids], lines:[ids] },                 // highlight-walk
+       callouts?:[{node,text,who?}],
+       breakouts?:[ BREAKOUT ] }            // spine steps only: the dig-ins
+
+   a BREAKOUT (a side-trip off one spine step; returns you to that step):
+     { id, name, show?:["perspId"],
+       depth?:["Simple","Call flow"],       // OPTIONAL local depth toggle
+       scene?:{...},                        // OPTIONAL shared scene for its steps
+       steps:[ { ...STEP, lvl?:0|1 } ] }    // lvl = which depth view a step is in (Simple=0, Call flow=1); levels are separate views, not cumulative
+
+   a NODE: { id, label, sub?, role?:"hero"|"warn"|"ghost", accent?, bucket?,
+             icon?, iconSize?, group?, x?,y?,w?,h?, show?:["perspId"] }
+       bucket: "azure"|"build"|"outside", only paints when perspective.bucketed
+   a LINE: { from, to, channel, state?:"live"|"broken"|"wanted"|"faint",
+             dir?:"both", label?, bow?, x?:true, show?:["perspId"] }
+   a GROUP (bucket container): { id, label, icon?, accent?, show?:["perspId"] }
+   layout per scene: "row" | "hub" (hub:id or role hero) | "free" (x,y,w,h).
+
+   icons: a path to a real image file rendered AS-IS (never converted/resized/
+   redrawn: inline the raw original bytes as a data-URI), or an emoji glyph.
+
+   TONE: write summaries plain-spoken, the way a person explains it out loud.
+   Say the thing. No riddles, no cryptic flavor in the text. The visuals carry
+   the metaphor; the words stay straight. You speak the flavor, you do not leave
+   it on screen.
+   ===================================================================== */
+const IC = {};
+const PRESENTATION = {
+  title:"Flow Deck", subtitle:"sample",
+  channels:{
+    flow:{ label:"Request", color:"teal" },
+    keep:{ label:"What we keep", color:"green" }
+  },
+  perspectives:[
+    { id:"simple", name:"Simple" },
+    { id:"ops", name:"Infra vs build", bucketed:true }
+  ],
+  spine:[
+    { id:"ask", title:"Someone asks", body:"A person says what they want, in plain words.",
+      layout:"row",
+      nodes:[
+        {id:"u", label:"Person", sub:"has an idea", icon:"🧑"},
+        {id:"g", label:"Gate", sub:"one door", icon:"🚪", role:"hero", bucket:"azure"}
+      ],
+      lines:[ {id:"a", from:"u", to:"g", channel:"flow", state:"live", label:"asks"} ],
+      breakouts:[
+        { id:"door", name:"what the gate does", depth:["Simple","Call flow"],
+          steps:[
+            { title:"The gate", body:"It checks who you are and what you are allowed to do.",
+              layout:"row", nodes:[{id:"g2",label:"Gate",sub:"checks you",icon:"🚪",role:"hero"}], lines:[] },
+            { title:"The actual call", body:"The request hits the gateway, which calls the policy service before anything runs.", lvl:1,
+              layout:"row",
+              nodes:[{id:"c1",label:"Gateway",sub:"APIM",icon:"🚪",bucket:"azure"},{id:"c2",label:"Policy",sub:"decides",icon:"📋",bucket:"build"}],
+              lines:[{id:"cc",from:"c1",to:"c2",channel:"flow",state:"live",label:"decide"}] }
+          ]}
+      ]},
+    { id:"keep", title:"It gets recorded", body:"The result is written down where anyone can read it.",
+      layout:"row",
+      nodes:[
+        {id:"g3", label:"Gate", sub:"one door", icon:"🚪", bucket:"azure"},
+        {id:"r", label:"Record", sub:"the log", icon:"📚", bucket:"azure"}
+      ],
+      lines:[ {id:"b", from:"g3", to:"r", channel:"keep", state:"live", label:"writes"} ] }
+  ]
+};
+
+/* ===================== ENGINE (generic, do not edit per-deck) ===================== */
+const P = PRESENTATION;
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const el = (n,a={}) => { const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); return e; };
+const VB = {w:1340, h:580};
+const PALETTE={
+  green:"var(--t-1)", teal:"var(--t-2)", amber:"var(--t-3)", brown:"var(--t-4)",
+  "green-amber":"var(--t-5)", "amber-brown":"var(--t-6)", "teal-green":"var(--t-7)",
+  "brown-green":"var(--t-8)", "teal-amber":"var(--t-9)", "green-brown":"var(--t-10)",
+  "teal-amber-light":"var(--t-11)", "amber-green":"var(--t-12)", "teal-brown":"var(--t-13)"
+};
+const BUCKET={ azure:"var(--t-2)", build:"var(--t-3)", outside:"var(--mute)" };
+const BUCKET_LABEL={ azure:"Azure / infra", build:"We build", outside:"Outside" };
+const paint = c => c==null ? c : (PALETTE[c]||c);
+
+const S = { si:0, mode:"spine", bo:0, bi:0, depth:0, persp:0 };
+
+function persp(){ return (P.perspectives && P.perspectives[S.persp]) || {id:"_", name:"", vars:{}}; }
+function pid(){ return persp().id; }
+function vars(){ return persp().vars || {}; }
+function tpl(s){ if(!s) return s; const v=vars(); return s.replace(/\{(\w+)\}/g,(m,k)=> v[k]!=null ? v[k] : m); }
+function showIn(it){ return !it || !it.show || it.show.indexOf(pid())>=0; }
+
+function overviewStep(){ const p=persp(); return { _ov:true, title:p.title||p.name, body:p.body||"" }; }
+function spineSteps(){ if(persp().overview) return [overviewStep()]; return P.spine.filter(showIn); }
+function curSpine(){ return spineSteps()[S.si]; }
+function breakoutsOf(step){ return (step && step.breakouts || []).filter(showIn); }
+function curBreakout(){ return breakoutsOf(curSpine())[S.bo]; }
+function breakoutSteps(){ const bo=curBreakout(); if(!bo) return []; const d=S.depth; return bo.steps.filter(showIn).filter(st=> (st.lvl||0) === d); }   // each depth level is its own view, not cumulative
+function curStep(){ return S.mode==="breakout" ? breakoutSteps()[S.bi] : curSpine(); }
+function seq(){ return S.mode==="breakout" ? breakoutSteps() : spineSteps(); }
+function seqIdx(){ return S.mode==="breakout" ? S.bi : S.si; }
+function setSeqIdx(i){ if(S.mode==="breakout") S.bi=i; else S.si=i; }
+function containerScene(){ return S.mode==="breakout" ? (curBreakout()&&curBreakout().scene) : P.spineScene; }
+
+function resolveScene(){
+  const st=curStep()||{};
+  let scene, focusN=null, focusL=null;
+  if(st.nodes){ scene={layout:st.layout||"row", hub:st.hub, nodes:st.nodes, lines:st.lines||[], groups:st.groups||[]}; }
+  else { const c=containerScene()||{nodes:[],lines:[],groups:[]};
+    scene={layout:c.layout||"row", hub:c.hub, nodes:c.nodes||[], lines:c.lines||[], groups:c.groups||[]};
+    if(st._ov || !st.focus){ focusN=null; focusL=null; }   // overview, or a focus-less step: full scope, everything active
+    else { focusN=new Set(st.focus.nodes || scene.nodes.map(n=>n.id));
+           focusL=new Set(st.focus.lines || []); } }
+  const nodes=scene.nodes.filter(showIn);
+  const ids=new Set(nodes.map(n=>n.id));
+  const lines=(st._ov)?[]:scene.lines.filter(l=> showIn(l) && ids.has(l.from) && ids.has(l.to));
+  const groups=(scene.groups||[]).filter(showIn);
+  return {scene, nodes, lines, groups, focusN, focusL};
+}
+
+function layout(scene, nodes){
+  const box={}; const DEF={w:212,h:96};
+  if(scene.layout==="free"){ nodes.forEach(n=> box[n.id]={x:n.x,y:n.y,w:n.w||DEF.w,h:n.h||DEF.h}); return box; }
+  if(scene.layout==="hub"){
+    const hubId=scene.hub || (nodes.find(n=>n.role==="hero")||nodes[0]).id;
+    const spokes=nodes.filter(n=>n.id!==hubId);
+    box[hubId]={w:248,h:112,x:VB.w/2-124,y:VB.h/2-56};
+    const k=spokes.length, rx=440, ry=205, cx=VB.w/2, cy=VB.h/2;
+    spokes.forEach((n,i)=>{ const ang=(-135 + i*(360/Math.max(k,1)))*Math.PI/180;
+      const w=n.w||200,h=n.h||90, px=cx+Math.cos(ang)*rx, py=cy+Math.sin(ang)*ry;
+      box[n.id]={w,h,x:px-w/2,y:py-h/2}; });
+    return box;
+  }
+  const n=nodes.length, margin=64, avail=VB.w-margin*2, cell=avail/Math.max(n,1);
+  nodes.forEach((node,i)=>{ const w=node.w||Math.min(DEF.w, cell-26), h=node.h||DEF.h;
+    box[node.id]={w,h, x:margin+cell*i+(cell-w)/2, y:VB.h/2-h/2}; });
+  return box;
+}
+function center(b){ return {x:b.x+b.w/2, y:b.y+b.h/2}; }
+function edgePoint(b, tx, ty){ const c=center(b); let dx=tx-c.x, dy=ty-c.y; if(!dx&&!dy) return c;
+  const sx=dx?(b.w/2)/Math.abs(dx):1e9, sy=dy?(b.h/2)/Math.abs(dy):1e9, s=Math.min(sx,sy);
+  return {x:c.x+dx*s, y:c.y+dy*s}; }
+function chColor(key){ const c=P.channels[key]; return c?paint(c.color):"var(--t-2)"; }
+function drawIcon(parent, icon, x, y, w, h, fit){
+  h=h||w; fit=fit||"xMidYMid meet";   // "...slice" fills the box and crops overflow (for landscape art with side whitespace)
+  if(!/\s/.test(fit)) fit="xMidYMid "+fit;   // bare "slice"/"meet" -> valid preserveAspectRatio (raw "slice" is invalid and silently falls back to meet)
+  if(/[\/.]/.test(icon)){ const im=el("image",{x,y,width:w,height:h,preserveAspectRatio:fit}); im.setAttribute("href",icon); im.setAttribute("xlink:href",icon); parent.appendChild(im); }
+  else { const sz=Math.min(w,h); const t=el("text",{x:x+w/2,y:y+h/2+sz*0.34,"text-anchor":"middle"}); t.setAttribute("font-size",Math.round(sz*0.86)); t.textContent=icon; parent.appendChild(t); }
+}
+function nodeAccent(n){
+  if(n.accent) return paint(n.accent);
+  if(persp().bucketed && n.bucket) return BUCKET[n.bucket]||null;
+  return null;
+}
+function wrapLines(str, availW, perChar, maxLines){
+  if(!str) return [];
+  const maxChars=Math.max(4, Math.floor(availW/perChar));
+  const words=String(str).split(/\s+/), lines=[]; let cur="";
+  for(const w of words){ const t=cur?cur+" "+w:w; if(t.length<=maxChars||!cur)cur=t; else {lines.push(cur);cur=w;} }
+  if(cur)lines.push(cur);
+  if(lines.length>maxLines){ lines[maxLines-1]=lines.slice(maxLines-1).join(" "); lines.length=maxLines; }
+  return lines;
+}
+function curLayoutMeta(){ const st=curStep()||{}; if(st.nodes) return {layout:st.layout||"row", hub:st.hub}; const c=containerScene()||{}; return {layout:c.layout||"row", hub:c.hub}; }
+
+function buildDefs(){
+  const d=$("#defs"); d.innerHTML="";
+  Object.keys(P.channels).forEach(k=>{
+    const m=el("marker",{id:"ar-"+k, markerUnits:"userSpaceOnUse", markerWidth:11, markerHeight:11, refX:9, refY:5.5, orient:"auto"});
+    m.appendChild(el("path",{d:"M1,1 L10,5.5 L1,10 z", fill:chColor(k)})); d.appendChild(m);
+  });
+}
+function segEl(label, items, activeIdx, onPick){
+  const g=document.createElement("div"); g.className="seg";
+  if(label){ const l=document.createElement("span"); l.className="lbl"; l.textContent=label; g.appendChild(l); }
+  items.forEach((it,i)=>{ const b=document.createElement("button"); b.textContent=it; if(i===activeIdx)b.classList.add("on");
+    b.addEventListener("click",()=>onPick(i)); g.appendChild(b); });
+  return g;
+}
+function buildToolbar(){
+  const tb=$("#toolbar"); tb.innerHTML="";
+  if(P.perspectives && P.perspectives.length>1)
+    tb.appendChild(segEl("View", P.perspectives.map(p=>p.name), S.persp, i=>{ S.persp=i; S.mode="spine"; S.bo=0; S.bi=0;
+      if(S.si>=spineSteps().length) S.si=0; render(true); }));
+  const cr=document.createElement("span"); cr.className="crumb"; cr.id="crumb"; tb.appendChild(cr);
+}
+function buildLegend(){
+  const lg=$("#legend"); lg.innerHTML="";
+  const {lines}=resolveScene(); const used=new Set(lines.map(l=>l.channel));
+  // no lines on screen -> no channel legend (it's noise, and in a bucketed view its
+  // colors collide with the bucket colors). channels show only when their lines do.
+  Object.entries(P.channels).forEach(([k,c])=>{ if(!used.has(k)) return;
+    const s=document.createElement("span"); const i=document.createElement("i"); i.style.background=paint(c.color);
+    s.appendChild(i); s.appendChild(document.createTextNode(" "+c.label)); lg.appendChild(s); });
+  if(persp().bucketed){
+    Object.keys(BUCKET).forEach(b=>{ const s=document.createElement("span"); const i=document.createElement("i"); i.className="sq"; i.style.background=BUCKET[b];
+      s.appendChild(i); s.appendChild(document.createTextNode(" "+BUCKET_LABEL[b])); lg.appendChild(s); });
+  }
+}
+
+function render(rebuild){
+  if(S.si>=spineSteps().length) S.si=Math.max(0,spineSteps().length-1);
+  if(S.mode==="breakout"){ if(!curBreakout()){ S.mode="spine"; } else if(S.bi>=breakoutSteps().length) S.bi=Math.max(0,breakoutSteps().length-1); }
+  if(rebuild) buildToolbar();
+  $("#title").innerHTML = tpl(P.title)+(P.subtitle?` <span class="sub">· ${tpl(P.subtitle)}</span>`:"");
+  buildDefs(); buildLegend(); drawScene(); buildDock();
+  syncURL();
+}
+
+// deep-linking: mirror the state to the URL so any page/step is shareable, and restore it on load.
+function syncURL(){
+  const p=new URLSearchParams();
+  p.set("view", persp().id);
+  const sp=curSpine();
+  if(sp && sp.id) p.set("step", sp.id);
+  if(S.mode==="breakout" && curBreakout()){
+    p.set("dig", curBreakout().id);
+    if(S.bi>0) p.set("n", S.bi);
+    if(curBreakout().depth && S.depth>0) p.set("depth", S.depth);
+  }
+  try{ history.replaceState(null,"","?"+p.toString()); }catch(e){}   // file:// can't replaceState; ignore
+}
+function applyURL(){
+  const p=new URLSearchParams(location.search);
+  const view=p.get("view");
+  if(view){ const i=P.perspectives.findIndex(x=>x.id===view); if(i>=0) S.persp=i; }
+  const step=p.get("step");
+  if(step && !persp().overview){ const i=spineSteps().findIndex(s=>s.id===step); if(i>=0) S.si=i; }
+  const dig=p.get("dig");
+  if(dig){ const i=breakoutsOf(curSpine()).findIndex(b=>b.id===dig);
+    if(i>=0){ S.mode="breakout"; S.bo=i;
+      const d=parseInt(p.get("depth")); if(d>0) S.depth=d;
+      const n=parseInt(p.get("n")); if(n>0) S.bi=n; } }
+}
+
+function drawScene(){
+  const {nodes, lines, groups, focusN, focusL} = resolveScene();
+  const box = layout(curLayoutMeta(), nodes);
+  const allActive = !focusN;
+  $("#stage").className = "stage" + (S.mode==="breakout" ? " bx" : "");
+
+  const nodeById={}; nodes.forEach(n=>nodeById[n.id]=n);
+  const grpBox={};   // group id -> wrapper rect, so labels can lift clear of the whole bucket
+  const gg=$("#groups"); gg.innerHTML="";
+  groups.forEach(grp=>{
+    const ms=nodes.filter(n=>n.group===grp.id).map(n=>box[n.id]).filter(Boolean); if(!ms.length) return;
+    const minx=Math.min(...ms.map(m=>m.x)), miny=Math.min(...ms.map(m=>m.y));
+    const maxx=Math.max(...ms.map(m=>m.x+m.w)), maxy=Math.max(...ms.map(m=>m.y+m.h));
+    const gsz=grp.icon?(grp.iconSize||56):0, H=Math.max(48, gsz+14);
+    const gx=minx-22, gy=miny-H, gw=(maxx-minx)+44, gh=(maxy-miny)+H+20;
+    grpBox[grp.id]={x:gx,y:gy,w:gw,h:gh};
+    const g=el("g",{class:"group"});
+    const gacc = (persp().bucketed && grp.bucket) ? BUCKET[grp.bucket] : (grp.accent ? paint(grp.accent) : null);
+    const rect=el("rect",{x:gx,y:gy,width:gw,height:gh,rx:18}); if(gacc) rect.style.stroke=gacc;
+    g.appendChild(rect);
+    let hx=gx+18;
+    if(grp.icon){ drawIcon(g, grp.icon, hx, gy+(H-gsz)/2, gsz); hx+=gsz+12; }
+    const lab=el("text",{x:hx,y:gy+H/2+5,"text-anchor":"start",class:"glabel"}); lab.textContent=tpl(grp.label); if(gacc) lab.style.fill=gacc;
+    g.appendChild(lab); gg.appendChild(g);
+  });
+
+  const eg=$("#edges"); eg.innerHTML=""; const lbl=$("#labels"); lbl.innerHTML="";
+  const placedLabels=[];   // keep sibling labels from stacking on the same spot
+  const hit=(r,s)=> !(r.x+r.w < s.x || s.x+s.w < r.x || r.y+r.h < s.y || s.y+s.h < r.y);
+  const _b=Object.values(box), sceneMidY=_b.length ? (Math.min(..._b.map(z=>z.y))+Math.max(..._b.map(z=>z.y+z.h)))/2 : 0;
+  lines.forEach(e=>{
+    const a=box[e.from], b=box[e.to]; if(!a||!b) return;
+    const active = allActive || focusL.has(e.id);
+    if(!allActive && !active) return;   // highlight-walk: show only this step's lines, no string-board
+    const ca=center(a), cb=center(b);
+    const p1=edgePoint(a,cb.x,cb.y), p2=edgePoint(b,ca.x,ca.y);
+    const dPath = e.bow ? `M${p1.x},${p1.y} Q${(p1.x+p2.x)/2},${Math.max(p1.y,p2.y)+e.bow} ${p2.x},${p2.y}` : `M${p1.x},${p1.y} L${p2.x},${p2.y}`;
+    const st=e.state||"live";
+    const g=el("g",{class:`edge ${st} ${active?"":"dim"}`});
+    const path=el("path",{d:dPath, "marker-end":`url(#ar-${e.channel})`}); path.style.stroke=chColor(e.channel);
+    if(e.dir==="both") path.setAttribute("marker-start",`url(#ar-${e.channel})`);
+    g.appendChild(path);
+    if(e.x){ const mx=(p1.x+p2.x)/2, my=Math.max(p1.y,p2.y)+(e.bow||0); const xm=el("text",{x:mx,y:my-(e.bow||0)*0.30,"text-anchor":"middle",class:"xmark"}); xm.textContent="✕"; g.appendChild(xm); }
+    eg.appendChild(g);
+    if(e.label){
+      // place the label in clear space near its edge: prefer the band above (top-half /
+      // ties) or below (bottom-half), but never over a node or another label. if both
+      // bands are blocked, drop onto the line at the midpoint (open space); step the
+      // bands further out only as a last resort.
+      const lx=(p1.x+p2.x)/2, LIFT=30, GAP=13.5, H=27;
+      const txt=tpl(e.label), w=txt.length*7.2+24;
+      const ga=grpBox[(nodeById[e.from]||{}).group], gb=grpBox[(nodeById[e.to]||{}).group];
+      let topY=Math.min(a.y,b.y), botY=Math.max(a.y+a.h,b.y+b.h);
+      if(ga){ topY=Math.min(topY,ga.y); botY=Math.max(botY,ga.y+ga.h); }
+      if(gb){ topY=Math.min(topY,gb.y); botY=Math.max(botY,gb.y+gb.h); }
+      const below = (a.y+a.h/2 + b.y+b.h/2)/2 > sceneMidY + 8;
+      const onLine=(p1.y+p2.y)/2;
+      const nodeRects=Object.values(box).map(z=>({x:z.x-6,y:z.y-6,w:z.w+12,h:z.h+12}));
+      const clearAt=cy=>{ if(cy-GAP<6) return false; const r={x:lx-w/2,y:cy-GAP,w,h:H};
+        return !nodeRects.some(s=>hit(r,s)) && !placedLabels.some(s=>hit(r,s)); };
+      const A=k=> below ? botY+LIFT+k*(H+8) : topY-LIFT-k*(H+8);   // preferred side
+      const B=k=> below ? topY-LIFT-k*(H+8) : botY+LIFT+k*(H+8);   // other side
+      let ly=onLine;
+      for(const cy of [A(0),B(0),onLine,A(1),B(1),A(2),B(2),A(3),B(3)]){ if(clearAt(cy)){ ly=cy; break; } }
+      placedLabels.push({x:lx-w/2,y:ly-GAP,w,h:H});
+      const col=chColor(e.channel);   // pill glows its route's channel color (matches the legend)
+      const lg2=el("g",{class:"elabel"+(active?" on":"")});
+      const lr=el("rect",{x:lx-w/2,y:ly-GAP,width:w,height:H,rx:7});
+      lr.style.stroke=col; lr.style.strokeWidth="1.5";
+      lr.style.filter=`drop-shadow(0 0 7px ${col}) drop-shadow(0 2px 6px rgba(0,0,0,.45))`;
+      lg2.appendChild(lr);
+      const t=el("text",{x:lx,y:ly,"text-anchor":"middle","dominant-baseline":"central"}); t.textContent=txt;
+      lg2.appendChild(t); lbl.appendChild(lg2);
+    }
+  });
+
+  $("#flowbar").innerHTML="";   // labels now live on the canvas, not in the breadcrumb bar
+  const ng=$("#nodes"); ng.innerHTML="";
+  nodes.forEach(n=>{
+    const b=box[n.id]; if(!b) return; const active = allActive || focusN.has(n.id);
+    const g=el("g",{class:`node ${n.role||""} ${active?"hot":"dim"}`.replace(/\s+/g," ").trim()});
+    const accent = nodeAccent(n); if(accent) g.style.setProperty("--accent", accent);
+    const r=el("rect",{x:b.x,y:b.y,width:b.w,height:b.h,rx:13}); g.appendChild(r);
+    if(persp().bucketed && n.bucket && !active && accent) r.style.stroke=accent;
+    {
+      const hasIcon=!!n.icon, iconCol=hasIcon?Math.round(b.w/3):0;  // icon owns a FIXED left 1/3 of the node; text owns the rest. the boundary never moves.
+      const slc=hasIcon && n.iconFit && /slice/.test(n.iconFit);    // sliced art crops the empty sides, so it can fill the whole cell
+      let iw=hasIcon?(slc?iconCol+2:iconCol-4):0, ih=hasIcon?(slc?b.h-2:b.h-10):0;  // icon box: its third wide, the node height (sliced gets the full cell)
+      if(hasIcon && n.iconSize){ iw=Math.min(iw,n.iconSize); ih=Math.min(ih,n.iconSize); }  // iconSize only caps it smaller; default fills the box
+      const ix=hasIcon?(b.x+Math.round((iconCol-iw)/2)):0;   // centered within the 1/3 column
+      const tx=hasIcon?(b.x+iconCol+5):(b.x+b.w/2);   // text starts at the 1/3 boundary, fixed regardless of icon
+      const anch=hasIcon?"start":"middle";
+      const availW=hasIcon?(b.x+b.w-12-tx):(b.w-26);
+      if(hasIcon) drawIcon(g, n.icon, ix, b.y+(b.h-ih)/2, iw, ih, n.iconFit);  // fills the box; n.iconFit:"...slice" crops side-whitespace for landscape art
+      const tl=wrapLines(tpl(n.label), availW, 8.8, 2);
+      const sl=n.sub?wrapLines(tpl(n.sub), availW, 6.0, 2):[];
+      const TLH=17, SLH=14, totalH=tl.length*TLH+sl.length*SLH;
+      let ty=b.y+b.h/2 - totalH/2 + 13;
+      tl.forEach(L=>{ const t=el("text",{x:tx,y:ty,"text-anchor":anch,class:"ttl"}); t.textContent=L;
+        const w=L.length*8.8; if(w>availW) t.setAttribute("font-size", Math.max(11, Math.floor(15*availW/w*0.95))); g.appendChild(t); ty+=TLH; });
+      sl.forEach(L=>{ const t=el("text",{x:tx,y:ty,"text-anchor":anch,class:"sub"}); t.textContent=L;
+        const w=L.length*6.0; if(w>availW) t.setAttribute("font-size", Math.max(9, Math.floor(115*availW/w*0.95)/10)); g.appendChild(t); ty+=SLH; });
+    }
+    ng.appendChild(g);
+  });
+
+  const cg=$("#callouts"); cg.innerHTML="";
+  ((curStep()&&curStep().callouts)||[]).forEach(co=>{ const b=box[co.node]; if(!b) return;
+    const cx=b.x+b.w/2, top=b.y-16, who=tpl(co.who||""), txt=tpl(co.text);
+    const w=Math.max(120, ((who?who.length+2:0)+txt.length)*6.4+24);
+    const g=el("g",{class:"callout"});
+    g.appendChild(el("rect",{x:cx-w/2,y:top-30,width:w,height:34,rx:8}));
+    const t=el("text",{x:cx,y:top-9,"text-anchor":"middle"});
+    if(who){ const a=el("tspan",{class:"who"}); a.textContent=who+"  "; t.appendChild(a); }
+    const bb=document.createElementNS(NS,"tspan"); bb.textContent=txt; t.appendChild(bb); g.appendChild(t);
+    g.appendChild(el("path",{d:`M${cx-6},${top+4} L${cx+6},${top+4} L${cx},${top+12} z`,fill:"var(--surface-2)"})); cg.appendChild(g);
+  });
+}
+
+function buildDock(){
+  const st=curStep()||{}, ss=seq();
+  $("#cap").className = "cap " + (st.tone||"");
+  const crumb=$("#crumb");
+  if(crumb){ if(S.mode==="breakout"){ const sp=curSpine()||{}; crumb.innerHTML = `${tpl(sp.title)||""} › <b>${tpl(curBreakout().name)}</b>`; } else crumb.textContent=""; }
+  $("#capStep").textContent = (S.mode==="breakout" ? "DIG IN" : `STEP ${S.si+1} / ${spineSteps().length}`) + `  ·  ${seqIdx()+1} / ${ss.length}`;
+  $("#capTitle").textContent = tpl(st.title)||"";
+  $("#capBody").textContent = tpl(st.body)||"";
+
+  const digs=$("#digs"), bx=$("#bx");
+  digs.innerHTML="";
+  if(S.mode==="spine"){
+    bx.style.display="none"; digs.style.display="flex";
+    const bs=breakoutsOf(curSpine());
+    if(bs.length){
+      const lead=document.createElement("span"); lead.className="lead"; lead.textContent="dig in:"; digs.appendChild(lead);
+      bs.forEach((bo,i)=>{ const c=document.createElement("button"); c.className="bchip"; c.innerHTML="⤵ "+tpl(bo.name);
+        c.addEventListener("click",()=>{ S.mode="breakout"; S.bo=i; S.bi=0; S.depth=0; render(); }); digs.appendChild(c); });
+    } else {
+      const h=document.createElement("span"); h.className="dighint"; h.textContent="no deeper view on this step"; digs.appendChild(h);
+    }
+  } else {
+    digs.style.display="none"; bx.style.display="flex";
+    $("#bxname").textContent = tpl(curBreakout().name);
+    const dp=$("#depth"), levels=curBreakout().depth;
+    if(levels && levels.length>1){ dp.style.display="inline-flex"; dp.innerHTML="";
+      levels.forEach((nm,i)=>{ const b=document.createElement("button"); b.textContent=nm; if(i===S.depth)b.classList.add("on");
+        b.addEventListener("click",()=>{ S.depth=i; S.bi=0; render(); }); dp.appendChild(b); });   // switching views starts at step 1
+    } else dp.style.display="none";
+  }
+
+  $("#prev").disabled = seqIdx()===0; $("#next").disabled = seqIdx()===ss.length-1;
+  const dots=$("#dots"); dots.innerHTML="";
+  ss.forEach((x,i)=>{ const d=document.createElement("i"); if(i===seqIdx())d.classList.add("on"); d.addEventListener("click",()=>{setSeqIdx(i);render();}); dots.appendChild(d); });
+  document.querySelector(".nav").style.display = "flex";   // always present so toggling depth never reflows the dock
+  $("#foot").textContent = "";
+}
+
+$("#prev").addEventListener("click",()=>{ if(seqIdx()>0){ setSeqIdx(seqIdx()-1); render(); } });
+$("#next").addEventListener("click",()=>{ if(seqIdx()<seq().length-1){ setSeqIdx(seqIdx()+1); render(); } });
+$("#back").addEventListener("click",()=>{ S.mode="spine"; render(); });
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowRight" && seqIdx()<seq().length-1){ setSeqIdx(seqIdx()+1); render(); }
+  if(e.key==="ArrowLeft" && seqIdx()>0){ setSeqIdx(seqIdx()-1); render(); }
+  if(e.key==="Escape" && S.mode==="breakout"){ S.mode="spine"; render(); }
+});
+applyURL();
+render(true);
+</script>
+</body>
+</html>

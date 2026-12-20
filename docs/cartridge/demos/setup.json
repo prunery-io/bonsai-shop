@@ -1,0 +1,52 @@
+{
+ "title": "Set up Cartridge",
+ "height": 340,
+ "chapters": [
+  {
+   "label": "Ask",
+   "at": 0,
+   "note": "<b>Say it in plain words.</b> Cartridge installs Docker Desktop, RetroArch, the emulator cores and the toolchains."
+  },
+  {
+   "label": "One click",
+   "at": 2,
+   "note": "<b>Docker's welcome screen needs a person.</b> Click through it once, then tell Claude."
+  },
+  {
+   "label": "Ready",
+   "at": 4,
+   "note": "<b>Setup is safe to rerun.</b> It picks up where it stopped."
+  }
+ ],
+ "seq": [
+  {
+   "t": "user",
+   "s": "Set me up"
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart setup",
+   "ms": 1600
+  },
+  {
+   "t": "claude",
+   "s": "Almost there. Docker Desktop is installed but needs one click from you: open it, finish its welcome screen, then tell me."
+  },
+  {
+   "t": "user",
+   "s": "Done"
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart setup",
+   "ms": 1400
+  },
+  {
+   "t": "claude",
+   "s": "You're set. Say **make me a DS game** to start.\n\nPS2 also needs a BIOS from your own console, dropped in the folder setup named. The other consoles work without one."
+  },
+  {
+   "t": "idle"
+  }
+ ]
+}

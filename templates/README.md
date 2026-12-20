@@ -1,19 +1,19 @@
-# templates
+# Templates
 
 Starting points. Bracketed slots are yours to fill; the guidance notes say what belongs in each
 section.
 
-| file | answers | rewritten when |
+| File | Answers | Rewritten when |
 |---|---|---|
-| `BRAND.md` | who this is and who it talks to | the company or product changes |
-| `VOICE.md` | how that becomes sentences | rarely, and never per draft |
-| `ARCHITECTURE.md` | why it's built this way | a decision gets made or overturned |
-| `PROJECT.md` | what's real, what isn't, what's blocked | every time somebody ships |
-| `PLAN.md` | the intent and the exit tests | a finding changes it |
-| `PLAN-PROGRESS.md` | the execution against those tests | the same commit as the work |
-| `CLAUDE.md` | how an agent should work in the repo | you catch a behavior worth ruling on |
+| `BRAND.md` | Who this is and who it talks to | The company or product changes |
+| `VOICE.md` | How that becomes sentences | Rarely, and never per draft |
+| `ARCHITECTURE.md` | Why it's built this way | A decision gets made or overturned |
+| `PROJECT.md` | What's real, what isn't, what's blocked | Every time somebody ships |
+| `PLAN.md` | The intent and the exit tests | A finding changes it |
+| `PLAN-PROGRESS.md` | The execution against those tests | The same commit as the work |
+| `CLAUDE.md` | How an agent should work in the repo | You catch a behavior worth ruling on |
 
-## the pairs
+## The Pairs
 
 `BRAND.md` → `VOICE.md`. Identity and audience settle first, register comes off them. Both are
 read by `stance`, `stop-slop`, and `voice-loop`. Pattern enforcement stays in `stop-slop`; a
@@ -27,9 +27,9 @@ progress loses its exit tests.
 
 `CLAUDE.md` points at whichever of these exist.
 
-## picking a subset
+## Picking a Subset
 
-- small, no audience: `PROJECT.md` and `CLAUDE.md`
-- outward copy: add `BRAND.md` and `VOICE.md` before the first page ships
-- a decision already re-argued twice: add `ARCHITECTURE.md`
-- phased build with real risk of finishing the wrong thing: add the two plan files
+- Small, no audience: `PROJECT.md` and `CLAUDE.md`
+- Outward copy: add `BRAND.md` and `VOICE.md` before the first page ships
+- A decision already re-argued twice: add `ARCHITECTURE.md`
+- Phased build with real risk of finishing the wrong thing: add the two plan files

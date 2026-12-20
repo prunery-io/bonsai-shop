@@ -1,0 +1,14 @@
+{
+ "title": "Deslop a paragraph",
+ "height": 340,
+ "chapters": [
+  {"label": "Paste it", "at": 0, "note": "<b>No tone named means deslop:</b> your voice stays, the machine tells go."},
+  {"label": "Back", "at": 2, "note": "<b>Every fact and name stays.</b> Nothing gets added."}
+ ],
+ "seq": [
+  {"t": "user", "s": "/tone In today's fast-paced world, our new export feature seamlessly empowers teams to unlock their data. It's not just a download, it's a game-changer."},
+  {"t": "tool", "label": "Read tone/tones/deslop.json", "ms": 600},
+  {"t": "claude", "s": "The new export feature lets your team download its data."},
+  {"t": "idle"}
+ ]
+}

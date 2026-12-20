@@ -1,0 +1,17 @@
+{
+  "label": "Outsider",
+  "about": "Engineers outside the company",
+  "voice": {
+    "reader": "Good at the job, but knows nothing about this company, product or its acronyms",
+    "relationship": "A fellow professional they've never worked with",
+    "posture": "State how things work and what to do. Explain only what is specific to this company or product",
+    "uncertainty": "Back claims with evidence and skip casual shorthand",
+    "vantage": "A reference page, with steps where there are real steps",
+    "stitching": "Plain. Say why only where it works differently here than they would expect"
+  },
+  "rules": [
+    "Standard casing: capitalize sentence starts, product names and acronyms, whatever the house style elsewhere",
+    "Expand an acronym or internal name on first use"
+  ],
+  "stitch": false
+}

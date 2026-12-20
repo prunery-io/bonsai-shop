@@ -1,0 +1,82 @@
+{
+ "title": "Make a game",
+ "height": 420,
+ "chapters": [
+  {
+   "label": "Ask for a game",
+   "at": 0,
+   "note": "<b>Name the console and the game.</b> Claude starts a project from the starter and runs it in RetroArch."
+  },
+  {
+   "label": "Change it",
+   "at": 4,
+   "note": "<b>Talk about the game, not the code.</b> Claude edits the C and rebuilds."
+  },
+  {
+   "label": "See it",
+   "at": 8,
+   "note": "<b>Claude presses the buttons and reads the screen.</b>"
+  }
+ ],
+ "seq": [
+  {
+   "t": "user",
+   "s": "Make me a PS1 game called dodge"
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart new ps1 dodge",
+   "ms": 700
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart play dodge",
+   "ms": 1100
+  },
+  {
+   "t": "claude",
+   "s": "**dodge** is running in RetroArch. It's a yellow square on a purple sky that moves with the d-pad. Tell me how it should play."
+  },
+  {
+   "t": "user",
+   "s": "Make the square faster and add a jump"
+  },
+  {
+   "t": "tool",
+   "label": "Edited main.c",
+   "add": 14,
+   "del": 1,
+   "ms": 900
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart play",
+   "ms": 1100
+  },
+  {
+   "t": "claude",
+   "s": "The square moves half again as fast, and cross jumps."
+  },
+  {
+   "t": "user",
+   "s": "Show me"
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart press right:500 cross",
+   "ms": 800
+  },
+  {
+   "t": "tool",
+   "label": "Ran cart look",
+   "ms": 700
+  },
+  {
+   "t": "claude",
+   "s": "Mid-jump on the right side of the screen, about two squares off the ground."
+  },
+  {
+   "t": "idle"
+  }
+ ]
+}

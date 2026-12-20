@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doc Builders · Shears</title>
+<link rel="icon" href="../assets/shears/mark.png">
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <aside class="sidenav">
+<a class="brand" href="../index.html"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="lab">Start Here</div>
+<a class="item" href="index.html">Overview</a>
+<div class="lab">The Kit</div>
+<a class="item" href="writing.html">Writing</a>
+<a class="item" href="reviewers.html">Reviewers</a>
+<a class="item active" aria-current="page" href="doc-builders.html">Doc Builders</a>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#branded-user-docs">Branded User Docs</a><a href="#interaction-demos">Interaction Demos</a><a href="#flow-deck">Flow Deck</a><a href="#ground-truth">Ground Truth</a><a href="#doody-docs">Doody Docs</a></nav>
+  <main class="wrap">
+    <div class="dochead">
+      <h1>Doc Builders</h1>
+      <p class="sub">Skills that turn your material into pages people can read, click through or act on.</p>
+    </div>
+<div class="kicker">Doc sets</div>
+<h2 class="head" id="branded-user-docs">Branded User Docs</h2>
+<p class="body">Write the pages in Markdown, and <code>python3 build.py</code> renders each one as a styled page next to it. The pages get a sidebar, an On This Page rail, section labels, tables, callouts, questions and answers, and animated Claude sessions. Ask Claude to <b>start a doc set</b> for a project, or to match one you already have.</p>
+<ul><li><span class="pill">The Markdown is the source</span> The HTML is generated beside each <code>.md</code> file.</li><li><span class="pill">Sidebar</span> Set once in <code>NAV</code> at the top of <code>build.py</code>.</li><li><span class="pill">Markers</span> HTML comments the Markdown keeps invisible: <code>&lt;!-- kicker: label --&gt;</code> above a section, <code>&lt;!-- demo: name --&gt;</code> for a session, <code>&lt;!-- qa --&gt;</code> for questions and answers.</li></ul>
+<h2 class="head" id="interaction-demos">Interaction Demos</h2>
+<p class="body">The animated Claude sessions on these pages. The person types, Claude runs tools and answers, and the chapter buttons replay one part at a time. Each session is a small JSON file of steps, and the Markdown page carries the same session as a plain transcript that the build keeps in sync.</p>
+<pre><code class="lang-json">{"title": "Make a game", "height": 400,
+ "chapters": [{"label": "Ask", "at": 0, "note": "Name the console and the game."}],
+ "seq": [
+  {"t": "user", "s": "Make me a PS1 game called dodge"},
+  {"t": "tool", "label": "Ran cart new ps1 dodge"},
+  {"t": "claude", "s": "**dodge** is running in RetroArch."},
+  {"t": "idle"}]}</code></pre>
+<div class="kicker">Presenting</div>
+<h2 class="head" id="flow-deck">Flow Deck</h2>
+<p class="body">Turns a workflow, process or system into a dark, click-through presentation you can walk a room through one step at a time. Boxes and colored lines show the whole flow, and any step can open into a deeper breakout and return to where you were. Ask Claude to <b>make a flow deck</b> of the thing you're explaining.</p>
+<div class="kicker">Cutting through it</div>
+<h2 class="head" id="ground-truth">Ground Truth</h2>
+<p class="body">Turns a hyped or sprawling source, like a sales deck, spec or product doc, into an honest Rundown for the people who rely on it. The Rundown covers what's in scope, the real work, what's blocked and the gotchas. It comes back as paired Markdown and styled HTML, checked against the source.</p>
+<h2 class="head" id="doody-docs">Doody Docs</h2>
+<p class="body">Turns a bloated requirements document into the separate builds it really contains. Each build gets an owner, a status from New to Built, what already exists, what belongs elsewhere, dependencies and source references. A rough hours estimate, with and without AI help, closes it out. It publishes as a Claude artifact.</p>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/anchors.js" defer></script>
+</body>
+</html>

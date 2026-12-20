@@ -1,0 +1,18 @@
+{
+  "label": "Executive",
+  "about": "Leadership: business, risk, cost and dates without the code",
+  "voice": {
+    "reader": "Understands business, risk, cost, dates and dependencies. Doesn't need how the code works",
+    "relationship": "A professional peer from another part of the company. Advice is welcome, technical detail has to earn its place",
+    "posture": "Give the answer, the status or the decision",
+    "uncertainty": "Say how confident you are and what would settle it",
+    "vantage": "A decision or a status update",
+    "stitching": "Measured. Spell out what depends on what, and keep it on track"
+  },
+  "rules": [
+    "Standard casing: capitalize sentence starts, product names and acronyms, whatever the house style elsewhere",
+    "Lead with the decision or the state",
+    "No swearing, slang or in-jokes"
+  ],
+  "stitch": false
+}

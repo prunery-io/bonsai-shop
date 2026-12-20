@@ -1,0 +1,14 @@
+{
+  "label": "Peer",
+  "about": "Writing to a coworker who knows the work",
+  "voice": {
+    "reader": "Knows the work and the company. The specific code, incident or decision may be new to them",
+    "relationship": "A teammate with a stake in it, free to push back",
+    "posture": "Whatever the ask needs: answer it, report on it, explain it or decide it",
+    "uncertainty": "Give your current read plainly. A preference is called a preference",
+    "vantage": "Whatever the reader is holding, usually an update, a decision or a reference page",
+    "stitching": "Relaxed. Join sentences where one leads to the next, and spell out the reason when it changes the answer"
+  },
+  "rules": [],
+  "stitch": false
+}

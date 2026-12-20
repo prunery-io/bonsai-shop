@@ -1,0 +1,64 @@
+/*
+  Claude session demo, driven by session.js. Lifted from the docs stylesheet so a page that doesn't
+  load docs.css can still carry a demo. Every color is a prunery-theme.css token or a mix of one,
+  so load that file first. A page that already loads docs.css doesn't need this file.
+*/
+.cs{
+  --body:color-mix(in srgb, var(--ink) 88%, var(--bg));
+  --faint:color-mix(in srgb, var(--mute) 70%, var(--bg));
+  --line:var(--hair);
+  --line-strong:color-mix(in srgb, var(--ink) 22%, var(--bg));
+  --claude:#d97757;
+  font-family:var(--fig);
+}
+.cs code{font-family:var(--mono);font-size:.88em;color:color-mix(in srgb, var(--brown) 55%, var(--ink));background:var(--sunk);
+  border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.cs b{color:var(--ink);font-weight:600}
+.cs{margin:6px 0 20px}
+.cs-window{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.cs-bar{display:flex;align-items:center;gap:11px;padding:11px 14px;background:var(--surface);border-bottom:1px solid var(--line);
+  color:var(--mute);font-size:13.5px}
+.cs-bar svg{width:15px;height:15px;display:block;flex:none}
+.cs-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:500}
+.cs-steps{display:flex;flex-wrap:wrap;gap:6px;padding:9px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.cs-step{font:500 12px/1 var(--fig);height:26px;padding:0 10px;cursor:pointer;border-radius:6px;
+  border:1px solid var(--line);background:var(--bg);color:var(--mute)}
+.cs-step:hover{color:var(--ink)}
+.cs-step.on{border-color:color-mix(in srgb, var(--green) 55%, transparent);background:color-mix(in srgb, var(--green) 9%, transparent);color:var(--ink)}
+.cs-thread{padding:18px 18px 8px;overflow-y:auto}
+.cs-note{padding:12px 16px;background:var(--surface);border-top:1px solid var(--line);color:var(--body);font-size:13.5px}
+.cs-note:empty{display:none}
+.cs-cmd{display:flex;align-items:center;gap:9px;padding:10px 12px;background:var(--surface);border-top:1px solid var(--line);color:var(--mute)}
+.cs-input{flex:1;min-height:36px;display:flex;align-items:center;padding:7px 11px;border-radius:6px;
+  background:var(--sunk);border:1px solid var(--line-strong);color:var(--ink);font-size:14px}
+.cs-input.empty::before{content:attr(data-ph);color:var(--faint)}
+.cs-caret{display:inline-block;width:2px;height:16px;margin-left:1px;background:var(--ink);vertical-align:middle}
+.cs-caret[hidden]{display:none}
+.cs-ctl{margin-top:10px}
+.cs-replay{font:500 13px/1 var(--fig);height:32px;padding:0 13px;cursor:pointer;border-radius:6px;
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)}
+.cs-replay:hover{background:var(--surface-2)}
+
+.cs-user{display:flex;justify-content:flex-end;margin:6px 0 20px}
+.cs-user div{max-width:min(78%,520px);padding:9px 13px;border-radius:12px;background:var(--surface-2);
+  border:1px solid var(--line);color:var(--ink);font-size:14px}
+.cs-msg{color:var(--ink);font-size:14.5px;line-height:1.62;margin:2px 0 15px;max-width:94%}
+.cs-msg p{margin:0 0 11px}
+.cs-msg p:last-child{margin-bottom:0}
+.cs-msg code{font-size:12.5px}
+.cs-tool{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13.5px;margin:2px 0 13px}
+.cs-tool::after{content:"›";color:var(--faint)}
+.cs-diff{display:inline-flex;gap:6px;font-family:var(--mono);font-size:12.5px}
+.cs-add{color:var(--ok)}
+.cs-del{color:var(--bad)}
+.cs-idle{color:var(--claude);font-size:17px;margin:4px 0 2px}
+
+.cs-thread > *{opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s}
+.cs-thread > .in{opacity:1;transform:none}
+@media (prefers-reduced-motion:no-preference){
+  .cs-caret{animation:cs-blink 1s steps(1) infinite}
+  .cs-idle{animation:cs-pulse 1.6s ease-in-out infinite}
+}
+@media (prefers-reduced-motion:reduce){.cs-thread > *{transition:none;transform:none}}
+@keyframes cs-blink{50%{opacity:0}}
+@keyframes cs-pulse{0%,100%{opacity:.5}50%{opacity:1}}
