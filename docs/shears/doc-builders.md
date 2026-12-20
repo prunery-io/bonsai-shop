@@ -25,11 +25,6 @@ The animated Claude sessions on these pages. The person types, Claude runs tools
   {"t": "idle"}]}
 ```
 
-<!-- kicker: Presenting -->
-## Flow Deck
-
-Turns a workflow, process or system into a dark, click-through presentation you can walk a room through one step at a time. Boxes and colored lines show the whole flow, and any step can open into a deeper breakout and return to where you were. Ask Claude to **make a flow deck** of the thing you're explaining.
-
 <!-- kicker: Cutting through it -->
 ## Ground Truth
 

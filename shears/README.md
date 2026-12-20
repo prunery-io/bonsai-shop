@@ -26,7 +26,6 @@ Everything loads in your next Claude Code session.
 | `simon-cowell` | Acceptance pass: every line of the ask, with proof |
 | `branded-user-docs` | Markdown doc sets rendered as styled Prunery pages |
 | `interaction-demos` | Animated Claude sessions for a docs page |
-| `flow-deck` | Stepped click-through flow presentation |
 | `ground-truth` | Distill a hyped source into an honest Rundown |
 | `doody-docs` | Split a bloated requirements doc into scoped builds |
 | `hot-pockets` | Rewrite an unreadable reply through Codex |

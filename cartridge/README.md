@@ -6,6 +6,8 @@
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)
 
+Full docs: [prunery-io.github.io/bonsai-shop/cartridge](https://prunery-io.github.io/bonsai-shop/cartridge/).
+
 Tell Claude the jump feels floaty, and it changes the code, rebuilds the game, plays it in an emulator
 and looks at the screen to check. Hand it a copy of a game you own and ask for infinite lives, a new
 title theme or your own art on the main character.

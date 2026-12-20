@@ -1,6 +1,6 @@
 # Bonsai Shop
 
-Prunery's shared stuff, for anyone who wants it. One folder per thing, and each folder carries its
+Prunery's shared stuff, for anyone who wants it. Docs: [prunery-io.github.io/bonsai-shop](https://prunery-io.github.io/bonsai-shop/). One folder per thing, and each folder carries its
 own README for how to use it.
 
 | Folder | What It Is | Kind | How You Use It |

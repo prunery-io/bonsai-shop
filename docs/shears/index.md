@@ -7,7 +7,7 @@ A Claude Code plugin for writing that doesn't read machine-made, reviews that fi
 
 - **Writing** Rewrite any text in a tone, strip what reads like AI wrote it, and rescue a reply you can't follow. [Writing](writing.md)
 - **Reviewers** Five review passes over your uncommitted work, each fixing what it finds before it reports. [Reviewers](reviewers.md)
-- **Doc builders** Styled doc sets, animated Claude sessions, click-through flow decks and honest rundowns. [Doc Builders](doc-builders.md)
+- **Doc builders** Styled doc sets, animated Claude sessions, honest rundowns and scoped build breakdowns. [Doc Builders](doc-builders.md)
 
 <!-- kicker: Step 1 -->
 ## Install
