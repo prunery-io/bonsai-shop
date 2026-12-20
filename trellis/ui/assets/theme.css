@@ -1,0 +1,68 @@
+/*
+ * Trellis's names for the Prunery tokens (tokens.css). Every color here is a brand token or a mix of
+ * them, never a new hue. tokens.css carries light and dark on its own, so nothing here needs a dark
+ * block: a mix of tokens follows the theme with them.
+ */
+:root {
+  /* Buttons: a solid green fill for the one press that moves the work on */
+  --primary: var(--primary-fill);
+  --primary-hover: var(--primary-fill-hover);
+  --primary-ink: var(--on-primary);
+  --accent: var(--green);
+
+  --line: var(--hair);
+  --line-strong: color-mix(in srgb, var(--mute) 38%, var(--bg));
+  --body: color-mix(in srgb, var(--ink) 88%, var(--bg));
+  --faint: color-mix(in srgb, var(--mute) 62%, var(--bg));
+  --link: var(--teal);
+  --pick: color-mix(in srgb, var(--teal) 9%, transparent);
+  --tint-new: var(--info-wash);
+  --tint-active: var(--warn-wash);
+  --focus: color-mix(in srgb, var(--teal) 40%, transparent);
+  --focus-line: var(--teal);
+  --hover: color-mix(in srgb, var(--ink) 5%, transparent);
+  --btn-bg: var(--surface-2);
+  --btn-bg-hover: color-mix(in srgb, var(--ink) 6%, var(--surface-2));
+  --btn-line: var(--hair);
+  --btn-ink: var(--ink);
+  --field-bg: var(--surface-2);
+  --field-line: var(--line-strong);
+
+  /* Tones for text, dots and alert cards. Amber is too light to read as text, so warning text reads
+     in its ink; the token's own --warn stays amber, since its wash is built from it */
+  --ok-dot: var(--green);
+  --ok-bg: var(--ok-wash);
+  --ok-line: color-mix(in srgb, var(--green) 35%, transparent);
+  --warn-ink: var(--accent-ink);
+  --warn-dot: var(--amber);
+  --bad-dot: var(--bad);
+  --bad-bg: var(--bad-wash);
+  --bad-line: color-mix(in srgb, var(--bad) 35%, transparent);
+  --code-bg: var(--sunk);
+  --code-ink: var(--ink);
+
+  /* Chips: quiet by default, teal for information */
+  --chip-bg: var(--sunk);
+  --chip-ink: var(--mute);
+  --chip-line: var(--hair);
+  --chip-info-bg: var(--info-wash);
+  --chip-info-ink: var(--teal);
+  --chip-info-line: color-mix(in srgb, var(--teal) 30%, transparent);
+
+  --shadow-1: var(--lift);
+  --shadow-2: var(--lift-2);
+
+  --font: var(--fig);
+  --r-xs: 4px;
+  --r-sm: 6px;
+
+  --z-top: 5;
+  --z-menu: 15;
+  --z-toast: 40;
+  --z-tip: 45;
+}
+
+/* The tokens ring focus with a shadow; Trellis draws its own outline */
+*:focus-visible {
+  box-shadow: none;
+}

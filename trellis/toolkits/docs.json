@@ -1,0 +1,22 @@
+{
+  "id": "docs",
+  "label": "Docs",
+  "about": "Keep the docs in line with the code",
+  "moves": [
+    {
+      "id": "refresh",
+      "label": "Refresh docs from the diff",
+      "run": "Update the README and architecture docs for what the uncommitted diff changed. Nothing else."
+    },
+    {
+      "id": "drift",
+      "label": "Docs match the code",
+      "run": "Check the README and architecture docs against the code and list every claim that is no longer true, file and line. Change nothing."
+    },
+    {
+      "id": "tone",
+      "label": "Tone pass",
+      "run": "/shears:tone {what to tone}"
+    }
+  ]
+}

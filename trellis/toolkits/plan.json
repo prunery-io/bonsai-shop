@@ -1,0 +1,22 @@
+{
+  "id": "plan",
+  "label": "Plan",
+  "about": "Shape the work before starting it",
+  "moves": [
+    {
+      "id": "plan",
+      "label": "Plan it",
+      "run": "Plan {feature}: the pieces, the order, the files each touches, and what to test. Do not write code yet."
+    },
+    {
+      "id": "premortem",
+      "label": "Premortem",
+      "run": "Assume {plan} shipped and went badly. List the likeliest reasons, most likely first, and what would have caught each one early."
+    },
+    {
+      "id": "ticket",
+      "label": "Ticket check",
+      "run": "Read {ticket} and check the branch against it: what the ticket asks that the diff does not do yet, and what the diff does that the ticket never asked for. Change nothing."
+    }
+  ]
+}

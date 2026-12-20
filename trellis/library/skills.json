@@ -1,0 +1,145 @@
+{
+  "about": "Every skill Trellis knows of, and the lanes, words and files that call for each. Earlier entries win a tie, so housekeeping, which any edit calls for, comes last. The passes are shears' reviewers. A pass is marked \"pass\" with the \"id\" a lane's \"suggests\" in lanes.json, or the repo's .trellis.json, calls it by. The passes due show together and drop off once they run, and \"aliases\" are what a person calls it in \"trellis passes\".",
+  "skills": [
+    {
+      "name": "shears:simon-cowell",
+      "id": "acceptance",
+      "kind": "skill",
+      "what": "An acceptance pass: does the uncommitted work do what was asked",
+      "words": [
+        "acceptance",
+        "acceptance criteria",
+        "does it work",
+        "ready to ship"
+      ],
+      "lanes": [
+        "ux",
+        "frontend"
+      ],
+      "pass": true,
+      "aliases": [
+        "accept",
+        "simon cowell"
+      ]
+    },
+    {
+      "name": "shears:helen-keller",
+      "id": "accessibility",
+      "kind": "skill",
+      "what": "An accessibility pass on the uncommitted work",
+      "words": [
+        "accessibility",
+        "a11y",
+        "screen reader",
+        "aria",
+        "keyboard nav",
+        "contrast",
+        "focus order"
+      ],
+      "lanes": [
+        "ux",
+        "frontend"
+      ],
+      "pass": true,
+      "aliases": [
+        "a11y",
+        "helen keller"
+      ]
+    },
+    {
+      "name": "shears:paul-blart",
+      "id": "security",
+      "kind": "skill",
+      "what": "A security pass on the uncommitted work",
+      "words": [
+        "security",
+        "auth",
+        "xss",
+        "injection",
+        "csrf",
+        "secret",
+        "secrets",
+        "permissions",
+        "vulnerability"
+      ],
+      "lanes": [
+        "backend",
+        "data",
+        "infra"
+      ],
+      "pass": true,
+      "aliases": [
+        "sec",
+        "paul blart"
+      ]
+    },
+    {
+      "name": "shears:gordon-ramsay",
+      "id": "durability",
+      "kind": "skill",
+      "what": "A scale and durability pass on the uncommitted work",
+      "words": [
+        "durability",
+        "at scale",
+        "retry",
+        "retries",
+        "timeout",
+        "pagination",
+        "race condition",
+        "concurrency"
+      ],
+      "lanes": [
+        "backend",
+        "data",
+        "infra"
+      ],
+      "pass": true,
+      "aliases": [
+        "scale",
+        "gordon ramsay"
+      ]
+    },
+    {
+      "name": "shears:tone",
+      "id": "tone",
+      "kind": "skill",
+      "what": "A tone pass: the changed docs rewritten in their tone, with what reads machine-made stripped",
+      "words": [
+        "tone pass",
+        "voice pass",
+        "reads like ai"
+      ],
+      "lanes": [
+        "docs"
+      ],
+      "pass": true,
+      "aliases": [
+        "voice"
+      ]
+    },
+    {
+      "name": "shears:housekeeping",
+      "id": "housekeeping",
+      "kind": "skill",
+      "what": "A housekeeping pass: leftovers, dead code and loose ends in the uncommitted work",
+      "words": [
+        "housekeeping",
+        "clean up",
+        "cleanup",
+        "tidy up",
+        "dead code",
+        "leftovers"
+      ],
+      "files": [
+        "**"
+      ],
+      "lanes": [],
+      "pass": true,
+      "aliases": [
+        "housekeep",
+        "cleanup",
+        "clean up"
+      ]
+    }
+  ]
+}

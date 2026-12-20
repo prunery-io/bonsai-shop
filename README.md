@@ -7,6 +7,7 @@ own README for how to use it.
 |---|---|---|---|
 | [`cartridge`](cartridge) | Make and mod DS, PS1, PSP and PS2 games by talking to Claude | Claude plugin | `/plugin install cartridge@bonsai-shop` |
 | [`shears`](shears) | Writing passes, fix-first reviewers and doc builders | Claude plugin | `/plugin install shears@bonsai-shop` |
+| [`trellis`](trellis) | Checks after the work, pieces side by side, montages that prove it | Claude plugin | `/plugin install trellis@bonsai-shop` |
 | [`patterns`](patterns) | Ways of working with Claude Code to copy and adapt: Bento, answer styles | Patterns | Copy a folder, then edit it |
 | [`templates`](templates) | Project doc templates: README, ARCHITECTURE, CLAUDE, VOICE and friends | Doc templates | Copy into a project |
 | [`prunery-theme`](prunery-theme) | The Prunery color tokens for single-file pages | CSS | Inline it |

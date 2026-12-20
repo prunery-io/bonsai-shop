@@ -1,0 +1,155 @@
+{
+  "about": "What each check and skill is, what it does and when people use it, shown on a long hover in the app. A key is a slash command, or a toolkit's id and a move's id for a move that is a plain prompt. A key whose value is another key shares that key's card.",
+  "entries": {
+    "/trellis suggested": {
+      "what": "The checks this work actually needs, picked for you.",
+      "does": "Once the work is done, it looks at what changed and lines up the matching reviews. A page change gets an accessibility review, and an API change gets a security one.",
+      "for": "Anyone who wants the right reviews without knowing which ones to ask for."
+    },
+    "/shears:simon-cowell": {
+      "what": "A check that the work delivers what was asked for.",
+      "does": "Holds the change up against the ticket or request and calls out anything missing, half done or added without being asked.",
+      "for": "The last look before anyone reviews it, so nobody finds the gap later."
+    },
+    "/shears:housekeeping": {
+      "what": "A cleanup of the work before anyone else reads it.",
+      "does": "Clears out the leftovers that build up while making something, so the change is easier to review and cheaper to maintain.",
+      "for": "Wrapping up any change before review."
+    },
+    "/shears:helen-keller": {
+      "what": "A check that everyone can use what you built, including people with disabilities.",
+      "does": "Makes the work usable with a screen reader, a keyboard or magnification, and readable for the bots and test tools that navigate the same way. It covers WCAG along the way.",
+      "for": "Any change people see or click: pages, forms, dialogs and emails."
+    },
+    "/shears:paul-blart": {
+      "what": "A check that the work can't be used to steal data or break in.",
+      "does": "Looks at the change the way an attacker would and closes the holes before release, so user data and credentials stay protected.",
+      "for": "Anything that handles logins, permissions, user data, uploads or outside requests."
+    },
+    "/shears:gordon-ramsay": {
+      "what": "A check that the work holds up under real use.",
+      "does": "Tests what happens with heavy use, bad timing, slow networks and failures halfway through, then fixes what would lose data or leave things stuck.",
+      "for": "Syncs, background jobs, saves, payments and anything many people use at once."
+    },
+    "/shears:tone": {
+      "what": "A rewrite of text so it sounds right for its reader.",
+      "does": "Puts docs, messages or UI copy into the voice you pick and removes the phrasing that makes text read as machine-written.",
+      "for": "Release notes, emails, help docs and product copy."
+    },
+    "/shears:stance": {
+      "what": "A way to decide who a piece of writing is for before writing it.",
+      "does": "Settles how much the reader already knows and what they need from the text, which keeps writing from over-explaining or talking past them.",
+      "for": "Long docs, teaching material and anything for readers outside the project."
+    },
+    "/shears:stop-slop": {
+      "what": "A cleanup for writing that sounds like AI wrote it.",
+      "does": "Strips stock phrases and filler so the text reads like a person wrote it and gets to the point.",
+      "for": "Any draft another person will read."
+    },
+    "/code-review": {
+      "what": "A second set of eyes on your code before anyone else sees it.",
+      "does": "Reads your changes for bugs and broken team rules and lists what needs fixing, most serious first.",
+      "for": "Catching problems before you open a pull request, when they're cheapest to fix."
+    },
+    "/simplify": {
+      "what": "A pass that makes working code simpler.",
+      "does": "Trims repetition and needless steps without changing what the code does, so it's easier to read and change later.",
+      "for": "A change that works but feels heavier than it should."
+    },
+    "/trellis:montage": {
+      "what": "A visual walkthrough that shows the change working.",
+      "does": "Captures the change step by step in screenshots, with an optional GIF or video. The commits, tickets and checks behind it sit alongside, ready to share.",
+      "for": "Showing reviewers or testers what changed without a live demo."
+    },
+    "code:gates": {
+      "what": "The standard checks every change has to pass before it ships.",
+      "does": "Runs the linter, the tests and the build, the same checks the pipeline will run, and fixes what it can first.",
+      "for": "Making sure a change is safe to push."
+    },
+    "code:qa": {
+      "what": "A test plan for this change.",
+      "does": "Writes a plain checklist of what to try and what should happen, so anyone can verify the change.",
+      "for": "Handing testing to someone else."
+    },
+    "code:explain": {
+      "what": "A plain explanation of how part of the codebase works.",
+      "does": "Walks through the flow and points out the part that tends to surprise people.",
+      "for": "Getting up to speed on code you haven't touched before."
+    },
+    "code:fix": {
+      "what": "A fix that starts from the real cause.",
+      "does": "Tracks down why the problem happens before changing anything, then fixes it and runs the standard checks.",
+      "for": "Bugs where the cause isn't obvious yet."
+    },
+    "docs:refresh": {
+      "what": "Keeps the docs in step with the change.",
+      "does": "Updates only the docs your change made out of date, so the README and architecture docs stay true.",
+      "for": "Any change that alters how something works or is set up."
+    },
+    "docs:drift": {
+      "what": "A check that the docs still describe the code.",
+      "does": "Finds every claim in the docs that no longer matches reality, before someone trusts it.",
+      "for": "Before someone new leans on the docs."
+    },
+    "plan:plan": {
+      "what": "A plan before any code is written.",
+      "does": "Breaks the work into pieces in a sensible order, with what each touches and how to test it, so surprises show up on paper first.",
+      "for": "Larger features and anything touching several systems."
+    },
+    "plan:premortem": {
+      "what": "A look at how a plan could fail, before it does.",
+      "does": "Imagines the work shipped and went badly, then names the likeliest causes and what would catch each one early.",
+      "for": "Risky launches and changes that are hard to undo."
+    },
+    "plan:ticket": {
+      "what": "A check that the work matches its ticket.",
+      "does": "Compares the branch to the ticket and lists what's still missing and what was added without being asked.",
+      "for": "Before review, so scope questions don't come up late."
+    },
+    "research:look": {
+      "what": "Research before you build.",
+      "does": "Gathers what reliable sources say, cites them and flags where they disagree, so decisions rest on facts.",
+      "for": "Learning a new tool, API or approach."
+    },
+    "research:compare": {
+      "what": "A side-by-side of two options for this codebase.",
+      "does": "Weighs what each costs to adopt and where each falls short, then recommends one.",
+      "for": "Choosing between libraries, tools or designs."
+    },
+    "research:repo": {
+      "what": "A map of this codebase for someone new.",
+      "does": "Shows how the pieces fit together and which few files to read first.",
+      "for": "Onboarding, or coming back to a repo after a while."
+    },
+    "code:branch": {
+      "what": "A fresh branch for the work.",
+      "does": "Creates a branch named after the work and switches to it, so the change has its own place from the start.",
+      "for": "Starting anything you'll want to review or undo on its own."
+    },
+    "code:sync": {
+      "what": "Catches the branch up with its base.",
+      "does": "Pulls in what landed on the base branch since you started, and stops on conflicts instead of guessing.",
+      "for": "Before a review, a push, or a long break."
+    },
+    "code:commit": {
+      "what": "Saves the work as a commit.",
+      "does": "Stages only this work's files and writes a short message that says what changed and why, in the repo's voice.",
+      "for": "The end of a piece of work, once the checks pass."
+    },
+    "code:push": {
+      "what": "Sends the branch to its remote.",
+      "does": "Pushes the commits, setting up tracking the first time, and never force-pushes.",
+      "for": "Backing the work up or getting it ready for a pull request."
+    },
+    "code:pr": {
+      "what": "A pull request for the branch.",
+      "does": "Opens one on GitHub with a title and a body written from the change, as a draft when the work isn't done.",
+      "for": "Asking for review."
+    },
+    "code:pr-status": {
+      "what": "Where the pull request stands.",
+      "does": "Reports the checks, the reviews, and whether it can merge, naming anything that failed.",
+      "for": "Checking in without opening the browser."
+    }
+  }
+}

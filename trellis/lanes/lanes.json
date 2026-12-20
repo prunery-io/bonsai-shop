@@ -1,0 +1,73 @@
+{
+  "lanes": {
+    "define": {
+      "label": "Define",
+      "about": "Tickets, specs, requirements and decisions. No code",
+      "suggests": [],
+      "paths": ["**/specs/**", "**/adr/**", "**/decisions/**", "**/requirements/**", "**/*.adr.md"]
+    },
+    "ux": {
+      "label": "UX",
+      "about": "Design tokens, styles, copy, icons and other assets",
+      "suggests": ["accessibility", "acceptance", "montage"],
+      "paths": [
+        "**/*.css", "**/*.scss", "**/*.sass", "**/*.less", "**/tokens/**", "**/theme/**", "**/assets/**",
+        "**/*.svg", "**/*.png", "**/*.jpg", "**/*.webp", "**/*.fig", "**/i18n/**", "**/locales/**"
+      ]
+    },
+    "frontend": {
+      "label": "Frontend",
+      "about": "Components, pages, routing and client-side code",
+      "suggests": ["acceptance", "accessibility", "montage"],
+      "paths": [
+        "**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.astro", "**/*.html",
+        "**/components/**", "**/pages/**", "**/views/**", "**/client/**", "**/web/**", "**/frontend/**"
+      ]
+    },
+    "backend": {
+      "label": "Backend",
+      "about": "Services, APIs, jobs and server-side logic",
+      "suggests": ["security", "durability", "gates"],
+      "paths": [
+        "**/*.cs", "**/*.csproj", "**/*.go", "**/*.py", "**/*.java", "**/*.kt", "**/*.rb", "**/*.php", "**/*.rs",
+        "**/api/**", "**/server/**", "**/services/**", "**/backend/**", "**/functions/**", "**/jobs/**"
+      ]
+    },
+    "data": {
+      "label": "Data",
+      "about": "Schema, migrations, queries and seed data",
+      "suggests": ["security", "durability"],
+      "paths": ["**/migrations/**", "**/*.sql", "**/schema/**", "**/seeds/**", "**/*.prisma", "**/dbt/**"]
+    },
+    "infra": {
+      "label": "Infra/DevOps",
+      "about": "CI/CD, containers, cloud and deploy config",
+      "suggests": ["security", "durability"],
+      "paths": [
+        "**/*.tf", "**/*.tfvars", "**/*.bicep", "**/Dockerfile", "**/Dockerfile.*", "**/docker-compose*.yml",
+        "**/.gitlab-ci.yml", "**/.github/workflows/**", "**/helm/**", "**/k8s/**", "**/charts/**", "**/terraform/**",
+        "**/pipelines/**", "**/*.azure-pipelines.yml"
+      ]
+    },
+    "tests": {
+      "label": "Tests/QA",
+      "about": "Unit, integration and end-to-end tests, QA plans and their fixtures",
+      "suggests": ["gates"],
+      "paths": [
+        "**/*.test.*", "**/*.spec.*", "**/tests/**", "**/test/**", "**/__tests__/**", "**/e2e/**", "**/fixtures/**", "**/qa/**",
+        "**/*Tests.cs", "**/*_test.go", "**/test_*.py"
+      ]
+    },
+    "docs": {
+      "label": "Docs",
+      "about": "READMEs, guides and reference docs",
+      "suggests": ["tone"],
+      "paths": ["**/*.md", "**/*.mdx", "**/docs/**"]
+    }
+  },
+  "anyLane": [
+    "**/package-lock.json", "**/yarn.lock", "**/pnpm-lock.yaml", "**/packages.lock.json", "**/.gitignore",
+    "**/CHANGELOG.md"
+  ],
+  "projects": {}
+}

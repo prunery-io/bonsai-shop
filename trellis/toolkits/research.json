@@ -1,0 +1,22 @@
+{
+  "id": "research",
+  "label": "Research",
+  "about": "Read before you build",
+  "moves": [
+    {
+      "id": "look",
+      "label": "Look into",
+      "run": "Research {topic}. Primary sources first, cite each claim, and say plainly where the sources disagree or run out. Change nothing."
+    },
+    {
+      "id": "compare",
+      "label": "Compare",
+      "run": "Compare {a} and {b} for this repo: what each costs to adopt, where each breaks, and which you would pick and why. Change nothing."
+    },
+    {
+      "id": "repo",
+      "label": "Map the repo",
+      "run": "Map this repo for someone new: the apps, how they connect, where state lives, and the three files to read first. Read, do not change anything."
+    }
+  ]
+}
