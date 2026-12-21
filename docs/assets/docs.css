@@ -34,9 +34,10 @@ body.withnav{padding-left:var(--rail)}
 .brand .by{display:block;color:var(--mute);font-weight:400;font-size:12px;letter-spacing:0;margin-top:1px}
 .sidenav .lab{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:18px 8px 5px}
 .sidenav .item{display:block;color:var(--mute);text-decoration:none;font-size:13.5px;font-weight:500;
-  padding:7px 10px;border-radius:6px;line-height:1.35}
+  padding:7px 10px;border-radius:6px;line-height:1.35;position:relative}
 .sidenav .item:hover{color:var(--ink);background:var(--hover)}
-.sidenav .item.active{color:var(--ink);background:color-mix(in srgb, var(--green) 9%, transparent);box-shadow:inset 2px 0 0 var(--green)}
+.sidenav .item.active{color:var(--ink);background:color-mix(in srgb, var(--green) 9%, transparent)}
+.sidenav .item.active::before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:2px;background:var(--green)}
 @media (max-width:920px){
   body.withnav{padding-left:0}
   .sidenav{position:static;width:auto;border-right:none;border-bottom:1px solid var(--line);padding:16px 18px}
