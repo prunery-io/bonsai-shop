@@ -89,11 +89,20 @@ def inline(s, links=True):
         else:
             href = m.group(4)
             if not re.match(r"[a-z]+:", href):
-                href = re.sub(r"\.md(#|$)", r".html\1", href)
+                m_md = re.match(r"(.*)\.md(#.*)?$", href)
+                if m_md:
+                    href = pretty(m_md.group(1)) + (m_md.group(2) or "")
             out.append(f'<a href="{html.escape(href)}">{inline(m.group(3))}</a>')
         last = m.end()
     out.append(html.escape(s[last:], quote=False))
     return "".join(out)
+
+
+def pretty(page):
+    """A page's clean URL, the way GitHub Pages serves it: a folder for an index, no .html otherwise."""
+    if page == "index" or page.endswith("/index"):
+        return page[:-5] or "./"
+    return page
 
 
 def retina(path):
@@ -294,13 +303,13 @@ def page(md_path):
     docmark = f'<img class="docmark" src="{mark}" alt="">\n      ' if section in MARKS and name == "index" else ""
 
     nav = ['<aside class="sidenav">',
-           f'<a class="brand" href="{up}index.html"><img src="{up}assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>']
+           f'<a class="brand" href="{pretty(up + 'index')}"><img src="{up}assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>']
     for label, items in NAV.get(section, []):
         nav.append(f'<div class="lab">{label}</div>')
         for target, text in items:
             here = target == name
             active = ' active" aria-current="page' if here else ""
-            nav.append(f'<a class="item{active}" href="{target}.html">{text}</a>')
+            nav.append(f'<a class="item{active}" href="{pretty(target)}">{text}</a>')
     nav.append("</aside>")
     on_page = ""
     if len(toc) > 1:

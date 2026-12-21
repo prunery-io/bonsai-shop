@@ -10,19 +10,19 @@
 </head>
 <body class="withnav withtoc">
   <aside class="sidenav">
-<a class="brand" href="../index.html"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
 <div class="lab">Start Here</div>
-<a class="item" href="index.html">Overview</a>
+<a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
-<a class="item" href="checks.html">Work and Checks</a>
-<a class="item" href="pieces.html">Pieces</a>
-<a class="item" href="montages.html">Montages</a>
+<a class="item" href="checks">Work and Checks</a>
+<a class="item" href="pieces">Pieces</a>
+<a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
-<a class="item" href="toolkits.html">Toolkits</a>
-<a class="item active" aria-current="page" href="passes.html">Passes and Steps</a>
-<a class="item" href="tones.html">Tones</a>
+<a class="item" href="toolkits">Toolkits</a>
+<a class="item active" aria-current="page" href="passes">Passes and Steps</a>
+<a class="item" href="tones">Tones</a>
 <div class="lab">Reference</div>
-<a class="item" href="reference.html">Commands and Files</a>
+<a class="item" href="reference">Commands and Files</a>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#the-passes">The Passes</a><a href="#what-the-change-calls-for">What the Change Calls For</a><a href="#three-ways-to-run-them">Three Ways to Run Them</a><a href="#the-steps-tab">The Steps Tab</a></nav>
   <main class="wrap">
@@ -32,13 +32,13 @@
     </div>
 <div class="kicker">The five</div>
 <h2 class="head" id="the-passes">The Passes</h2>
-<p class="body">Out of the box each pass runs a <a href="../shears/reviewers.html">Shears</a> reviewer.</p>
+<p class="body">Out of the box each pass runs a <a href="../shears/reviewers">Shears</a> reviewer.</p>
 <div class="tablewrap"><table><thead><tr><th>Pass</th><th>Runs</th><th>Looks for</th></tr></thead><tbody><tr><td>Acceptance</td><td><code>/shears:simon-cowell</code></td><td>Every line of the ask met, with proof</td></tr><tr><td>Housekeeping</td><td><code>/shears:housekeeping</code></td><td>Leftovers, dead code and loose ends</td></tr><tr><td>Accessibility</td><td><code>/shears:helen-keller</code></td><td>Keyboard, screen readers, focus, labels and contrast</td></tr><tr><td>Security</td><td><code>/shears:paul-blart</code></td><td>Injection, auth, secrets and untrusted input</td></tr><tr><td>Durability</td><td><code>/shears:gordon-ramsay</code></td><td>Races, retries, partial failures and leaks</td></tr></tbody></table></div>
 <div class="kicker">Which ones</div>
 <h2 class="head" id="what-the-change-calls-for">What the Change Calls For</h2>
 <p class="body">Trellis sorts every file you change into a lane, and each lane suggests the passes that suit it. Housekeeping is due after any edit.</p>
 <div class="tablewrap"><table><thead><tr><th>Lane</th><th>Suggests</th></tr></thead><tbody><tr><td>UX, Frontend</td><td>Accessibility, acceptance, a montage</td></tr><tr><td>Backend</td><td>Security, durability, the gates</td></tr><tr><td>Data, Infra/DevOps</td><td>Security, durability</td></tr><tr><td>Tests/QA</td><td>The gates</td></tr><tr><td>Docs</td><td>A tone pass</td></tr></tbody></table></div>
-<p class="body">A repo can change what a lane suggests in its own <code>.trellis.json</code>. See <a href="reference.html#lanes">Commands and Files</a>.</p>
+<p class="body">A repo can change what a lane suggests in its own <code>.trellis.json</code>. See <a href="reference#lanes">Commands and Files</a>.</p>
 <div class="kicker">Running them</div>
 <h2 class="head" id="three-ways-to-run-them">Three Ways to Run Them</h2>
 <ul><li><span class="pill">Run passes on the bar</span> Shows up as soon as an edit calls for a pass, and runs every pass that's due in one go.</li><li><span class="pill">Say it in a prompt</span> <code>trellis passes</code> runs every pass due. <code>trellis passes a11y and security</code> runs just the ones you name.</li><li><span class="pill">The Passes check</span> Add <b>Passes</b> from the Code toolkit, or run <code>/trellis suggested</code>. It waits in the queue while you work. When its turn comes, it turns into the passes the changed files call for, each marked <b>Suggested</b>.</li></ul>
