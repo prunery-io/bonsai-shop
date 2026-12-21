@@ -1,0 +1,16 @@
+{
+ "title": "Claude finishes the work",
+ "height": 300,
+ "chapters": [
+  {"label": "The work", "at": 0, "note": "<b>Start sends the work as a prompt.</b> Claude does it like any other turn."},
+  {"label": "Done", "at": 3, "note": "<b>Claude calls the done tool</b> when the work is finished. The checks start when the turn ends."}
+ ],
+ "seq": [
+  {"t": "user", "s": "Fix the recipe scaler so it stops rounding twice"},
+  {"t": "tool", "label": "Edited src/recipes/scale.ts", "ms": 700},
+  {"t": "tool", "label": "Ran npm test", "ms": 900},
+  {"t": "tool", "label": "Trellis done", "ms": 500},
+  {"t": "claude", "s": "Fixed: the scaler rounded each ingredient and then the total. It rounds once at the end now. Tests pass. Work marked done, and the checks run when this turn ends."},
+  {"t": "idle"}
+ ]
+}

@@ -1,0 +1,74 @@
+# Passes and Steps
+
+Passes are the five review passes Trellis runs after the work. Each one fixes what it finds before it reports. Trellis works out which ones the change calls for, and the Steps tab decides which skill runs each one.
+
+<!-- kicker: The five -->
+## The Passes
+
+Out of the box each pass runs a [Shears](../shears/reviewers.md) reviewer.
+
+| Pass | Runs | Looks for |
+|---|---|---|
+| Acceptance | `/shears:simon-cowell` | Every line of the ask met, with proof |
+| Housekeeping | `/shears:housekeeping` | Leftovers, dead code and loose ends |
+| Accessibility | `/shears:helen-keller` | Keyboard, screen readers, focus, labels and contrast |
+| Security | `/shears:paul-blart` | Injection, auth, secrets and untrusted input |
+| Durability | `/shears:gordon-ramsay` | Races, retries, partial failures and leaks |
+
+<!-- kicker: Which ones -->
+## What the Change Calls For
+
+Trellis sorts every file you change into a lane, and each lane suggests the passes that suit it. Housekeeping is due after any edit.
+
+| Lane | Suggests |
+|---|---|
+| UX, Frontend | Accessibility, acceptance, a montage |
+| Backend | Security, durability, the gates |
+| Data, Infra/DevOps | Security, durability |
+| Tests/QA | The gates |
+| Docs | A tone pass |
+
+A repo can change what a lane suggests in its own `.trellis.json`. See [Commands and Files](reference.md#lanes).
+
+<!-- kicker: Running them -->
+## Three Ways to Run Them
+
+- **Run passes on the bar** Shows up as soon as an edit calls for a pass, and runs every pass that's due in one go.
+- **Say it in a prompt** `trellis passes` runs every pass due. `trellis passes a11y and security` runs just the ones you name.
+- **The Passes check** Add **Passes** from the Code toolkit, or run `/trellis suggested`. It waits in the queue while you work. When its turn comes, it turns into the passes the changed files call for, each marked **Suggested**.
+
+<!-- demo: passes -->
+```text
+> trellis passes a11y and security
+
+  Ran /shears:helen-keller
+  Ran /shears:paul-blart
+
+Accessibility: the export button now has a name for screen readers. Security: the CSV filename came straight from the query string and gets sanitized now. Lint, tests and build pass.
+```
+
+The Passes check has its own toggle: **Run them** lets the suggested passes run straight through. **Review first** stops before the first one so you can look the list over, drop any, and press Continue.
+
+The status line shows the passes that are due too. `/trellis suggest off` hides them, and `/trellis suggest on` brings them back.
+
+<!-- kicker: Your own reviewers -->
+## The Steps Tab
+
+Each pass is a step, and each step names the skill that runs it. Out of the box that's Shears. If you have a reviewer you like better, give it the step, for all work or for one lane.
+
+![The Steps tab: Security runs Shears, with an API reviewer for Backend, and Durability runs a skill of yours](../assets/trellis/steps@2x.png)
+
+Under each step, a chip says who runs it now: **Shears** with its command, or **Yours** with yours. A lane chip, like **Backend** with `/api-review`, means that lane goes to a different skill.
+
+Press **Use mine** to open the picker.
+
+![Use mine open on Security, with a skill for all work and another for the Backend lane](../assets/trellis/step-mine@2x.png)
+
+- **Use this skill** Your skill runs the step for all work.
+- **Use for this lane** Your skill runs the step only when the work is in that lane. Shears keeps the rest.
+- **Use ours** Hands a step back to Shears.
+- **Use the step** Next to a lane chip, gives that lane back to the step's usual skill.
+
+Trellis also offers what it finds. A skill of yours with the step's name shows up as **Use your /security**. One that fits a lane shows up as **Use your /api-review for Backend**. Either takes one press.
+
+When the work spans lanes that go to different skills, Trellis splits the pass between them. Trellis only records which skill runs each step and never writes into your skills. Without Shears installed, a step that still points at Shears says so and runs as a plain prompt.

@@ -1,8 +1,8 @@
 {
   "label": "Peer",
-  "about": "Writing to a coworker who knows the work",
+  "about": "A teammate who already knows the background",
   "voice": {
-    "reader": "Knows the work and the company. The specific code, incident or decision may be new to them",
+    "reader": "Knows the work and the project. The specific code, incident or decision may be new to them",
     "relationship": "A teammate with a stake in it, free to push back",
     "posture": "Whatever the ask needs: answer it, report on it, explain it or decide it",
     "uncertainty": "Give your current read plainly. A preference is called a preference",

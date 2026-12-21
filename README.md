@@ -11,7 +11,7 @@ own README for how to use it.
 | [`patterns`](patterns) | Ways of working with Claude Code to copy and adapt: Bento, answer styles | Patterns | Copy a folder, then edit it |
 | [`templates`](templates) | Project doc templates: README, ARCHITECTURE, CLAUDE, VOICE and friends | Doc templates | Copy into a project |
 | [`prunery-theme`](prunery-theme) | The Prunery color tokens for single-file pages | CSS | Inline it |
-| [`docs`](docs) | The shop's docs site: Cartridge, Shears and Patterns | GitHub Pages | Edit the `.md` files, then run `python3 docs/build.py` |
+| [`docs`](docs) | The shop's docs site: Cartridge, Shears, Trellis and Patterns | GitHub Pages | Edit the `.md` files, then run `python3 docs/build.py` |
 
 ## Adding Something
 

@@ -7,6 +7,7 @@ Prunery's shared tools and docs, free for anyone to use.
 
 - **Cartridge** Make and mod DS, PS1, PSP and PS2 games by talking to Claude. [Read the docs](cartridge/index.md)
 - **Shears** Writing passes, fix-first code reviewers and doc builders for Claude Code. [Read the docs](shears/index.md)
+- **Trellis** Checks after the work, pieces side by side, and montages that prove it, for Claude Code. [Read the docs](trellis/index.md)
 - **Patterns** Ways of working with Claude Code to copy and make your own. [Read the docs](patterns/index.md)
 
 <!-- kicker: More -->

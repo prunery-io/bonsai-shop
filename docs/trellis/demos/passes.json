@@ -1,0 +1,15 @@
+{
+ "title": "Run the passes you name",
+ "height": 300,
+ "chapters": [
+  {"label": "Ask", "at": 0, "note": "<b>Name the passes in plain words.</b> Leave them out and every pass that's due runs."},
+  {"label": "Report", "at": 3, "note": "<b>Each pass fixes what it finds</b>, then reports."}
+ ],
+ "seq": [
+  {"t": "user", "s": "trellis passes a11y and security"},
+  {"t": "tool", "label": "Ran /shears:helen-keller", "ms": 900},
+  {"t": "tool", "label": "Ran /shears:paul-blart", "ms": 900},
+  {"t": "claude", "s": "Accessibility: the export button now has a name for screen readers. Security: the CSV filename came straight from the query string and gets sanitized now. Lint, tests and build pass."},
+  {"t": "idle"}
+ ]
+}

@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent
 
 NAV = {
     None: [
-        ("Docs", [("index", "Shop"), ("cartridge/index", "Cartridge"), ("shears/index", "Shears"), ("patterns/index", "Patterns")]),
+        ("Docs", [("index", "Shop"), ("cartridge/index", "Cartridge"), ("shears/index", "Shears"), ("trellis/index", "Trellis"), ("patterns/index", "Patterns")]),
     ],
     "patterns": [
         ("Start Here", [("index", "Overview")]),
@@ -34,6 +34,22 @@ NAV = {
             ("writing", "Writing"),
             ("reviewers", "Reviewers"),
             ("doc-builders", "Doc Builders"),
+        ]),
+    ],
+    "trellis": [
+        ("Start Here", [("index", "Overview")]),
+        ("Use It", [
+            ("checks", "Work and Checks"),
+            ("pieces", "Pieces"),
+            ("montages", "Montages"),
+        ]),
+        ("Make It Yours", [
+            ("toolkits", "Toolkits"),
+            ("passes", "Passes and Steps"),
+            ("tones", "Tones"),
+        ]),
+        ("Reference", [
+            ("reference", "Commands and Files"),
         ]),
     ],
     "cartridge": [
@@ -50,7 +66,7 @@ NAV = {
         ]),
     ],
 }
-MARKS = {"cartridge": "assets/cartridge/mark.png", "shears": "assets/shears/mark.png"}
+MARKS = {"cartridge": "assets/cartridge/mark.png", "shears": "assets/shears/mark.png", "trellis": "assets/trellis/mark.png"}
 FOOTER = "Bonsai Shop &middot; by Prunery"
 
 SVG = {
@@ -78,6 +94,15 @@ def inline(s, links=True):
         last = m.end()
     out.append(html.escape(s[last:], quote=False))
     return "".join(out)
+
+
+def retina(path):
+    """An @2x PNG shows at half its pixel width, so a screenshot reads at the size it had on screen."""
+    if "@2x" not in path.name or path.suffix != ".png" or not path.exists():
+        return ""
+    with open(path, "rb") as f:
+        head = f.read(24)
+    return f' width="{int.from_bytes(head[16:20], "big") // 2}"'
 
 
 def slug(s):
@@ -229,7 +254,7 @@ def render(md_path):
             continue
         m = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", ln.strip())
         if m:
-            out.append(f'<figure class="shot"><img src="{html.escape(m.group(2))}" alt="{html.escape(m.group(1))}"></figure>')
+            out.append(f'<figure class="shot"><img src="{html.escape(m.group(2))}"{retina(md_path.parent / m.group(2))} alt="{html.escape(m.group(1))}"></figure>')
             i += 1
             continue
         if ln.startswith("> "):

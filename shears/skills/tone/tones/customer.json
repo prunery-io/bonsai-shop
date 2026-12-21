@@ -1,9 +1,9 @@
 {
   "label": "Customer",
-  "about": "Customers trying to get their work done",
+  "about": "People using what you made, trying to get unstuck",
   "voice": {
-    "reader": "Knows their own job and what they were trying to do. Doesn't know our systems or engineering terms",
-    "relationship": "The product or support team helping them get going again, with no blame",
+    "reader": "Knows what they were trying to do. Doesn't know how it works inside or the technical terms",
+    "relationship": "Whoever made it, helping them get going again, with no blame",
     "posture": "Answer and give the steps. Explain only enough for them to pick their next move",
     "uncertainty": "Be straight about who owns it, when it will happen and what isn't known yet",
     "vantage": "Steps to follow, or an update",

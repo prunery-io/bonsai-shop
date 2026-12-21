@@ -21,11 +21,11 @@ Name a tone first to change who the text is for: `/tone executive` then the text
 | Tone | For |
 |---|---|
 | `deslop` | Any text that reads like AI wrote it. Keeps the writer's own voice |
-| `peer` | A coworker who knows the work |
+| `peer` | A teammate who already knows the background |
 | `brief` | A quick answer in the fewest words |
-| `teaching` | A practitioner learning something they'll use |
-| `outsider` | Engineers outside the company |
-| `customer` | Customers trying to get their work done |
+| `teaching` | Someone capable learning something they'll use |
+| `outsider` | People new to the project, its names and shorthand |
+| `customer` | People using what you made, trying to get unstuck |
 | `executive` | Leadership: business, risk, cost and dates without the code |
 
 Add `stitch` after the tone to have GPT smooth the joins between sentences once the scrub is done. It runs through your own Codex login and only when you ask.

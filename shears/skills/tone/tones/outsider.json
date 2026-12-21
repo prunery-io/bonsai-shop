@@ -1,10 +1,10 @@
 {
   "label": "Outsider",
-  "about": "Engineers outside the company",
+  "about": "People new to the project, its names and shorthand",
   "voice": {
-    "reader": "Good at the job, but knows nothing about this company, product or its acronyms",
+    "reader": "Good at what they do, but new to this project, its names and its acronyms",
     "relationship": "A fellow professional they've never worked with",
-    "posture": "State how things work and what to do. Explain only what is specific to this company or product",
+    "posture": "State how things work and what to do. Explain only what is specific to this project",
     "uncertainty": "Back claims with evidence and skip casual shorthand",
     "vantage": "A reference page, with steps where there are real steps",
     "stitching": "Plain. Say why only where it works differently here than they would expect"
