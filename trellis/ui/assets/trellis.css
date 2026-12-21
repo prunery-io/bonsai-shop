@@ -437,6 +437,28 @@ select.field {
 .inline-form .field {
   flex: 1;
 }
+/* A blank's box grows with what's typed; Set sits at its foot */
+/* A blank's box, then its actions in a row under it, as the Tones tab has them: right-aligned to
+   the box with the main one last */
+.fill-form {
+  display: grid;
+  gap: 8px;
+  align-items: stretch;
+}
+.fill-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* A step's blanks run under its name, and leave the status and tools columns clear */
+.step > .fills {
+  grid-column: 2;
+  margin-top: 0;
+}
+.fill-form textarea.field {
+  resize: vertical;
+  line-height: 1.45;
+}
 
 .seg {
   display: flex;
@@ -865,15 +887,6 @@ select.field {
 }
 .composer .row-end {
   margin-top: 0;
-}
-.composer + .section-head {
-  margin: 20px 0 10px;
-}
-.moves {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
 }
 /* The brand at the start of the header */
 .top-start {
@@ -1964,4 +1977,509 @@ select.field {
 .queue-group .hint {
   text-transform: none;
   letter-spacing: 0;
+}
+
+/* ---------------- Moves and their checks ---------------- */
+/* A move: a square marker carrying its icon. The work is a move too, on a ground of its own */
+.step.is-move .marker,
+.step.is-work .marker {
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--fill, var(--sunk));
+}
+.step.is-move .marker .icon,
+.step.is-work .marker .icon {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+.step.is-move[data-state="done"] .marker,
+.step.is-work[data-state="done"] .marker {
+  background: var(--ok-bg);
+  color: var(--ok-dot);
+}
+/* Running: the marker keeps its shape and its icon or number, inside a whole outline in the line
+   color with a flat teal stretch that runs round it. The outline is always all there, so no part
+   of it curls off on its own, and the stops are hard so nothing glows */
+@property --sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.steps .step[data-state="run"] .marker {
+  position: relative;
+  border: 0;
+  background: var(--fill, var(--sunk));
+  color: var(--ink);
+  animation: none;
+}
+.steps .step[data-state="run"] .marker::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--sweep), var(--teal) 0deg 80deg, var(--line-strong) 80deg 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: marker-sweep 1.8s linear infinite;
+}
+@keyframes marker-sweep {
+  to {
+    --sweep: 360deg;
+  }
+}
+/* With reduced motion nothing moves: the outline is whole and teal, which waiting (grey) and done
+   (green) markers never are */
+@media (prefers-reduced-motion: reduce) {
+  .steps .step[data-state="run"] .marker::before {
+    background: var(--teal);
+  }
+}
+.step.is-work {
+  background: var(--fill-quiet, var(--surface-2));
+}
+.step.is-work .label {
+  font-size: 15px;
+}
+.step.is-work[data-state="done"] .step-title {
+  color: var(--mute);
+}
+.step.is-fixed .label {
+  text-decoration: line-through;
+}
+.step.is-fixed .marker {
+  border-style: dashed;
+  background: transparent;
+  color: var(--faint);
+}
+/* A check that found something marks its row, as a failed one does */
+.step.gate-fail {
+  background: var(--bad-bg);
+}
+.step.gate-fail .marker {
+  background: var(--bad-dot);
+  border-color: var(--bad-dot);
+  color: var(--on-bad);
+}
+
+/* The stem: from a check's marker down into the row below, so a move's checks hang off it */
+.step.in-gate::after,
+.ins-gap.in-gate::after,
+.ins-open.in-gate::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 27px;
+  width: 2px;
+  background: var(--line-strong);
+}
+/* Each piece runs on over the row border into the next marker, so the stem reads as one line */
+.step.in-gate::after {
+  top: 40px;
+  bottom: -12px;
+}
+.ins-gap.in-gate::after,
+.ins-open.in-gate::after {
+  top: 0;
+  bottom: -12px;
+}
+.step.in-piece.in-gate::after {
+  left: 55px;
+}
+.step.gate-pass::after,
+.step.gate-pass + .ins-gap.in-gate::after,
+.step.gate-pass + .ins-open.in-gate::after {
+  background: var(--ok-dot);
+}
+.step.gate-fail::after,
+.step.gate-fail + .ins-gap.in-gate::after,
+.step.gate-fail + .ins-open.in-gate::after {
+  background: var(--bad-dot);
+}
+
+/* What a check found, or why it passed, in its own words */
+.verdict {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--body);
+  overflow-wrap: anywhere;
+}
+.verdict[data-tone="critical"] {
+  color: var(--bad);
+  font-weight: 600;
+}
+.chip[data-tone="info"] {
+  background: var(--chip-info-bg);
+  color: var(--chip-info-ink);
+  border-color: var(--chip-info-line);
+}
+.queue-acts {
+  gap: 14px;
+}
+
+/* ---------------- Adding where it runs ---------------- */
+/* Between two rows: a thin strip. Hovering the timeline there shows a + on the line and a guide
+   across the row, drawn over the rows so nothing moves. Only the timeline answers
+   the pointer: the names, the status and the tools never pick up a hover */
+.ins-gap {
+  position: relative;
+  list-style: none;
+  height: 6px;
+  pointer-events: none;
+}
+.ins-gap + .step,
+.ins-open + .step {
+  border-top: 1px solid var(--line);
+}
+/* The guide: from just past the + across the whole row */
+.ins-gap::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 50px;
+  right: 14px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: var(--teal);
+  opacity: 0;
+}
+/* The button is the timeline's stretch of the strip, reaching a little into each row but short of
+   their markers, which are the drag handles */
+.ins-plus {
+  position: absolute;
+  z-index: 3;
+  top: -8px;
+  bottom: -8px;
+  left: 8px;
+  width: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bg);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.ins-plus .icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  padding: 3.5px;
+  border-radius: 50%;
+  background: var(--teal);
+  stroke-width: 2.6;
+  opacity: 0;
+}
+.ins-gap:hover::before,
+.ins-gap:focus-within::before,
+.ins-gap:hover .ins-plus .icon,
+.ins-gap:focus-within .ins-plus .icon {
+  opacity: 1;
+}
+/* The end of a group: an Add that always shows, as the next spot on the line: its + sits in the
+   marker column where a hovered + lands, and its word lines up with the step names */
+.ins-end {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 104px 158px;
+  gap: 12px;
+  padding: 4px 14px 8px;
+}
+.ins-end .add-step {
+  grid-column: 1 / 3;
+  justify-self: start;
+  gap: 12px;
+  height: 28px;
+  padding: 0 10px 0 0;
+}
+.ins-end .add-step .icon {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin: 0 5px;
+  padding: 2px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 50%;
+  stroke-width: 2.4;
+}
+.ins-end .add-step:hover .icon {
+  border-style: solid;
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.ins-gap + .ins-end,
+.step + .ins-end {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.add-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.add-step:hover {
+  background: var(--fill-quiet, var(--hover));
+  color: var(--ink);
+}
+.add-step .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Open: a row of its own in the line, never over it */
+.ins-open {
+  position: relative;
+  list-style: none;
+  padding: 8px 14px 10px 54px;
+  border-top: 1px solid var(--line);
+}
+.ins-box {
+  display: grid;
+  gap: 4px;
+}
+.ins-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ins-close {
+  flex: none;
+}
+/* The picks end where the field does, so their notes line up with its edge and not under the x
+   (the x and its gap are 38px) */
+.ins-box > [role="listbox"] {
+  margin-right: 38px;
+}
+.ins-sugs {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+}
+.ins-sug {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ins-sug:hover,
+.ins-sug.active {
+  background: var(--fill-quiet, var(--hover));
+}
+.ins-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+}
+.ins-mark.is-sq {
+  border: 0;
+  border-radius: 5px;
+  background: var(--fill, var(--sunk));
+}
+.ins-mark .icon {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.2;
+}
+.ins-label {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ins-why {
+  margin-left: auto;
+  flex: none;
+  font-size: 12px;
+  color: var(--mute);
+}
+.ins-all {
+  justify-self: start;
+  margin: 2px 0 0 8px;
+  font-size: 12.5px;
+}
+/* Toolkits: a row of their own under the field, scrolling sideways as the shelf grows */
+.ins-kits {
+  display: flex;
+  gap: 2px;
+  margin-top: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ins-kits::-webkit-scrollbar {
+  display: none;
+}
+.ins-kits button {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ins-kits button:hover {
+  background: var(--fill-quiet, var(--hover));
+  color: var(--ink);
+}
+.ins-kits button[aria-pressed="true"] {
+  background: var(--fill, var(--sunk));
+  color: var(--ink);
+}
+.ins-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 18px;
+  margin-top: 6px;
+}
+.ins-col {
+  margin: 6px 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ins-group {
+  margin: 8px 8px 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+@media (max-width: 560px) {
+  .ins-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A long prompt reads as two lines on its row; the explain card and the step itself carry the rest */
+.steps .step-sub {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------------- What the person filled in ---------------- */
+/* A filled blank in the prompt line: marked as theirs, and on a waiting step a button that reopens it */
+.fill-val {
+  display: inline;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--pick);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+[role="button"].fill-val {
+  cursor: pointer;
+}
+[role="button"].fill-val:hover {
+  background: color-mix(in srgb, var(--teal) 18%, transparent);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.fill-open {
+  color: var(--warn-ink);
+}
+
+/* ---------------- The add row: pick, or write your own ---------------- */
+/* The filter: small and quiet, a way to narrow the list rather than a place to write */
+.ins-filter {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  gap: 8px;
+  border-radius: 8px;
+  background: var(--fill-quiet, var(--sunk));
+  color: var(--mute);
+}
+.ins-filter:focus-within {
+  box-shadow: inset 0 0 0 1px var(--focus-line), 0 0 0 3px var(--focus);
+}
+.ins-filter .icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.ins-filter input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.ins-none {
+  margin: 8px;
+  font-size: 13px;
+  color: var(--mute);
+}
+/* Write your own sits apart at the foot of the list */
+.ins-write-opt {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.ins-box-write {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ins-writer {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+}
+.ins-writer textarea.field {
+  resize: vertical;
+  line-height: 1.45;
+}
+/* Reaching a filled blank by keyboard opens the whole line, so the clamp never scrolls it out of view */
+.steps .step-sub:focus-within {
+  display: block;
+  overflow: visible;
+}
+
+.step-writer {
+  margin-top: 6px;
 }

@@ -1,6 +1,6 @@
 # Trellis
 
-A Claude Code plugin that gives work something to climb. Line up checks to run after the work, split the work into pieces that run side by side, drag checks between them, and prove the result with a montage.
+A Claude Code plugin that gives work something to climb. Line up the moves and checks that come before and after the work, split the work into pieces that run side by side, and prove the result with a montage.
 
 ## Install
 
@@ -24,31 +24,41 @@ Trellis runs shears' reviewers as its passes and shears' tones on its Tones tab.
 
 ## Try It
 
-1. Run `/trellis`. The Checks tab opens.
-2. Under **Add a check**, pick **Code** and press **Add defaults**. The passes, the gates and a montage land in the **Queue**.
-3. Drag a check by its number to change the order, or use its up and down buttons.
-4. In **Work**, describe a change and press **Start**. When Claude finishes it marks the work done, or press **Done** yourself, and the checks run one at a time.
+1. Run `/trellis`. The Work tab opens.
+2. Press **Add defaults** above the **Queue**. The passes, the gates and a montage land in it.
+3. Press **Add** under the queue, or hover the gap between two rows and press **+**, to add something right there. Add **Commit** at the end and the checks above it become its checks.
+4. In **Work**, describe a change and press **Start**. When Claude finishes it marks the work done, or press **Done** yourself, and the line runs one step at a time.
 5. Press **Create montage** on the bar. Claude walks the change in the browser and each screenshot lands on the Montage tab.
 
 ## The Tabs
 
 | Tab | What it's for |
 |---|---|
-| Checks | Where the work stands, the Work box, the queue and adding checks |
+| Work | Where the work stands, the Work box, and the line of moves and checks |
 | Montage | Step through a montage, flag steps, scrub, and build the PDF, GIF or video |
 | Toolkits | Toolkits of moves, and every skill in the session sorted by kind and lane |
 | Steps | Which skill runs each pass: shears' reviewer, or one of yours |
 | Tones | Apply a tone to text, or make your own tone |
 
-### Work and Checks
+### Moves and Checks
 
-A session moves through Work, Checks and Done. Work ends when you press **Done** or Claude calls `mcp__trellis__done`. Each check then runs as its own turn. A prompt check stays open until Claude marks it done or you press **Next check**, and a slash command check is done when its turn ends. A new prompt after the checks finish reopens the work and resets every check.
+The line is moves and checks in the order they run. A move changes something: the work itself, a fix, a commit, a push. A check looks: a pass, the gates, a review, a montage. Moves draw square with their icon and checks draw round with their number.
 
-Every waiting check can move. Drag it by its number to another spot, onto a piece to send it there, or onto **Then** to run it after the pieces. The up and down buttons do the same from the keyboard. A running or finished check stays put.
+The checks between a move and the move before it are that move's checks, tied into it by a stem. A check ends with a verdict through `mcp__trellis__done`: passed, or found something it couldn't fix. A finding doesn't stop the line on the spot. The rest of that move's checks still run, then the line stops in front of the move, which reads **Blocked**. **Fix and recheck** puts a Fix in after the finding, its blank filled with what was found, then the check again. **Run anyway** goes ahead and keeps the finding on its check. A slash command check that ends clean has passed.
+
+A session moves through Work, Checks and Done. Work ends when you press **Done** or Claude calls `mcp__trellis__done`, and the line after it runs one step at a time, each as its own turn. A prompt step stays open until Claude marks it done or you press **Next check**. A new prompt after the line finishes reopens the work and resets every step, except the moves that ran before the work.
+
+### Adding Where It Runs
+
+**Add** at the end of the line, and at the end of each piece, opens a row in the line right there. Hovering the timeline between two waiting rows shows a **+** that opens it in that gap, and from the keyboard, **A** on any control of a waiting row opens it just above that row. The row lists what's due at that spot: a pass the work's lanes call for, housekeeping again once a move above it edited the code, the checks the move below usually wants, and Fix. **All moves and checks** shows the whole toolkit, checks on one side and moves on the other, and the filter narrows every toolkit by name. With nothing due there, it starts on the whole toolkit. Nothing is grayed out for having run; it says where it last ran. **Write your own…** at the foot of the list turns the row into a box for a prompt or a /command. The arrows walk the picks, Enter adds one, and **x**, Escape or a click off the row cancels and puts focus back where it was.
+
+Words you wrote, a prompt of your own or what you filled into a blank, show in blue in the step's prompt line. Press them while the step is waiting to change them; a toolkit's prompt stays as the toolkit wrote it.
+
+Every waiting step can move. Drag it by its marker to another spot, onto a piece to send it there, or onto **Then** to run it after the pieces. The up and down buttons do the same from the keyboard. A running or finished step stays put.
 
 ### Git
 
-The Code toolkit carries the everyday git steps: **New branch**, **Sync**, **Commit**, **Push**, **Open PR** and **PR status**. Commit, Push and Open PR come onto the queue paused, so nothing leaves the machine until you press **Continue**. Commit writes its message in the repo's own commit style or `VOICE.md` when it has one, else through `/shears:tone brief`. Open PR and PR status use `gh`. None of them is a default check.
+The Code toolkit carries the everyday git steps: **New branch**, **New worktree**, **Sync**, **Commit**, **Push**, **Open PR** and **PR status**. New branch, New worktree and Sync run ahead of the work: start the work from the Work box and they go first. New worktree makes a second checkout beside the repo on a new branch and does the work there. Commit, Push and Open PR come onto the line paused, so nothing leaves the machine until you press **Continue**. Commit writes its message in the repo's own commit style or `VOICE.md` when it has one, else through `/shears:tone brief`. Open PR and PR status use `gh`. None of them is a default check.
 
 ### Pieces
 
@@ -88,7 +98,7 @@ A montage is a step-by-step walkthrough that proves a change did its job. Claude
 | `/trellis checks`, `montage`, `toolkits`, `steps`, `tones` | Open that tab |
 | `/trellis done` | Finish the work, or the open check |
 | `/trellis run` | Start the checks now, or continue after a pause or a failure |
-| `/trellis add <prompt or /command>` | Add a check |
+| `/trellis add <prompt or /command>` | Add a check at the end of the line |
 | `/trellis suggested` | Add the Passes check |
 | `/trellis suggest on`, `/trellis suggest off` | Status line suggestions on or off |
 | `/trellis skill <name>: <what it does>` | Draft a new skill |
@@ -121,15 +131,16 @@ A toolkit is one JSON file, and where it lives decides who has it. When two shar
   "label": "Code",
   "about": "Gates, review and proof for any repo",
   "moves": [
-    { "id": "gates", "label": "Run the gates", "run": "Run lint, the tests and the build. Report failures only." },
-    { "id": "fix", "label": "Fix", "run": "Fix this: {problem}. Find the cause first." },
-    { "id": "push", "label": "Push", "run": "Push this branch. Never force-push.", "pause": true }
+    { "id": "gates", "label": "Run the gates", "group": "Review", "run": "Run lint, the tests and the build. Report failures only." },
+    { "id": "branch", "label": "New branch", "kind": "move", "at": "before", "group": "Git", "run": "Create a branch for the work and switch to it." },
+    { "id": "fix", "label": "Fix", "kind": "move", "group": "Change", "run": "Fix this: {problem}. Find the cause first." },
+    { "id": "commit", "label": "Commit", "kind": "move", "group": "Git", "pause": true, "wants": ["gates"], "run": "Commit this work." }
   ],
   "checks": ["gates"]
 }
 ```
 
-`"pause": true` puts the move on the queue with **Pause before** already on.
+A move is a check unless it says `"kind": "move"`. `"at": "before"` runs it ahead of the work, `"wants"` names the checks the add row offers in front of it, `"group"` is the heading it shows under, and `"pause": true` puts it on the line with **Pause before** already on.
 
 ## Where Files Live
 

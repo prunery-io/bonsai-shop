@@ -14,7 +14,8 @@ import { ROLES } from '../hooks/step-files.mjs'
 import { kindLabel } from '../hooks/montage-files.mjs'
 import { parseLanes } from '../hooks/lanes.mjs'
 import { KINDS, indexSkills } from '../hooks/skill-files.mjs'
-import { dropStep, featureOf, featureView, nextValue } from '../hooks/line.mjs'
+import { retext, workStarted, blankLine, dropStep, featureOf, findingsOf, fixAndRecheck, insertStep, isBoundary, makeStep, nextValue, patchStep, runAnyway, stepFromMove, stepsView, workView } from '../hooks/line.mjs'
+import { kitFromJson } from '../hooks/kit-files.mjs'
 import { CATCHES, blockDelete, cleanTone, planSave, resolveTones } from '../hooks/tone-files.mjs'
 import { explainIndex, parseExplain } from '../hooks/explain.mjs'
 
@@ -28,47 +29,20 @@ for (const n of ['01', '02', '03']) copyFileSync(fileURLToPath(new URL(`./demo-s
 const child = spawn(process.execPath, [SERVER, '--token', token, '--scratch', SCRATCH], { stdio: ['ignore', 'pipe', 'inherit'] })
 let port = 0
 
-let n = 0
-const id = () => `s${++n}`
-const step = (label, text, state = 'next', extra = {}) => ({
-  id: id(), label, text, sub: text, command: text.startsWith('/') ? text.split(' ')[0] : null,
-  state, hold: false, piece: null, feature: featureView({ text }), blanks: [], canMoveUp: false, canMoveDown: false, ...extra,
-})
 const piece = (pid, letter, label, text, lanes, state, status, extra = {}) => ({ id: pid, letter, label, text, lanes, state, status, hold: false, report: '', error: '', ...extra })
 
+// The real Code toolkit, as the toolkits slice hands it to the page
+const codeKit = kitFromJson(JSON.parse(readFileSync(fileURLToPath(new URL('../toolkits/code.json', import.meta.url)), 'utf8')), 'org', '~/.claude/plugins/trellis/toolkits/code.json')
 const kits = [
-  {
-    id: 'code', label: 'Code', about: 'Passes, gates, review and proof for any repo', source: 'org', sourceLabel: 'Built in',
-    file: '~/.claude/plugins/trellis/toolkits/code.json', checks: ['acceptance', 'housekeeping', 'accessibility', 'security', 'durability', 'gates', 'review', 'montage'],
-    moves: [
-      { id: 'suggested', label: 'Passes', text: '/trellis suggested', command: '/trellis', blanks: [] },
-      { id: 'acceptance', label: 'Acceptance pass', text: '/shears:simon-cowell', command: '/shears:simon-cowell', blanks: [] },
-      { id: 'housekeeping', label: 'Housekeeping pass', text: '/shears:housekeeping', command: '/shears:housekeeping', blanks: [] },
-      { id: 'accessibility', label: 'Accessibility pass', text: '/shears:helen-keller', command: '/shears:helen-keller', blanks: [] },
-      { id: 'security', label: 'Security pass', text: '/shears:paul-blart', command: '/shears:paul-blart', blanks: [] },
-      { id: 'durability', label: 'Durability pass', text: '/shears:gordon-ramsay', command: '/shears:gordon-ramsay', blanks: [] },
-      { id: 'tone', label: 'Tone pass', text: '/shears:tone {what to tone}', command: '/shears:tone', blanks: ['what to tone'] },
-      { id: 'gates', label: 'Run the gates', text: 'Run lint, the tests, and the production build. Report failures only, with the file and line, then fix what you can and rerun.', command: null, blanks: [] },
-      { id: 'review', label: 'Review my diff', text: '/code-review', command: '/code-review', blanks: [] },
-      { id: 'qa', label: 'QA checklist', text: 'Write a QA checklist for this change that a tester can run without reading the code.', command: null, blanks: [] },
-      { id: 'simplify', label: 'Simplify', text: '/simplify', command: '/simplify', blanks: [] },
-      { id: 'montage', label: 'Montage', text: '/trellis:montage', command: '/trellis:montage', blanks: [] },
-      { id: 'explain', label: 'Explain', text: 'Explain how {thing} works in this repo.', command: null, blanks: ['thing'] },
-      { id: 'fix', label: 'Fix', text: 'Fix this: {problem}. Find the cause before changing anything, then run the gates.', command: null, blanks: ['problem'] },
-      { id: 'branch', label: 'New branch', text: "Create a branch for the work at hand and switch to it. Name it after the work: short, lowercase, words joined by hyphens, following the repo's own branch naming when it has one. Uncommitted changes come along.", command: null, blanks: [] },
-      { id: 'sync', label: 'Sync', text: "Bring this branch up to date with its base branch: fetch, then rebase onto the base, or merge it in if this branch is already pushed and others use it. When files conflict, stop and name them rather than guessing at a resolution.", command: null, blanks: [] },
-      { id: 'commit', label: 'Commit', text: "Commit this work. Stage only the files it changed, and leave out unrelated changes and anything that looks like a secret or local config. Write the message in the repo's own commit style or VOICE.md when it has one, else with /shears:tone brief: a short subject that says what changed, then why when it isn't obvious. No AI attribution or co-author lines unless the repo asks for them.", command: null, blanks: [], pause: true },
-      { id: 'push', label: 'Push', text: "Push this branch to its remote, setting the upstream when it has none. Never force-push. When the push is rejected, say why and stop.", command: null, blanks: [], pause: true },
-      { id: 'pr', label: 'Open PR', text: "Open a pull request for this branch with gh pr create. The title says what changed; the body says what changed and why, then how to check it. Open it as a draft when the work isn't finished. When gh isn't installed or the remote isn't on GitHub, say so and stop.", command: null, blanks: [], pause: true },
-      { id: 'pr-status', label: 'PR status', text: "Report on this branch's pull request with gh pr view and gh pr checks: whether checks pass, where reviews stand, and whether it can merge. Name each failing check. When there's no pull request or no gh, say so.", command: null, blanks: [] },
-    ],
-  },
+  { ...codeKit, sourceLabel: 'Built in', moves: codeKit.moves.map(m => ({ ...m, group: m.group || '', kind: m.kind || 'check', at: m.at || '', wants: m.wants || [] })) },
   {
     id: 'docs', label: 'Docs', about: 'Prose that ships', source: 'mine', sourceLabel: 'Personal',
     file: '~/.claude/trellis/toolkits/docs.json', checks: ['slop'],
     moves: [
-      { id: 'slop', label: 'Stop slop', text: '/shears:stop-slop', command: '/shears:stop-slop', blanks: [] },
-      { id: 'stance', label: 'Stance', text: '/shears:stance', command: '/shears:stance', blanks: [] },
+      { id: 'slop', label: 'Stop slop', text: '/shears:stop-slop', command: '/shears:stop-slop', blanks: [], group: 'Writing' },
+      { id: 'stance', label: 'Stance', text: '/shears:stance', command: '/shears:stance', blanks: [], group: 'Writing' },
+      { id: 'social', label: 'Social post', text: 'Draft a social post about {what}.', command: null, blanks: ['what'], group: 'Socials' },
+      { id: 'feed', label: 'Check the feed', text: 'Check the feed content for anything stale or off-voice.', command: null, blanks: [], group: 'Socials' },
     ],
   },
 ]
@@ -171,24 +145,35 @@ function stepsNow() {
 const rules = parseLanes(JSON.parse(readFileSync(fileURLToPath(new URL('../lanes/lanes.json', import.meta.url)), 'utf8')))
 const labels = ids => ids.map(id => rules.lanes.find(l => l.id === id)?.label || id).join(', ')
 
-// The work split three ways: A runs, B shares A's lane and waits, C stopped where it was told to
+// A line already moving: a worktree made before the work, the work running, then its passes and the
+// gates in front of Commit, Push straight after, and the montage in front of the PR
+const fromKit = (id, extra = {}) => {
+  const st = stepFromMove(kits[0].moves.find(m => m.id === id))
+  return { ...st, ...extra }
+}
 let line = {
-  phase: 'work', waiting: null, ending: false, max: 16, piecesMax: 4, current: null, forking: true,
-  pieces: [
-    piece('pa', 'A', 'Sync retry fix', 'Retry the sync twice before it gives up, with backoff', 'Backend', 'run', 'Running'),
-    piece('pb', 'B', 'Export to CSV', 'Add a CSV export to the deals list', 'Backend', 'next', 'Waits on A'),
-    piece('pc', 'C', 'Settings spacing', 'Tighten the spacing on the settings page to the 8px grid', 'UX, Frontend', 'held', 'Waiting on you', { report: 'Spacing is on the grid in Settings.tsx and settings.css. Paused before the accessibility pass.' }),
-  ],
+  ...blankLine(),
+  work: { text: 'Retry the sync twice before it gives up, with backoff' },
   steps: [
-    step('Durability pass', '/shears:gordon-ramsay', 'run', { piece: 'pa' }),
-    step('Security pass', '/shears:paul-blart', 'next', { piece: 'pb' }),
-    step('Accessibility pass', '/shears:helen-keller', 'next', { piece: 'pc', hold: true }),
-    step('Run the gates', kits[0].moves.find(m => m.id === 'gates').text, 'next'),
-    step('Fix', 'Fix this: {problem}. Find the cause before changing anything, then run the gates.', 'next', { blanks: ['problem'] }),
-    step('Montage', '/trellis:montage', 'next', { hold: true }),
+    fromKit('worktree', { state: 'done' }),
+    fromKit('housekeeping'),
+    fromKit('gates'),
+    fromKit('security'),
+    fromKit('commit'),
+    fromKit('push'),
+    fromKit('montage'),
+    fromKit('pr'),
   ],
 }
+// What each check finds the first time it runs, so the sample shows a finding and its fix
+const SCRIPT = {
+  'Housekeeping pass': { found: false, note: 'Removed 2 stray logs' },
+  'Run the gates': { found: false, note: 'Lint, 73 tests and the build clean' },
+  'Security pass': { found: true, note: 'The retry logs the request body, token included, in sync/retry.ts:58' },
+}
+const ran = new Set()
 const main = () => line.steps.filter(s => !s.piece)
+const upNext = () => main().find(s => s.state === 'next')
 let busy = true
 let jobs = []
 let notice = null
@@ -204,13 +189,18 @@ function summary() {
     return { stage: 'Pieces', note, tone: 'info', action: null, pageAction: null, actionLabel: null, pageLabel: null }
   }
   const total = main().length
-  const cur = main().find(s => s.state === 'run') || main().find(s => s.state === 'next')
+  const cur = main().find(s => s.state === 'run') || upNext()
   const pos = cur ? main().indexOf(cur) + 1 : total
-  if (line.phase === 'work') return { stage: 'Work', note: total ? `${total} check${total === 1 ? '' : 's'} after the work` : 'No checks lined up', tone: 'neutral', action: 'done', pageAction: total ? 'start' : null, actionLabel: 'Done', pageLabel: total ? 'Start now' : null }
+  const after = main().filter(s => s.state === 'next' && !s.before).length
+  if (line.phase === 'work') return { stage: 'Work', note: busy ? `Claude is on it. ${after} waiting after` : `${after} waiting after the work`, tone: busy ? 'info' : 'neutral', action: 'done', pageAction: null, actionLabel: 'Done', pageLabel: null }
   if (line.phase === 'done') return { stage: 'Done', note: `${total} completed`, tone: 'success', action: null, pageAction: 'again', actionLabel: null, pageLabel: 'Run again' }
-  if (line.waiting === 'open') return { stage: `Check ${pos} of ${total}`, note: `${cur.label} is waiting to be marked done`, tone: 'warning', action: 'next', pageAction: 'next', actionLabel: 'Next check', pageLabel: 'Next check' }
-  if (line.waiting === 'you') return { stage: `Check ${pos} of ${total}`, note: `Paused before ${cur.label}`, tone: 'warning', action: 'continue', pageAction: 'continue', actionLabel: 'Continue', pageLabel: 'Continue' }
-  return { stage: `Check ${pos} of ${total}`, note: cur ? cur.label : '', tone: 'info', action: null, pageAction: null, actionLabel: null, pageLabel: null }
+  if (line.waiting === 'found') {
+    const found = findingsOf(line, cur.id)
+    return { stage: `${found[0].label} found ${found.length > 1 ? `${found.length} problems` : 'a problem'}`, note: `${cur.label} waits for a fix, or for you`, tone: 'critical', action: 'fix', pageAction: 'fix', actionLabel: 'Fix and recheck', pageLabel: 'Fix and recheck', also: 'anyway', alsoLabel: 'Run anyway' }
+  }
+  if (line.waiting === 'open') return { stage: `Step ${pos} of ${total}`, note: `${cur.label} is waiting to be marked done`, tone: 'warning', action: 'next', pageAction: 'next', actionLabel: 'Next check', pageLabel: 'Next check' }
+  if (line.waiting === 'you') return { stage: `Step ${pos} of ${total}`, note: `Paused before ${cur.label}`, tone: 'warning', action: 'continue', pageAction: 'continue', actionLabel: 'Continue', pageLabel: 'Continue' }
+  return { stage: `Step ${pos} of ${total}`, note: cur ? cur.label : '', tone: 'info', action: null, pageAction: null, actionLabel: null, pageLabel: null }
 }
 
 function keyOf() {
@@ -238,16 +228,16 @@ function answer(id, ask) {
 }
 
 function publish() {
-  line.current = line.steps.find(s => s.state === 'run')?.id || null
-  line.key = keyOf()
-  line.steps.forEach((s, i) => {
-    s.canMoveUp = s.state === 'next' && line.steps[i - 1]?.state === 'next' && line.steps[i - 1].piece === s.piece
-    s.canMoveDown = s.state === 'next' && line.steps[i + 1]?.state === 'next' && line.steps[i + 1].piece === s.piece
-  })
+  const view = {
+    phase: line.phase, waiting: line.waiting, ending: false, max: 16, piecesMax: 4, forking: line.forking,
+    current: line.steps.find(s => s.state === 'run')?.id || null, key: keyOf(),
+    pieces: line.pieces, work: workView(line), steps: stepsView(line),
+  }
   const failed = montage.frames.filter(f => !f.ok).length
   const state = {
     explain: EXPLAIN,
-    v: 1, at: { repo: 'orchard', branch: 'fix/login-redirect' }, busy, notice, jobs, summary: summary(), line, kits, skills, kinds, lanes: rules.lanes.map(l => ({ id: l.id, label: l.label })), steps: stepsNow(), mySkills: MY_SKILLS, tones: tonesNow(), catches: CATCHES,
+    v: 1, at: { repo: 'orchard', branch: 'fix/login-redirect' }, busy, notice, jobs, summary: summary(), line: view, kits,
+    due: [{ id: 'security', why: 'Due · Backend changed' }, { id: 'durability', why: 'Due · Backend changed' }], skills, kinds, lanes: rules.lanes.map(l => ({ id: l.id, label: l.label })), steps: stepsNow(), mySkills: MY_SKILLS, tones: tonesNow(), catches: CATCHES,
     montage: {
       list: [{ key: montage.key, title: montage.title, branch: montage.branch, updatedAt: montage.updatedAt, frames: montage.frames.length }],
       storage: montage.pdf ? '' : '1 capture · 0.1 MB',
@@ -263,40 +253,53 @@ function publish() {
   toServer('/api/state', state)
 }
 
-// Runs the next check after a beat, so the page can be watched moving
+// Runs the next step after a beat, so the page can be watched moving. A check ends with its verdict;
+// a move held by what its checks found waits for Fix and recheck or Run anyway
 function advance() {
-  // The main line waits while pieces run
-  if (line.forking) return publish()
+  if (line.forking || line.phase === 'work') return publish()
   const run = main().find(s => s.state === 'run')
-  if (run) run.state = 'done'
-  const next = main().find(s => s.state === 'next')
+  if (run) {
+    const scripted = SCRIPT[run.label]
+    const verdict = run.kind === 'check' ? (scripted && !ran.has(run.label) ? scripted : { found: false, note: run.recheck ? 'Clean now' : '' }) : null
+    ran.add(run.label)
+    line = patchStep(line, run.id, { state: 'done', verdict: verdict && { ...verdict, anyway: false } })
+  }
+  const next = upNext()
   if (!next) {
     line.phase = 'done'
     busy = false
     return publish()
   }
-  if (next.hold) {
+  if (isBoundary(next) && findingsOf(line, next.id).length) {
+    line.waiting = 'found'
+    busy = false
+    return publish()
+  }
+  if (next.hold && !line.go) {
     line.waiting = 'you'
     busy = false
     return publish()
   }
-  next.state = 'run'
+  line.go = false
+  line = patchStep(line, next.id, { state: 'run' })
   busy = true
   publish()
+  setTimeout(advance, 1400)
 }
 
 // The shipped hover card catalog, indexed against the sample toolkits the way the mod does
 const EXPLAIN = explainIndex(parseExplain(JSON.parse(readFileSync(new URL('../library/explain.json', import.meta.url), 'utf8'))), kits)
 const moveOf = a => kits.find(k => k.id === a.kit)?.moves.find(m => m.id === a.move) || null
 
-function addCheck(label, text, pieceId = null, hold = false) {
-  const blanks = [...text.matchAll(/\{([a-z][a-z0-9 ]*)\}/gi)].map(m => m[1])
-  const made = step(label, text, 'next', { blanks, piece: pieceId, hold })
-  const at = pieceId ? line.steps.map(x => x.piece).lastIndexOf(pieceId) : -1
-  if (at >= 0) line.steps.splice(at + 1, 0, made)
-  else line.steps.push(made)
-  if (line.phase === 'done') line.phase = 'checks'
-  say(`${label} added as a check`, 'success')
+// A step lands where it was put: before a waiting row, or at the end of its group
+function addAt(made, a) {
+  if (!made) return say('A check needs a prompt or a command', 'critical')
+  const target = a.before ? line.steps.find(s => s.id === a.before) : null
+  if ((target ? target.before : a.ahead ?? made.before) && workStarted(line)) return say('The work has already started, so nothing more goes ahead of it', 'critical')
+  const at = a.before || a.ahead !== undefined
+  line = at ? insertStep(line, made, a.before || null, { piece: a.piece || null, before: a.ahead ?? made.before }) : insertStep(line, made, null, { piece: a.piece || null, before: made.before })
+  if (line.phase === 'done' && !made.before) line.phase = 'checks'
+  say(`${made.label} added as a ${made.kind}`, 'success')
 }
 
 function act(a) {
@@ -304,17 +307,24 @@ function act(a) {
   // The mod drops a press made against an older line; the demo does the same
   if (['act', 'pause', 'skip'].includes(a.type) && a.lineKey && a.lineKey !== keyOf()) return publish()
   switch (a.type) {
-    case 'add': addCheck(String(a.text || '').slice(0, 48), String(a.text || ''), a.piece || null); break
+    case 'add':
+    case 'insert': addAt(makeStep({ text: String(a.text || ''), piece: a.piece || null, own: true }), a); break
     case 'addMove': {
       const move = moveOf(a)
-      if (move) addCheck(move.label, move.text, a.piece || null, Boolean(move.pause))
+      if (move) addAt({ ...stepFromMove(move), piece: a.piece || null }, a)
       break
     }
-    case 'remove': line.steps = line.steps.filter(x => x.id !== a.id); break
-    case 'hold': if (s) s.hold = !s.hold; break
+    case 'remove': line = { ...line, steps: line.steps.filter(x => x.id !== a.id) }; break
+    case 'retext': {
+      const next = retext(s, String(a.text || ''))
+      if (next) line = { ...line, steps: line.steps.map(x => (x.id === s.id ? next : x)) }
+      else say('That step has already run', 'critical')
+      break
+    }
+    case 'hold': if (s) line = patchStep(line, s.id, { hold: !s.hold }); break
     case 'feature': {
       const f = s && featureOf(s)
-      if (f) s.feature = featureView({ text: s.text, opts: { [f.id]: nextValue(f, s.feature.value) } })
+      if (f) line = patchStep(line, s.id, { opts: { ...s.opts, [f.id]: nextValue(f, s.opts?.[f.id]) } })
       break
     }
     case 'pieceHold': { const p = line.pieces.find(x => x.id === a.id); if (p) p.hold = !p.hold; break }
@@ -336,31 +346,40 @@ function act(a) {
         say('Lanes started', 'success')
         break
       }
+      line = { ...line, work: { text }, phase: 'work' }
+      busy = true
       say('Sent', 'success')
       break
     }
     case 'move': {
-      const at = line.steps.indexOf(s)
+      const steps = line.steps.slice()
+      const at = steps.indexOf(s)
       const to = at + (a.by < 0 ? -1 : 1)
-      if (s && line.steps[to]) [line.steps[at], line.steps[to]] = [line.steps[to], line.steps[at]]
+      if (s && steps[to]) [steps[at], steps[to]] = [steps[to], steps[at]]
+      line = { ...line, steps }
       break
     }
     case 'drop': line = dropStep(line, a.id, a.piece || null, a.before || null); break
-    case 'fill': if (s) { s.blanks = s.blanks.filter(b => b !== a.blank); s.sub = s.sub.replace(`{${a.blank}}`, a.value) } break
+    case 'fill': if (s) line = patchStep(line, s.id, { fills: { ...s.fills, [a.blank]: String(a.value || '') } }); break
     case 'pause': line.waiting = 'you'; break
     case 'skip': {
       const run = line.steps.find(x => x.state === 'run')
-      if (run) run.state = 'skipped'
+      if (run) line = patchStep(line, run.id, { state: 'skipped' })
       setTimeout(advance, 600)
       break
     }
     case 'act':
       if (line.forking && a.action === 'continue') line.pieces.filter(p => p.state === 'held').forEach(p => Object.assign(p, { state: 'run', status: 'Running' }))
-      else if (a.action === 'done') { line.phase = 'checks'; setTimeout(advance, 600) }
-      else if (a.action === 'again') { line.steps.forEach(x => (x.state = 'next')); line.phase = 'checks'; setTimeout(advance, 600) }
-      else { line.waiting = null; line.steps.filter(x => x.state === 'next').forEach(x => (x.hold = false)); setTimeout(advance, 600) }
+      else if (a.action === 'done') { line.phase = 'checks'; busy = true; setTimeout(advance, 600) }
+      else if (a.action === 'again') { line = { ...line, steps: line.steps.map(x => (x.before ? x : { ...x, state: 'next', verdict: null, fixed: false })) }; ran.clear(); line.phase = 'checks'; setTimeout(advance, 600) }
+      else if (a.action === 'fix' || a.action === 'anyway') {
+        const move = upNext()
+        line = { ...(a.action === 'fix' ? fixAndRecheck(line, move.id) : runAnyway(line, move.id)), waiting: null }
+        busy = true
+        setTimeout(advance, 600)
+      } else { line.waiting = null; line.go = true; setTimeout(advance, 600) }
       break
-    case 'clear': line = { ...line, steps: [], pieces: [], forking: false, phase: 'work', waiting: null }; break
+    case 'clear': line = { ...blankLine(), work: line.work }; break
     case 'lineUp': say('Added 2 checks from Code', 'success'); break
     case 'runMove': say(moveOf(a) ? 'Sent' : 'That move is gone. Refresh the toolkit', moveOf(a) ? 'info' : 'critical'); break
     case 'tag': say(`/${a.skill} added to ${a.kit}`, 'success'); break
@@ -401,7 +420,7 @@ function act(a) {
     case 'toneAsk': say('Sent to Claude', 'info'); break
     case 'toneCheck': {
       const t = tonesNow().find(x => x.id === a.tone)
-      if (t) line.steps.push(step(`${t.label} pass`, `/shears:tone ${t.id}${a.stitch ? ' stitch' : ''}`, 'next'))
+      if (t) line = insertStep(line, makeStep({ label: `${t.label} pass`, text: `/shears:tone ${t.id}${a.stitch ? ' stitch' : ''}` }))
       say(t ? `${t.label} pass added as a check` : 'That tone is gone. Refresh the page', t ? 'success' : 'critical')
       break
     }

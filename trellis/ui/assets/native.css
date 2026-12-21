@@ -1,0 +1,80 @@
+/*
+ * The app's look over the Prunery tokens: the system font, neutral grounds, and fills in place of
+ * borders. Loaded after trellis.css, so it only restyles and never adds layout.
+ */
+
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --r-sm: 8px;
+  --r: 14px;
+  --fill: color-mix(in srgb, var(--ink) 9%, transparent);
+  --fill-hover: color-mix(in srgb, var(--ink) 14%, transparent);
+  --fill-quiet: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+body { font-size: 13.5px; letter-spacing: 0; }
+
+.top { height: 48px; border-bottom: 0; background: var(--bg); backdrop-filter: none; padding: 0 14px; }
+.brand span { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.brand .mark { display: none; }
+.brand-mark { width: 22px; height: 22px; }
+
+.tabs { top: 48px; gap: 2px; padding: 4px 10px 8px; background: var(--bg); border-bottom: 0; }
+.tab { padding: 5px 11px; border-radius: 8px; border-bottom: 0; margin: 0; font-weight: 500; }
+.tab:hover { background: var(--fill-quiet); }
+.tab[aria-current="page"] { background: var(--fill); font-weight: 500; }
+.tab .chip { background: var(--fill); }
+
+.btn { height: 32px; padding: 0 13px; border: 0; border-radius: var(--r-sm); background: var(--fill); font-weight: 500; transition: background .12s; }
+.btn:hover { background: var(--fill-hover); }
+.btn:active { transform: none; filter: brightness(.96); }
+.btn-primary { background: var(--primary); color: var(--primary-ink); font-weight: 600; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-sm { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; }
+.btn-quiet { background: transparent; }
+.btn-quiet:hover { background: var(--fill-quiet); }
+.btn-toggle { border: 0; }
+
+.chip { border: 0; border-radius: 6px; height: 20px; padding: 0 7px; background: var(--fill-quiet); font-weight: 500; }
+.chip-lane, .chip-sm, .move-chip { border: 0; border-radius: 6px; }
+
+.field { border: 0; background: var(--fill-quiet); border-radius: var(--r-sm); height: 32px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+.field:focus { box-shadow: inset 0 0 0 1px var(--focus-line), 0 0 0 3px var(--focus); }
+
+.card, .kit-card { border: 0; box-shadow: none; border-radius: var(--r); background: var(--surface); }
+/* A hover card floats over the cards, so it lifts off them: a lighter ground, a hairline ring and a shadow */
+.explain-card { border: 0; border-radius: 12px; background: var(--surface-2); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent), var(--lift-2); color: var(--ink); }
+.composer { border: 0; box-shadow: none; border-radius: 16px; }
+.section { margin-top: 22px; }
+.section-head h2 { font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--ink); }
+.step + .step, .list-row + .list-row { border-top-color: color-mix(in srgb, var(--ink) 6%, transparent); }
+
+.seg { border: 0; background: var(--fill-quiet); border-radius: 9px; padding: 2px; }
+.seg button { border: 0; border-radius: 7px; }
+.seg button[aria-pressed="true"] { background: var(--surface-2); box-shadow: 0 1px 2px rgb(0 0 0 / .15); }
+
+.standing { border: 0; box-shadow: none; border-radius: var(--r); }
+.kicker { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.menu-list { border-radius: 12px; border: 0; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), var(--lift-2); }
+.toast { border-radius: 12px; }
+.queue-group { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+:root { --bg: #faf9f6; --ink: #1f1e1d; --mute: #6b6a66; --hair: #e6e4df; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1f1f1e; --ink: #ececea; --mute: #9d9c98; --hair: #2e2e2c; }
+}
+
+.rail { gap: 2px; height: 4px; border-radius: 999px; overflow: hidden; }
+.rail i { height: 4px; border-radius: 0; background: var(--fill); }
+
+.standing { position: relative; border-left: 0; padding-left: 18px; --edge: var(--line-strong); }
+.standing::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--edge); }
+.standing[data-tone="info"] { --edge: var(--teal); }
+.standing[data-tone="success"] { --edge: var(--green); }
+.standing[data-tone="warning"] { --edge: var(--amber); }
+.standing[data-tone="critical"] { --edge: var(--bad); }
+
+.move-chip { height: 28px; padding: 0 10px; gap: 5px; border: 0; border-radius: 7px; background: var(--fill-quiet); color: var(--body); font-size: 13px; }
+.move-chip:hover { background: var(--fill); border: 0; color: var(--ink); }
+.move-chip:active { transform: none; }
+.move-chip:disabled { background: var(--ok-bg); border: 0; }
+.move-chip .icon { width: 13px; height: 13px; margin-left: -2px; }

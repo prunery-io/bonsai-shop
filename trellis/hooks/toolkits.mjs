@@ -126,7 +126,8 @@ export async function toolkitsPress($, a) {
   switch (a.type) {
     case 'addMove': {
       const move = await moveById($, a.kit, a.move)
-      return move ? addMoveStep($, move, a.piece ? String(a.piece) : null) : notice($, GONE_MOVE, 'critical')
+      const at = { before: a.before ? String(a.before) : null, ahead: a.ahead === undefined ? undefined : !!a.ahead }
+      return move ? addMoveStep($, move, a.piece ? String(a.piece) : null, at) : notice($, GONE_MOVE, 'critical')
     }
     case 'lineUp': {
       const kit = await kitById($, a.kit)
@@ -200,7 +201,8 @@ export async function toolkitsSlice($) {
       sourceLabel: SOURCE_LABEL[k.source],
       file: k.file,
       checks: k.checks,
-      moves: k.moves.map(m => ({ id: m.id, label: m.label, text: m.text, command: m.command, blanks: m.blanks })),
+      groups: k.groups || [],
+      moves: k.moves.map(m => ({ id: m.id, label: m.label, text: m.text, command: m.command, blanks: m.blanks, group: m.group || '', kind: m.kind || 'check', at: m.at || '', wants: m.wants || [], pause: !!m.pause })),
     })),
     skills: await readSkills($),
     kinds: KINDS.map(k => ({ id: k.id, label: k.label })),

@@ -10,6 +10,7 @@ const KIT = JSON.stringify({
     { id: 'gates', label: 'Run the gates', run: 'Run lint, the tests, and the production build.' },
     { id: 'review', label: 'Review my diff', run: '/code-review' },
     { id: 'fix', label: 'Fix', run: 'Fix this: {problem}.' },
+    { id: 'commit', label: 'Commit', kind: 'move', group: 'Git', run: 'Commit this work.' },
   ],
   checks: ['gates', 'review'],
 })
@@ -181,6 +182,43 @@ test('Done in work sends the first check, and a prompt check waits for its own d
   expect(sent.length).toBe(1)
 })
 
+test('A check that comes back found holds the move after it, and Fix and recheck runs a fix and the check again first', { options: { alwaysOn: true } }, async ($, on) => {
+  const sent = []
+  engine(on, sent, [], { kit: true })
+  on('turn.complete', () => ({ text: '' }))
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await $.command.run({ command: 'trellis', args: 'add Look for secrets in the diff' })
+  await settled(clock)
+  // Commit goes in at the end, after the check, the way the page's add row puts it
+  app.send({ type: 'addMove', kit: 'code', move: 'commit', piece: null })
+  await settled(clock)
+  app.send({ type: 'act', action: 'done', lineKey: app.last().line.key })
+  await settled(clock)
+  expect(sent[0]).toContain('verdict')
+
+  await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'found', note: 'Token in the log' })
+  await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
+  await settled(clock)
+  let view = app.last()
+  expect(view.summary.stage).toBe('Look for secrets in the diff found a problem')
+  expect(view.summary.pageLabel).toBe('Fix and recheck')
+  expect(view.summary.alsoLabel).toBe('Run anyway')
+  expect(view.line.steps.find(s => s.label === 'Commit').status).toBe('Blocked')
+  expect(view.line.steps[0].verdict.note).toBe('Token in the log')
+  expect(sent.length).toBe(1)
+
+  app.send({ type: 'act', action: 'fix', lineKey: view.line.key })
+  await settled(clock)
+  view = app.last()
+  expect(view.line.steps.map(s => s.label)).toEqual(['Look for secrets in the diff', 'Fix', 'Look for secrets in the diff', 'Commit'])
+  expect(view.line.steps[0].fixed).toBe(true)
+  expect(view.line.steps[2].recheck).toBe(true)
+  expect(sent[1]).toContain('Fix this: Token in the log.')
+  app.close()
+})
+
 test('The bar draws the line with its way into the app off the terminal, and nothing on it', async ($, on) => {
   engine(on, [], [])
   mock.clock(on)
@@ -288,15 +326,16 @@ test('Every bar button fronts the one tab and sends it to the page the button na
 })
 
 // A session where Trellis can spawn piece agents: each spawn's agent id is its piece's letter
-function forked(on) {
+function forked(on, { kit = false } = {}) {
   const sent = []
   const ran = []
   const spawns = []
   const sends = []
   engine(on, sent, ran, { disk: true, repo: { root: '/repo', remote: null, internal: false, name: 'portal' } })
-  on('fs.exists', (_, e) => ({ value: String(e.path).endsWith('/lanes/lanes.json') }))
-  on('fs.read', (_, e) => ({ value: String(e.path).endsWith('/lanes/lanes.json') ? LANES : '' }))
-  on('fs.list', () => ({ value: [] }))
+  const kitDir = p => kit && String(p).endsWith('/toolkits') && !String(p).includes('.claude/')
+  on('fs.exists', (_, e) => ({ value: String(e.path).endsWith('/lanes/lanes.json') || kitDir(e.path) }))
+  on('fs.read', (_, e) => ({ value: String(e.path).endsWith('/lanes/lanes.json') ? LANES : kit && String(e.path).endsWith('/toolkits/code.json') ? KIT : '' }))
+  on('fs.list', (_, e) => ({ value: kitDir(e.path) ? [{ name: 'code.json', kind: 'file', size: 1, mtimeMs: 0, isLink: false }] : [] }))
   on('turn.complete', () => ({ text: '' }))
   // The kit's spawn names no agent, so a piece binds to its agent on that agent's first done
   on('agent.spawn', (_, e) => {
@@ -406,6 +445,40 @@ test('Lanes pressed in a burst stop at four with a letter each, and the one turn
   await settled(clock)
   expect(app.last().line.pieces.map(p => p.letter)).toEqual(['A', 'B', 'C', 'D'])
   expect(app.last().notice).toMatchObject({ tone: 'critical', text: 'Work splits into 4 pieces at most', restore: { key: 'work-draft', text: 'five' } })
+  app.close()
+})
+
+test('A finding inside a piece holds that piece before its next move, and Continue runs it anyway', { options: { alwaysOn: true } }, async ($, on) => {
+  const f = forked(on, { kit: true })
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await $.tool.call({
+    tool: 'mcp__trellis__split',
+    pieces: [
+      { label: 'Retry fix', prompt: 'Fix the sync retry', lanes: ['backend'], checks: ['Look for secrets'] },
+      { label: 'Settings spacing', prompt: 'Tighten the settings spacing', lanes: ['frontend'] },
+    ],
+  })
+  await settled(clock)
+  app.send({ type: 'addMove', kit: 'code', move: 'commit', piece: pieceId(app, 'A') })
+  await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
+  await settled(clock)
+  expect(app.last().line.steps.filter(s => s.piece === pieceId(app, 'A')).map(s => s.label)).toEqual(['Look for secrets', 'Commit'])
+
+  // The work, then the check comes back found
+  expect(JSON.stringify(await $.tool.call({ tool: 'mcp__trellis__done', agentId: 'ag-A', piece: pieceId(app, 'A') }))).toContain('verdict')
+  expect(JSON.stringify(await $.tool.call({ tool: 'mcp__trellis__done', agentId: 'ag-A', piece: pieceId(app, 'A'), verdict: 'found', note: 'Token in the log' }))).toContain('Stop here')
+  await $.turn.complete(agentDone('ag-A', 'a1', 'stopped'))
+  await settled(clock)
+  const held = app.last().line.pieces[0]
+  expect(held.status).toBe('Waiting on you')
+  expect(app.last().line.steps.find(s => s.label === 'Commit').state).toBe('next')
+
+  app.send({ type: 'pieceGo', id: held.id })
+  await settled(clock)
+  expect(f.sends[f.sends.length - 1].text).toContain('Commit this work.')
+  expect(app.last().line.steps[0].verdict.anyway).toBe(true)
   app.close()
 })
 
@@ -1676,4 +1749,31 @@ test('TRELLIS_SUGGEST=off wins over the person\'s own choice', async ($, on) => 
   expect(await $.tool.call(cacheEdit)).toEqual({ result: 'ran Edit' })
   await settled(clock)
   expect(statuses).toEqual([])
+})
+
+test('An add aimed at a spot that ran on the way lands at the end of the line, and a blank on a step that ran keeps its words', { options: { alwaysOn: true } }, async ($, on) => {
+  const sent = []
+  engine(on, sent, [])
+  on('turn.complete', () => ({ text: '' }))
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await $.command.run({ command: 'trellis', args: 'add Fix this: {problem}' })
+  await $.command.run({ command: 'trellis', args: 'add Run the tests' })
+  await settled(clock)
+  const first = app.last().line.steps[0]
+  app.send({ type: 'fill', id: first.id, blank: 'problem', value: 'the retry' })
+  await settled(clock)
+  app.send({ type: 'act', action: 'done', lineKey: app.last().line.key })
+  await settled(clock)
+  expect(app.last().line.steps[0].state).toBe('run')
+
+  app.send({ type: 'insert', before: first.id, text: 'Look for secrets' })
+  app.send({ type: 'fill', id: first.id, blank: 'problem', value: 'something else' })
+  await settled(clock)
+  const after = app.last()
+  expect(after.line.steps.map(s => s.label)).toEqual(['Fix this: {problem}', 'Run the tests', 'Look for secrets'])
+  expect(after.line.steps[0].parts.find(p => p.blank).value).toBe('the retry')
+  expect(after.notice.text).toBe('That step has already run, so its blanks are kept as they were')
+  app.close()
 })

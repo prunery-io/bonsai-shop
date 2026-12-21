@@ -1,5 +1,5 @@
 export type StepState = 'next' | 'run' | 'done' | 'failed' | 'skipped'
-export type Wait = 'hold' | 'you' | 'failed' | 'stopped' | 'fill' | 'open'
+export type Wait = 'hold' | 'you' | 'failed' | 'stopped' | 'fill' | 'open' | 'found'
 export type Phase = 'work' | 'checks' | 'done'
 
 export type Step = {
@@ -17,6 +17,24 @@ export type Step = {
   turnId: string | null
   ended: boolean
   sentAt: number
+  // The Passes check that made this one, when one did
+  from: string | null
+  // A move changes something; a check looks and ends with a verdict
+  kind: 'move' | 'check'
+  // A move that changes the code, so the passes before it are due again after it
+  edits: boolean
+  // Runs ahead of the work, such as a new branch
+  before: boolean
+  // A Fix made by Fix and recheck: the id of the check it repairs. It doesn't start a group
+  repairs: string | null
+  // The check again after a fix
+  recheck: boolean
+  // What a check said when it ended: found something or not, and whether it was waved through
+  verdict: { found: boolean; note: string; anyway: boolean } | null
+  // A finding a fix has taken over
+  fixed: boolean
+  // Words the person wrote, which can still be changed while the step waits
+  own: boolean
 }
 
 // Part of the work, run at the same time as the others by a background agent. `item` is what that
@@ -49,6 +67,10 @@ export type Line = {
   go: boolean
   ending: boolean
   sent: string | null
+  // What the work is, for its row
+  work: { text: string } | null
+  // Work started from the Work box, waiting for the moves lined up before it
+  pendingWork: string | null
 }
 
 export type Move = {
@@ -57,8 +79,15 @@ export type Move = {
   text: string
   command: string | null
   blanks: string[]
-  // Added as a check, it waits for the person before it runs
+  // Added to the line, it waits for the person before it runs
   pause: boolean
+  // The toolkit's group it shows under
+  group: string
+  kind: 'move' | 'check'
+  // 'before' runs it ahead of the work
+  at: '' | 'before'
+  // The checks this move wants in front of it, which the page offers there
+  wants: string[]
 }
 
 export type KitSource = 'org' | 'mine' | 'repo'

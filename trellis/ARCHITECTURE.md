@@ -25,11 +25,11 @@ Files that outlive a session live under `~/.claude/trellis/`. Modules named `*-f
 
 ### The Line
 
-`line.mjs` is pure: making a check, finding the current one, blanks, the montage motion option, and `dropStep`, which places a dragged check before another waiting one or at the end of a piece or the main line. `checks.mjs` drives it. Work ends through the `done` tool or a press, and each `turn.complete` advances to the next check, sending prompt checks as prompts and command checks as commands. A press made against an older line is dropped, so a double click never finishes two checks.
+`line.mjs` is pure: making a step, finding the current one, blanks, the montage motion option, and `dropStep`, which places a dragged step before another waiting one or at the end of a piece or the main line. A step is a move or a check (`kind`). `checksOf` is derived, never stored: the rows between a move and the move before it in its group, where a group is a piece, the moves before the work, or the main line after it. A Fix made by `fixAndRecheck` carries `repairs` and doesn't start a group, so it never waits on the finding it fixes. `rowView` and `stepsView` word each row for the page, and `insertStep` puts a new step before a waiting one. `checks.mjs` drives it. A check's verdict comes from the `done` tool's `verdict` and `note`, or a clean end for a slash command, and `sendNext` pauses on `found` in front of a move whose checks hold a finding. Work started from the Work box waits in `pendingWork` while the moves marked `before` run. A step marked `own` holds words the person wrote, and only those change after they're added (`retext`); `partsOf` splits a prompt at its blanks so the page can mark what was filled in. Work ends through the `done` tool or a press, and each `turn.complete` advances to the next check, sending prompt checks as prompts and command checks as commands. A press made against an older line is dropped, so a double click never finishes two checks.
 
 ### Pieces
 
-`pieces.mjs` splits work into up to four background agents through `$.agent.spawn`. Each agent asks the `done` tool for its next item and is handed a check, a stop or the finish, so a check added to a running piece still runs. A piece that shares a lane with an earlier unfinished one waits. When every piece is in, their reports ride on the first main-line check after the merge.
+`pieces.mjs` splits work into up to four background agents through `$.agent.spawn`. Each agent asks the `done` tool for its next item and is handed a check, a stop or the finish, so a check added to a running piece still runs. A piece that shares a lane with an earlier unfinished one waits. When every piece is in, their reports ride on the first main-line check after the merge. A piece's checks end with a verdict through the same `done` tool, and a finding holds the piece in front of its next move until the person continues it, which runs it anyway.
 
 ### Lanes
 
@@ -59,7 +59,7 @@ The mod and the page talk three ways:
 | Question | The page posts to `/api/ask` and waits | The mod's reply, posted to `/api/reply` |
 | Job | A press starts it | Progress rows in the state, with cancel |
 
-The mod posts each new state to `/api/state` and pages long-poll `/api/poll`. A page is one module in `ui/assets/page-<name>.js` that turns state into HTML. `app.js` repaints only when a page's own slice changed, and puts focus and the caret back on the control with the same key. Shared helpers are in `dom.js`. Colors come from `tokens.css` and `theme.css`, and `trellis.css` uses only their names.
+The mod posts each new state to `/api/state` and pages long-poll `/api/poll`. A page is one module in `ui/assets/page-<name>.js` that turns state into HTML. `app.js` repaints only when a page's own slice changed, and puts focus and the caret back on the control with the same key. Shared helpers are in `dom.js`. Colors come from `tokens.css` and `theme.css`, and `trellis.css` uses only their names. `native.css` loads last and sets the app's look over them: the system font, neutral grounds and borderless fills.
 
 ## Montages
 
@@ -96,7 +96,7 @@ The outputs are built by the Chrome or Edge already installed:
 | `app.mjs` | Turning Trellis on, the snapshot, and the routers for presses, questions and jobs |
 | `bridge.mjs` | Starting the server, posting state and answers, opening pages |
 | `state.mjs` | Every atom |
-| `line.mjs`, `checks.mjs` | The line and how it advances |
+| `line.mjs`, `checks.mjs` | The line, moves and their checks, and how it advances |
 | `pieces.mjs` | Pieces and their agents |
 | `lanes.mjs`, `repo.mjs` | Lanes, the repo root and its settings file |
 | `toolkits.mjs`, `kit-files.mjs` | Toolkits, their shelves, skills |

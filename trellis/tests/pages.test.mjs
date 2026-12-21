@@ -52,10 +52,86 @@ test('The checks page names every control after the check it acts on', () => {
   assert.match(html, /data-act="pause" data-args='\{&quot;lineKey&quot;:&quot;checks::::s1:s2&quot;\}'/)
 })
 
-test('A toolkit move already waiting in the queue is a disabled chip that says so', () => {
+test('Every spot between rows opens an add row there, and nothing in it is ever disabled for having run', () => {
   const html = checksView(state(), ctx())
-  assert.match(html, /disabled aria-label="Fix, in the queue"/)
-  assert.match(html, /aria-label="Add Run the gates"/)
+  // The spot between rows is for the pointer: out of the tab order and hidden from readers
+  assert.match(html, /<li class="ins-gap" role="none" aria-hidden="true"><button type="button" class="ins-plus" tabindex="-1" data-ui="ins"[^>]*aria-label="Add here, before Fix"/)
+  // The end of the line always shows an Add, and A on a waiting row opens the spot above it
+  assert.match(html, /<button type="button" class="add-step" data-ui="ins"[^>]*aria-label="Add a move or check at the end">/)
+  assert.match(html, /data-step="s2"[^>]*data-ins="\{&quot;key&quot;:&quot;:s2&quot;,&quot;before&quot;:&quot;s2&quot;,&quot;piece&quot;:null\}"/)
+  assert.match(html, /aria-describedby="queue-keys"/)
+  const at = { key: ':s2', before: 's2', piece: null, ahead: false, all: false, kit: null, q: '', active: 0 }
+  const open = checksView(state(), ctx({ ins: at }))
+  assert.match(open, /class="ins-open/)
+  assert.match(open, /aria-label="Cancel adding"/)
+  // The field is a combobox over one listbox, pointing at the lit option
+  assert.match(open, /role="combobox" aria-expanded="true" aria-controls="ins-list" aria-autocomplete="list" aria-activedescendant="ins-opt-0"/)
+  assert.match(open, /<div id="ins-list" role="listbox"/)
+  assert.match(open, /role="option" id="ins-opt-0" aria-selected="true"/)
+  assert.match(open, /data-act="addMove" data-args='\{&quot;kit&quot;:&quot;code&quot;,&quot;move&quot;:&quot;fix&quot;,&quot;before&quot;:&quot;s2&quot;,&quot;piece&quot;:null\}'/)
+  assert.doesNotMatch(open, /class="ins-sug[^"]*"[^>]* disabled/)
+  // The whole list says what already ran and stays pickable
+  const all = checksView(state(), ctx({ ins: { ...at, all: true } }))
+  assert.match(all, /aria-label="Add Run the gates, check, Ran above"/)
+  assert.match(all, /aria-label="Add Fix, check, Right below"/)
+  assert.match(all, />Fewer<\/button>/)
+  // The filter narrows every toolkit, and writing your own is always the last option
+  const typed = checksView(state(), ctx({ ins: { ...at, q: 'gates' } }))
+  assert.match(typed, /aria-label="Filter moves and checks"/)
+  assert.match(typed, /aria-label="Add Run the gates, check"/)
+  assert.match(typed, /role="option" id="ins-opt-1"[^>]*data-ui="insWrite"><span[^>]*>.*<\/span><span class="ins-label">Write your own…<\/span>/)
+  // Writing is a box of its own with Back and Add, posting the text as an insert at that spot
+  const writing = checksView(state(), ctx({ ins: { ...at, write: true } }))
+  assert.match(writing, /<form class="ins-writer" data-form="insWrite" data-args='\{&quot;before&quot;:&quot;s2&quot;,&quot;piece&quot;:null\}'>/)
+  assert.match(writing, /<textarea class="field" id="ins-write" data-keep="ins-write"/)
+  assert.match(writing, />Back to the list<\/button><button class="btn btn-sm btn-primary" type="submit">Add<\/button>/)
+})
+
+test('No spot opens ahead of the work once it is running, and the spots after it stay', () => {
+  const branch = step({ id: 'b1', label: 'New branch', text: 'Create a branch', kind: 'move', before: true, state: 'done' })
+  const gates = step({ id: 'g1' })
+  const running = checksView(state({ line: { ...state().line, phase: 'work', current: null, work: { label: 'Fix it', state: 'run' }, steps: [branch, gates] } }), ctx())
+  assert.doesNotMatch(running, /aria-label="Add here, before the work"/)
+  assert.match(running, /aria-label="Add here, before Run the gates"/)
+  const waiting = checksView(state({ line: { ...state().line, phase: 'checks', current: null, work: { label: 'Fix it', state: 'next' }, steps: [branch, gates] } }), ctx())
+  assert.match(waiting, /aria-label="Add here, before the work"/)
+})
+
+test('What the person filled in is marked, and on a waiting step it reopens its blank with Cancel', () => {
+  const toned = step({ id: 't1', label: 'Tone pass', text: '/shears:tone {what to tone}', command: '/shears:tone', parts: [{ text: '/shears:tone ' }, { blank: 'what to tone', value: 'the release notes' }] })
+  const html = checksView(state({ line: { ...state().line, steps: [toned] } }), ctx())
+  assert.match(html, /\/shears:tone <span class="fill-val" role="button" tabindex="0" data-ui="fillEdit"[^>]*aria-label="Change what to tone: the release notes">the release notes<\/span>/)
+  const editing = checksView(state({ line: { ...state().line, steps: [toned] } }), { ...ctx({ fillEdit: { id: 't1', blank: 'what to tone' } }), drafts: { 'fill-t1-what to tone': 'the release notes' } })
+  assert.match(editing, /<label for="fill-t1-what to tone">Change what to tone<\/label>/)
+  assert.match(editing, />the release notes<\/textarea>/)
+  assert.match(editing, /data-ui="fillCancel">Cancel<\/button>/)
+  // Once a step runs, what was filled in is shown but can't be reopened
+  const ran = checksView(state({ line: { ...state().line, steps: [{ ...toned, state: 'done' }] } }), ctx())
+  assert.match(ran, /<span class="fill-val">the release notes<\/span>/)
+})
+
+test('Words the person wrote are marked as theirs and open to change while waiting; a toolkit prompt never does', () => {
+  const html = checksView(state(), ctx())
+  assert.doesNotMatch(html, /data-ui="textEdit"[^>]*\{&quot;id&quot;:&quot;s1&quot;\}/)
+  const typed = step({ id: 's3', label: 'Do it', text: 'Do it', sub: 'Do it', own: true })
+  const line = { ...state().line, steps: [...state().line.steps, typed] }
+  // Only words the person wrote: a toolkit's prompt stays plain
+  assert.doesNotMatch(html, /data-ui="textEdit"/)
+  assert.match(checksView(state({ line }), ctx()), /<span class="fill-val" role="button" tabindex="0" data-ui="textEdit"[^>]*aria-label="Edit the prompt for Do it">Do it<\/span>/)
+  const editing = checksView(state({ line }), { ...ctx({ textEdit: { id: 's3' } }), drafts: { 'text-s3': 'Do it' } })
+  assert.match(editing, /<form class="ins-writer step-writer" data-form="stepText"[^>]*>/)
+  assert.match(editing, />Do it<\/textarea>/)
+  assert.match(editing, /data-ui="textCancel">Cancel<\/button><button class="btn btn-sm btn-primary" type="submit">Save<\/button>/)
+})
+
+test('A move draws square with its checks tied into it, and what a check found blocks it', () => {
+  const found = step({ id: 's1', label: 'Security pass', state: 'done', kind: 'check', stem: 'fail', status: 'Found', verdict: { found: true, note: 'Token in the log', anyway: false } })
+  const commit = step({ id: 's2', label: 'Commit', text: 'Commit this work', sub: 'Commit this work', kind: 'move', status: 'Blocked', blocked: true })
+  const html = checksView(state({ line: { ...state().line, steps: [found, commit] } }), ctx())
+  assert.match(html, /class="step is-check in-gate gate-fail"/)
+  assert.match(html, /<div class="verdict" data-tone="critical">Token in the log<\/div>/)
+  assert.match(html, /class="step is-move"[\s\S]*?<span class="step-state" data-tone="critical">Blocked<\/span>/)
+  assert.match(html, /<span class="sr-only">, move<\/span>/)
 })
 
 const piece = (over = {}) => ({
@@ -64,7 +140,7 @@ const piece = (over = {}) => ({
 
 // The slots a row's tools take, in order: a control or an empty place holder. A wide action
 // stands in for three
-const slotsOf = row => [...row.match(/<div class="step-tools">([\s\S]*?)<\/div><\/li>/)[1].matchAll(/<(button|span)[^>]*class="([^"]*)"/g)].flatMap(m => (/slot-wide/.test(m[2]) ? [m[2], m[2], m[2]] : [m[2]]))
+const slotsOf = row => [...row.match(/<div class="step-tools">([\s\S]*?)<\/div>/)[1].matchAll(/<(button|span)[^>]*class="([^"]*)"/g)].flatMap(m => (/slot-wide/.test(m[2]) ? [m[2], m[2], m[2]] : [m[2]]))
 
 test('Every row has the same five slots, and a step with nothing of its own holds the first one empty', () => {
   const montage = step({ id: 's3', label: 'Create montage', text: '/trellis:montage', command: '/trellis:montage', feature: { id: 'motion', value: 'gif', icon: 'gif', label: 'GIF', title: 'A GIF of the screenshots', on: true } })
@@ -107,7 +183,7 @@ test('Pieces group their own checks, the main line sits under Then, and a picked
   assert.match(html, /Waits on A/)
   assert.match(html, /aria-label="Retry Piece C"/)
   assert.match(html, /data-ui="piece" data-args='\{&quot;id&quot;:&quot;pb&quot;\}' aria-pressed="true"/)
-  assert.match(html, /Add a check <span class="chip"><span class="sr-only">into <\/span>Piece B<\/span>/)
+  assert.match(html, /Defaults go here/)
   // A running piece can't be removed or paused, and a piece's running check has no Mark done
   assert.ok(!/aria-label="Remove Piece A"/.test(html))
   for (const row of html.split('<li class="step').slice(1)) assert.equal(slotsOf(row).length, 5)
@@ -350,7 +426,7 @@ test('A waiting check drags, a running one does not, and pieces and Then take dr
   assert.match(html, /data-step="p1" data-group="A" draggable="true" data-drag="p1"/)
   assert.match(html, /data-step="s3" data-group="" draggable="true" data-drag="s3"/)
   assert.doesNotMatch(html, /data-drag="r1"/)
-  assert.match(html, /class="step piece"[^>]*data-into="A"/)
+  assert.match(html, /class="step piece[^"]*"[^>]*data-into="A"/)
   assert.doesNotMatch(html, /data-into="B"/)
   assert.match(html, /class="queue-group" data-into=""/)
   // The keyboard keeps its own way: up and down buttons on every waiting check
@@ -359,7 +435,7 @@ test('A waiting check drags, a running one does not, and pieces and Then take dr
 
 test('A check a Suggested check made says so on its row', () => {
   const html = checksView(state({ line: { ...state().line, steps: [step({ suggested: true, label: 'Security pass' })] } }), ctx())
-  assert.match(html, /Security pass<\/span><span class="chip chip-sm">Suggested<\/span>/)
+  assert.match(html, /Security pass<\/span><span class="sr-only">, check<\/span><span class="chip chip-sm">Suggested<\/span>/)
 })
 
 test('Skills are grouped by kind, a lane filters them, and three from one plugin fold under it', () => {

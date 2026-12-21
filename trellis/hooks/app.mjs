@@ -23,7 +23,8 @@ const DONE_TOOL = {
   inputSchema: {
     type: 'object',
     properties: {
-      note: { type: 'string', description: 'One line on what finished' },
+      note: { type: 'string', description: 'One line on what finished, or for a check that found something, what is still wrong' },
+      verdict: { type: 'string', enum: ['pass', 'found'], description: 'For a check: pass when it came back clean or you fixed what it found, found when something is still wrong' },
       piece: { type: 'string', description: 'The piece id your prompt gave you, when you are running a Trellis piece' },
     },
   },
@@ -91,6 +92,8 @@ async function handle($, a) {
     case 'pause':
     case 'skip':
     case 'add':
+    case 'insert':
+    case 'retext':
     case 'remove':
     case 'move':
     case 'drop':

@@ -126,6 +126,11 @@
       "does": "Creates a branch named after the work and switches to it, so the change has its own place from the start.",
       "for": "Starting anything you'll want to review or undo on its own."
     },
+    "code:worktree": {
+      "what": "A worktree of its own for the work.",
+      "does": "Makes a second checkout beside this repo on a new branch named after the work, and does the work there, so this folder stays as it was.",
+      "for": "Work that runs alongside something else in this repo, or that you want kept apart until it lands."
+    },
     "code:sync": {
       "what": "Catches the branch up with its base.",
       "does": "Pulls in what landed on the base branch since you started, and stops on conflicts instead of guessing.",

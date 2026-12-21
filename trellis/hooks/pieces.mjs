@@ -7,7 +7,7 @@
 // added to a piece while it runs still gets run.
 
 import {
-  DONE_TOOL, FINISHED, PIECES_MAX, STEPS_MAX, filled, isMontage, makePiece, makeStep, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
+  DONE_TOOL, FINISHED, PIECES_MAX, STEPS_MAX, filled, findingsOf, isBoundary, isMontage, kindOf, makePiece, makeStep, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
 } from './line.mjs'
 import { readLine, updateLine } from './state.mjs'
 import { lanesFromWords, rulesOf } from './repo.mjs'
@@ -207,21 +207,34 @@ async function nextFor($, id) {
     await updateLine($, l => patchPiece(l, id, { item: null, finished: true }))
     return FINISH
   }
+  // What this piece's checks found holds its next move, as on the main line. Continue on the held
+  // piece is the person running it anyway
+  const found = isBoundary(step) ? findingsOf(line, step.id) : []
+  if (found.length && !piece.go) {
+    const report = `${found[0].label} found ${found[0].verdict.note || 'a problem'}. ${step.label} waits for you.`
+    await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', go: false, report }))
+    return STOP
+  }
   if ((step.hold && !piece.go) || !filled(step)) {
     await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', go: false }))
     return STOP
   }
-  await updateLine($, l => patchPiece(patchStep(l, step.id, { state: 'run', sentAt: Date.now() }), id, { item: step.id, go: false }))
+  // Gone ahead past a finding: it stays on its check, marked as run anyway
+  const waved = new Set(found.map(f => f.id))
+  await updateLine($, l => patchPiece(patchStep({ ...l, steps: l.steps.map(x => (waved.has(x.id) ? { ...x, verdict: { ...x.verdict, anyway: true } } : x)) }, step.id, { state: 'run', sentAt: Date.now() }), id, { item: step.id, go: false }))
   await motionFor($, step)
-  return `Next check for this piece: ${await instructionOf($, step)}\nCall ${DONE_TOOL} with piece "${id}" when it's finished.`
+  const verdict = kindOf(step) === 'check' ? ', with verdict "pass" when it came back clean or you fixed what it found, or "found" and one line in note on what is still wrong' : ''
+  return `Next check for this piece: ${await instructionOf($, step)}\nCall ${DONE_TOOL} with piece "${id}"${verdict} when it's finished.`
 }
 
 // The done tool, called by a piece agent: closes what it was on and answers what's next
-export async function pieceDone($, piece) {
+export async function pieceDone($, piece, said = {}) {
   const line = await readLine($)
   const step = piece.item && piece.item !== 'work' ? line.steps.find(s => s.id === piece.item) : null
   if (step) {
-    await updateLine($, l => patchStep(l, step.id, { state: 'done' }))
+    // A check's verdict, or a pass when the agent said nothing either way
+    const verdict = kindOf(step) === 'check' ? { found: said.verdict === 'found', note: String(said.note || '').replace(/\s+/g, ' ').trim().slice(0, 300), anyway: false } : null
+    await updateLine($, l => patchStep(l, step.id, { state: 'done', verdict }))
     if (isMontage(step)) await afterMontage($, step)
   }
   return nextFor($, piece.id)

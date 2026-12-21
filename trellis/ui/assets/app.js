@@ -31,12 +31,20 @@ var ui = {
   kit: null, piece: null, filter: '', lane: null, workLanes: [], lanesOpen: false, confirm: null, refocus: null, kitFile: null, step: null, montageStep: null, moreOpen: false, flagEdit: null,
   tone: null, toneHelp: null, tonePick: stored(TONE_PICK_KEY), toneStitch: stored(TONE_STITCH_KEY) === 'on', refocusUntil: 0,
   scrubEdit: null, toneCatches: null, dialogFresh: false,
+  // The add row open in the line: { key, before, piece, ahead, all, kit, q, active, write, back }
+  ins: null,
+  // A set blank reopened to change it: { id, blank }
+  fillEdit: null,
+  // A waiting step's words opened to change them: { id }
+  textEdit: null,
 }
 var pending = {}
 var lastNotice = null
 var lastNav = null
 var lastBody = ''
 var lastSpoken = ''
+// The filter's pending word count for the screen reader
+var insSaid = null
 var mac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 var page = document.getElementById('page')
 
@@ -154,7 +162,7 @@ function poll() {
 
 // What each page draws from, so a push that changes nothing on this page repaints nothing
 function bodyOf() {
-  return JSON.stringify({ route: route, ui: { kit: ui.kit, piece: livePiece(), filter: ui.filter, lane: ui.lane, workLanes: ui.workLanes, lanesOpen: ui.lanesOpen, confirm: ui.confirm, kitFile: ui.kitFile, step: stepShown(), montageStep: ui.montageStep, moreOpen: ui.moreOpen, flagEdit: ui.flagEdit, scrubEdit: ui.scrubEdit, tone: ui.tone, toneHelp: ui.toneHelp, toneCatches: ui.toneCatches, tonePick: ui.tonePick, toneStitch: ui.toneStitch }, parts: PAGES[route].parts(state) })
+  return JSON.stringify({ route: route, ui: { kit: ui.kit, piece: livePiece(), filter: ui.filter, lane: ui.lane, workLanes: ui.workLanes, lanesOpen: ui.lanesOpen, confirm: ui.confirm, kitFile: ui.kitFile, step: stepShown(), montageStep: ui.montageStep, moreOpen: ui.moreOpen, flagEdit: ui.flagEdit, scrubEdit: ui.scrubEdit, tone: ui.tone, toneHelp: ui.toneHelp, toneCatches: ui.toneCatches, tonePick: ui.tonePick, toneStitch: ui.toneStitch, ins: ui.ins, fillEdit: ui.fillEdit, textEdit: ui.textEdit }, parts: PAGES[route].parts(state) })
 }
 
 // A control's name across repaints: the same press, field or link finds itself again
@@ -169,7 +177,7 @@ function keyOf(el) {
 }
 
 function findKey(key) {
-  var all = page.querySelectorAll('button, input, textarea, select, a')
+  var all = page.querySelectorAll('button, input, textarea, select, a, [role="button"]')
   for (var i = 0; i < all.length; i++) if (keyOf(all[i]) === key) return all[i]
   return null
 }
@@ -543,11 +551,59 @@ document.addEventListener('click', function (event) {
   }
   // A pick in the menu closes it too
   if (ui.moreOpen && event.target.closest('.menu-list [data-act], .menu-list [data-ui]')) ui.moreOpen = false
+  // A click anywhere off the open add row closes it, adding nothing
+  if (ui.ins && !event.target.closest('.ins-open, .ins-plus')) {
+    ui.ins = null
+    render()
+  }
   var uiEl = event.target.closest('[data-ui]')
   if (uiEl) {
     var a = readArgs(uiEl)
     var kind = uiEl.getAttribute('data-ui')
     if (kind === 'kit') ui.kit = a.kit
+    if (kind === 'ins') openIns(a, null)
+    if (kind === 'insClose') closeIns()
+    if (kind === 'insWrite' && ui.ins) {
+      ui.ins.write = true
+      drafts['ins-write'] = ui.ins.q || ''
+      ui.refocus = 'keep:ins-write'
+    }
+    if (kind === 'insPick' && ui.ins) {
+      ui.ins.write = false
+      ui.refocus = 'keep:ins-q'
+    }
+    if (kind === 'fillEdit') {
+      var was = (state.line.steps.filter(function (x) { return x.id === a.id })[0] || {}).parts || []
+      var part = was.filter(function (p) { return p.blank === a.blank })[0]
+      ui.fillEdit = { id: a.id, blank: a.blank }
+      drafts['fill-' + a.id + '-' + a.blank] = part ? part.value : ''
+      ui.refocus = 'keep:fill-' + a.id + '-' + a.blank
+    }
+    if (kind === 'textEdit') {
+      var it = state.line.steps.filter(function (x) { return x.id === a.id })[0]
+      ui.textEdit = { id: a.id }
+      drafts['text-' + a.id] = it ? it.text : ''
+      ui.refocus = 'keep:text-' + a.id
+    }
+    if (kind === 'textCancel' && ui.textEdit) {
+      ui.refocus = 'ui:textEdit' + JSON.stringify(ui.textEdit)
+      delete drafts['text-' + ui.textEdit.id]
+      ui.textEdit = null
+    }
+    if (kind === 'fillCancel' && ui.fillEdit) {
+      ui.refocus = 'ui:fillEdit' + JSON.stringify(ui.fillEdit)
+      delete drafts['fill-' + ui.fillEdit.id + '-' + ui.fillEdit.blank]
+      ui.fillEdit = null
+    }
+    if (kind === 'insAll' && ui.ins) {
+      ui.ins.all = !ui.ins.all
+      ui.ins.active = 0
+      ui.refocus = 'keep:ins-q'
+    }
+    if (kind === 'insKit' && ui.ins) {
+      ui.ins.kit = a.kit
+      ui.ins.active = 0
+    }
     if (kind === 'lane') ui.lane = a.lane || null
     if (kind === 'workLane') {
       var at = ui.workLanes.indexOf(a.lane)
@@ -624,7 +680,13 @@ document.addEventListener('click', function (event) {
   if (!el || el.disabled || el.hasAttribute('data-pending')) return
   var act = readArgs(el)
   act.type = el.getAttribute('data-act')
-  if (act.type === 'addMove' || act.type === 'lineUp') act.piece = livePiece()
+  if ((act.type === 'addMove' || act.type === 'lineUp') && act.piece === undefined) act.piece = livePiece()
+  // A pick from the add row adds it, closes the row, and puts focus back where it was opened from
+  if (el.closest('.ins-open') && ui.ins) {
+    ui.refocus = insBack()
+    ui.refocusUntil = Date.now() + REFOCUS_WAIT_MS
+    ui.ins = null
+  }
   // A tone check runs on what the Text box names, or on the work's own prose when it's empty
   if (act.type === 'toneCheck') {
     act.text = (drafts[TEXT_KEY] || '').trim()
@@ -675,6 +737,14 @@ document.addEventListener('submit', function (event) {
     return press(form.querySelector('[type="submit"]'), act)
   }
   if (kind === 'work') return submitWork(form, act, event.submitter)
+  if (kind === 'insWrite') return submitWrite(form, act)
+  if (kind === 'fill') ui.fillEdit = null
+  if (kind === 'stepText') {
+    act.type = 'retext'
+    ui.refocus = 'ui:textEdit' + JSON.stringify({ id: act.id })
+    ui.refocusUntil = Date.now() + REFOCUS_WAIT_MS
+    ui.textEdit = null
+  }
   if (kind === 'toneSave') return saveTone(form)
   if (kind === 'toneApply') return applyTone(form, act)
   if (kind === 'toneAsk') return askTone(form, act)
@@ -687,6 +757,7 @@ document.addEventListener('submit', function (event) {
     act.piece = livePiece()
   }
   if (kind === 'fill') act.value = value
+  if (kind === 'stepText') act.text = value
   if (kind === 'kitAdd') act.text = value
   if (kind === 'newKit') act.label = value
   if (kind === 'bootstrap') act.ask = value
@@ -714,6 +785,27 @@ document.addEventListener('submit', function (event) {
     }
   })
 })
+
+// Writing your own in the add row: it goes in as a check at that spot, and the row closes
+function submitWrite(form, act) {
+  var box = form.querySelector('textarea')
+  var value = box.value.trim()
+  if (!value) return box.focus()
+  act.type = 'insert'
+  act.text = value
+  act.draft = 'ins-write'
+  if (ui.ins) {
+    ui.refocus = insBack()
+    ui.refocusUntil = Date.now() + REFOCUS_WAIT_MS
+  }
+  submitOnce(form, form.querySelector('[type="submit"]'), act).then(function (ok) {
+    if (!ok) return
+    delete drafts['ins-write']
+    delete drafts['ins-q']
+    ui.ins = null
+    render()
+  })
+}
 
 // The Work box: Start or Add lane, with the lanes picked. Start with lanes lined up needs no text
 function submitWork(form, act, submitter) {
@@ -944,6 +1036,17 @@ document.addEventListener('input', function (event) {
     ui.filter = el.value
     render()
   }
+  if (el.getAttribute('data-ui-input') === 'ins' && ui.ins) {
+    ui.ins.q = el.value
+    ui.ins.active = 0
+    render()
+    // What the filter left, said once it settles, since the list changes without moving focus
+    var found = page.querySelectorAll('#ins-list [role="option"]:not([data-ui="insWrite"])').length
+    clearTimeout(insSaid)
+    insSaid = setTimeout(function () {
+      document.getElementById('live').textContent = el.value.trim() ? (found ? found + (found === 1 ? ' match' : ' matches') : 'Nothing matches') : ''
+    }, 400)
+  }
 })
 
 document.addEventListener('change', function (event) {
@@ -957,6 +1060,72 @@ document.addEventListener('change', function (event) {
   if (kind === 'toneFrom' && ui.tone) {
     ui.tone.from = el.value
     render()
+  }
+})
+
+// Opens the add row at a spot. `back` is the control to return to when it closes: the one the A key
+// was pressed on, else the Add at the end of the spot's group
+function openIns(a, back) {
+  ui.ins = { key: a.key, before: a.before || null, piece: a.piece || null, ahead: !!a.ahead, all: false, kit: null, q: '', active: 0, back: back }
+  drafts['ins-q'] = ''
+  ui.refocus = 'keep:ins-q'
+}
+
+function insBack() {
+  if (ui.ins.back) return ui.ins.back
+  return 'ui:ins' + JSON.stringify({ key: (ui.ins.piece || '') + ':end', before: null, piece: ui.ins.piece || null })
+}
+
+// The add row closes with nothing added, and focus goes back where it was opened from
+function closeIns() {
+  clearTimeout(insSaid)
+  if (!ui.ins) return
+  ui.refocus = insBack()
+  ui.ins = null
+  delete drafts['ins-q']
+}
+
+// A span acting as a button presses with Enter or Space, as a button does
+document.addEventListener('keydown', function (event) {
+  var t = event.target
+  if ((event.key !== 'Enter' && event.key !== ' ') || !t.matches || !t.matches('span[role="button"][data-ui]')) return
+  event.preventDefault()
+  t.click()
+})
+
+// A on any control in a waiting row opens the add row right above that row
+document.addEventListener('keydown', function (event) {
+  if (route !== 'checks' || ui.ins || event.key.toLowerCase() !== 'a' || event.metaKey || event.ctrlKey || event.altKey) return
+  var t = event.target
+  if (!t.closest || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return
+  var row = t.closest('[data-ins]')
+  if (!row) return
+  event.preventDefault()
+  openIns(JSON.parse(row.getAttribute('data-ins')), keyOf(t))
+  render()
+})
+
+// In the add row's field: the arrows walk the picks, Enter adds the one lit, Escape cancels
+document.addEventListener('keydown', function (event) {
+  if (!ui.ins || !event.target.closest || !event.target.closest('.ins-open')) return
+  var picks = page.querySelectorAll('.ins-open .ins-sug')
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    // Writing goes back to the list first; from the list, Escape closes the row
+    if (ui.ins.write) {
+      ui.ins.write = false
+      ui.refocus = 'keep:ins-q'
+    } else closeIns()
+    render()
+  } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && picks.length) {
+    event.preventDefault()
+    ui.ins.active = ((ui.ins.active || 0) + (event.key === 'ArrowDown' ? 1 : -1) + picks.length) % picks.length
+    lastBody = ''
+    render()
+  } else if (event.key === 'Enter' && event.target.getAttribute('data-ui-input') === 'ins') {
+    event.preventDefault()
+    var lit = picks[ui.ins.active || 0]
+    if (lit) lit.click()
   }
 })
 

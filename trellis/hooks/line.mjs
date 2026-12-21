@@ -1,6 +1,12 @@
 // A session's line of steps: the work first, then the checks one at a time. Pure functions over a
 // Line value; register.mjs owns sending and the turn events.
 //
+// A step is a move or a check. A move changes something (a fix, a commit, a push); a check looks and
+// ends with a verdict. The checks between a move and the move before it are that move's checks, and
+// a check that found something stops the line in front of that move. A move marked `before` runs
+// ahead of the work, such as a new branch. The work itself is not a step: `work` holds what it is,
+// and the page draws it as the row the `before` moves sit above.
+//
 // The work can also be split into pieces that run at the same time as background agents. A check
 // either rides with one piece (`piece` is its id) or waits for every piece to land (`piece` null,
 // the main line). `current` and `upNext` only ever walk the main line.
@@ -9,6 +15,7 @@ export const PIECES_MAX = 4
 const BLANK = /\{([a-z][a-z0-9 ]*)\}/gi
 export const DONE_TOOL = 'mcp__trellis__done'
 const DONE_HINT = `This is a Trellis check. Call ${DONE_TOOL} once it is finished, and not before.`
+const CHECK_HINT = `This is a Trellis check. Call ${DONE_TOOL} once it is finished, and not before: verdict "pass" when it came back clean or you fixed what it found, or "found" with one line in note on what is still wrong.`
 export const blankLine = () => ({
   steps: [],
   pieces: [],
@@ -20,7 +27,11 @@ export const blankLine = () => ({
   go: false,
   ending: false,
   sent: null,
+  work: null,
+  pendingWork: null,
 })
+export const KINDS = new Set(['move', 'check'])
+export const kindOf = step => (step?.kind === 'move' ? 'move' : 'check')
 export const blanksOf = text => [...new Set([...String(text || '').matchAll(BLANK)].map(m => m[1]))]
 const clean = (value, max) =>
   String(value ?? '')
@@ -104,6 +115,19 @@ export const makeStep = raw => {
     opts: optsFor(text, raw.opts),
     // The Passes check that made this one, when one did
     from: raw.from || null,
+    kind: KINDS.has(raw.kind) ? raw.kind : 'check',
+    // A move that changes the code, so the passes before it are due again after it
+    edits: Boolean(raw.edits),
+    // Runs ahead of the work, such as a new branch
+    before: Boolean(raw.before),
+    // A Fix made by Fix and recheck, standing for the check it repairs: it doesn't start a group
+    repairs: raw.repairs || null,
+    recheck: Boolean(raw.recheck),
+    // Words the person wrote, as opposed to a toolkit's or Trellis's own: only these can be changed
+    own: Boolean(raw.own),
+    // A check's verdict once it ends: { found, note, anyway }, or null before then or for a move
+    verdict: null,
+    fixed: false,
     state: 'next',
     turnId: null,
     ended: false,
@@ -134,11 +158,12 @@ export const makePiece = raw => {
     error: '',
   }
 }
-export const stepFromMove = move => makeStep({ label: move.label, text: move.text, hold: move.pause })
+export const stepFromMove = move =>
+  makeStep({ label: move.label, text: move.text, hold: move.pause, kind: move.kind, edits: move.kind === 'move' && move.group !== 'Git', before: move.at === 'before' })
 export const filled = step => Object.values(step.fills).every(Boolean)
 export const resolved = step => step.text.replace(BLANK, (whole, blank) => step.fills[blank] || whole)
 // Commands go out bare, the way you'd type them; prompts carry the done hint
-export const outgoing = step => (step.command ? resolved(step) : `${resolved(step)}\n\n${DONE_HINT}`)
+export const outgoing = step => (step.command ? resolved(step) : `${resolved(step)}\n\n${kindOf(step) === 'check' ? CHECK_HINT : DONE_HINT}`)
 export const FINISHED = new Set(['done', 'skipped'])
 export const mainSteps = line => line.steps.filter(s => !s.piece)
 export const pieceSteps = (line, id) => line.steps.filter(s => s.piece === id)
@@ -147,8 +172,11 @@ export const upNext = line => mainSteps(line).find(s => s.state === 'next') || n
 export const piecesIn = line => line.pieces.every(p => FINISHED.has(p.state))
 export const reset = line => ({
   ...line,
-  // The checks a Passes check made go, so the next round suggests from what it touches
-  steps: line.steps.filter(s => !s.from).map(s => ({ ...s, state: 'next', ended: false, turnId: null })),
+  // The checks a Passes check made go, so the next round suggests from what it touches, and so do a
+  // fix and its rechecks. A move made before the work stays done: the branch is already there
+  steps: line.steps
+    .filter(s => !s.from && !s.repairs && !s.recheck)
+    .map(s => (s.before && s.state === 'done' ? s : { ...s, state: 'next', ended: false, turnId: null, verdict: null, fixed: false })),
   pieces: line.pieces.map(p => ({ ...p, state: 'next', agentId: null, item: null, finished: false, report: '', error: '', go: false })),
   forking: false,
   merge: null,
@@ -158,9 +186,12 @@ export const reset = line => ({
   ending: false,
   go: false,
   sent: null,
+  pendingWork: null,
 })
+// The work is done, so a move still waiting to run before it never will
 export const startChecks = line => ({
   ...line,
+  steps: line.pendingWork ? line.steps : line.steps.map(s => (s.before && s.state === 'next' && !s.piece ? { ...s, state: 'skipped' } : s)),
   forking: false,
   phase: mainSteps(line).some(s => !FINISHED.has(s.state)) ? 'checks' : 'done',
   ending: false,
@@ -207,14 +238,185 @@ export function dropStep(line, id, piece = null, before = null) {
     const p = line.pieces.find(x => x.id === to)
     if (!p || FINISHED.has(p.state)) return line
   }
-  const moved = { ...step, piece: to }
+  // A move made before the work stays before it, and nothing else crosses into that group
+  const ahead = !to && !!step.before
+  const moved = { ...step, piece: to, before: ahead }
   const rest = line.steps.filter(s => s.id !== id)
   const target = before ? rest.findIndex(s => s.id === before) : -1
+  const inGroup = s => (s.piece || null) === to && !!s.before === ahead
   let at
-  if (target >= 0 && rest[target].state === 'next' && (rest[target].piece || null) === to) at = target
-  else if (to) {
-    const last = rest.map(s => s.piece).lastIndexOf(to)
-    at = last < 0 ? rest.length : last + 1
-  } else at = rest.length
+  if (target >= 0 && rest[target].state === 'next' && inGroup(rest[target])) at = target
+  else {
+    const last = rest.map(inGroup).lastIndexOf(true)
+    at = last < 0 ? (ahead ? 0 : rest.length) : last + 1
+  }
   return { ...line, steps: [...rest.slice(0, at), moved, ...rest.slice(at)] }
+}
+
+// ---------- moves and their checks ----------
+
+// A move that starts a group of its own. A Fix made by Fix and recheck stands inside the group it
+// repairs, or the checks above it would become its own and it would wait on the finding it fixes
+export const isBoundary = step => kindOf(step) === 'move' && !step.repairs
+
+// The rows a step shares a group with, in order: its piece's, or the main line's before or after
+// the work
+const groupOf = (line, step) => line.steps.filter(s => (s.piece || null) === (step.piece || null) && !!s.before === !!step.before)
+
+// A move's checks: every row between it and the move before it in its group, the repair Fixes too
+export function checksOf(line, id) {
+  const step = line.steps.find(s => s.id === id)
+  if (!step || !isBoundary(step)) return []
+  const group = groupOf(line, step)
+  const at = group.indexOf(step)
+  const out = []
+  for (let i = at - 1; i >= 0 && !isBoundary(group[i]); i--) out.unshift(group[i])
+  return out
+}
+
+// The move a check stands in front of, or null after the last move of its group
+export function moveOf(line, id) {
+  const step = line.steps.find(s => s.id === id)
+  if (!step || isBoundary(step)) return null
+  const group = groupOf(line, step)
+  for (let i = group.indexOf(step) + 1; i < group.length; i++) if (isBoundary(group[i])) return group[i]
+  return null
+}
+
+// The work has started: a move put ahead of it now would never run. Moves lined up before the work
+// still running count as not started
+export const workStarted = line => !line.pendingWork && (line.phase !== 'work' || !!line.work || line.forking)
+
+// What a check found and nobody has fixed or waved through
+export const isFinding = step => kindOf(step) === 'check' && !!step.verdict?.found && !step.verdict.anyway && !step.fixed
+export const findingsOf = (line, id) => checksOf(line, id).filter(isFinding)
+
+// A waiting step's words changed. Its name follows when it was only ever the old words, its blanks
+// keep what still applies, and anything that would turn the line on itself is refused (null)
+export function retext(step, text) {
+  if (!step || step.state !== 'next' || !step.own) return null
+  const made = makeStep({ text, fills: step.fills, kind: step.kind, edits: step.edits, before: step.before, opts: step.opts })
+  if (!made) return null
+  const derived = step.label === clean(step.command || step.text, 48)
+  return { ...step, text: made.text, command: made.command, fills: made.fills, opts: made.opts, label: derived ? made.label : step.label, own: true }
+}
+
+// A new step put before a waiting one, in that one's group, or at the end of the group named
+export function insertStep(line, step, before = null, where = {}) {
+  if (!step || line.steps.length >= STEPS_MAX) return line
+  const target = before ? line.steps.find(s => s.id === before) : null
+  if (target && target.state !== 'next') return line
+  const placed = target ? { ...step, piece: target.piece || null, before: !!target.before } : { ...step, piece: where.piece || null, before: where.before ?? step.before }
+  const steps = line.steps.slice()
+  if (target) steps.splice(steps.indexOf(target), 0, placed)
+  else {
+    const last = steps.map(s => (s.piece || null) === (placed.piece || null) && !!s.before === !!placed.before).lastIndexOf(true)
+    // A move before the work with none there yet goes ahead of everything on the main line
+    const at = last >= 0 ? last + 1 : placed.before ? 0 : steps.length
+    steps.splice(at, 0, placed)
+  }
+  return { ...line, steps }
+}
+
+// Fix and recheck: one Fix after the last finding, its blank filled with what was found, then each
+// finding's check again. The findings are marked fixed, so the move they held waits on the rechecks
+export function fixAndRecheck(line, moveId) {
+  const found = findingsOf(line, moveId)
+  if (!found.length || line.steps.length + found.length + 1 > STEPS_MAX) return line
+  const note = found.map(f => f.verdict.note || `${f.label} found a problem`).join('; ')
+  const fix = makeStep({ label: 'Fix', text: 'Fix this: {problem}. Find the cause before changing anything.', fills: { problem: note }, kind: 'move', edits: true, repairs: found[0].id })
+  const again = found.map(f => makeStep({ label: f.label, text: f.text, fills: f.fills, kind: 'check', recheck: true, opts: f.opts }))
+  const last = line.steps.indexOf(found[found.length - 1])
+  const piece = found[0].piece || null
+  const added = [fix, ...again].map(s => ({ ...s, piece, before: !!found[0].before }))
+  const steps = line.steps.map(s => (found.includes(s) ? { ...s, fixed: true } : s))
+  steps.splice(last + 1, 0, ...added)
+  return { ...line, steps }
+}
+
+// Run anyway: the findings stay on their checks, marked as waved through, and the move goes ahead
+export function runAnyway(line, moveId) {
+  const found = new Set(findingsOf(line, moveId).map(s => s.id))
+  return { ...line, steps: line.steps.map(s => (found.has(s.id) ? { ...s, verdict: { ...s.verdict, anyway: true } } : s)) }
+}
+
+// What a row shows beside its name: where it stands, and for a check what it found. `stem` ties a
+// check into the move after it: pass, fail or wait, and null when it stands in front of no move
+export function rowView(line, step) {
+  const kind = kindOf(step)
+  if (kind === 'move' && isBoundary(step)) {
+    const mine = checksOf(line, step.id)
+    const waiting = mine.filter(s => !FINISHED.has(s.state)).length
+    const group = groupOf(line, step)
+    const prev = group[group.indexOf(step) - 1]
+    let status = ''
+    if (step.state === 'next') {
+      if (mine.some(isFinding)) status = 'Blocked'
+      else if (waiting) status = `After ${waiting} check${waiting === 1 ? '' : 's'}`
+      else if (prev && isBoundary(prev) && prev.state !== 'done') status = `After ${prev.label}`
+    }
+    return { kind, status, blocked: status === 'Blocked', stem: null }
+  }
+  const move = moveOf(line, step.id)
+  let status = ''
+  if (step.fixed) status = 'Fixed'
+  else if (step.verdict?.found) status = step.verdict.anyway ? 'Ran anyway' : 'Found'
+  else if (step.verdict && step.state === 'done') status = 'Passed'
+  const stem = !move ? null : isFinding(step) ? 'fail' : step.verdict && !step.verdict.found && step.state === 'done' ? 'pass' : 'wait'
+  return { kind, status, blocked: false, stem }
+}
+
+const SUGGESTED_SUB = 'The passes and checks this work calls for, picked when it ends'
+
+// A prompt split at its blanks: plain text, and each blank with what fills it
+export function partsOf(step) {
+  const out = []
+  let at = 0
+  for (const m of String(step.text).matchAll(BLANK)) {
+    if (m.index > at) out.push({ text: step.text.slice(at, m.index).replace(/\s+/g, ' ') })
+    out.push({ blank: m[1], value: step.fills?.[m[1]] || '' })
+    at = m.index + m[0].length
+  }
+  if (at < step.text.length) out.push({ text: step.text.slice(at).replace(/\s+/g, ' ') })
+  return out
+}
+
+// Each step as the page draws it
+export function stepsView(line) {
+  const same = (a, b) => a?.state === 'next' && a.piece === b.piece && !!a.before === !!b.before
+  return line.steps.map((step, i) => ({
+    id: step.id,
+    label: step.label,
+    sub: isSuggested(step) ? SUGGESTED_SUB : resolved(step).replace(/\s+/g, ' '),
+    suggested: !!step.from,
+    text: step.text,
+    command: step.command,
+    state: step.state,
+    hold: step.hold,
+    piece: step.piece,
+    feature: featureView(step),
+    blanks: step.state === 'next' ? Object.keys(step.fills).filter(b => !step.fills[b]) : [],
+    // The prompt as text and filled blanks, so the page can mark what the person wrote
+    parts: Object.keys(step.fills).length ? partsOf(step) : null,
+    canMoveUp: step.state === 'next' && i > 0 && same(line.steps[i - 1], step),
+    canMoveDown: step.state === 'next' && same(line.steps[i + 1], step),
+    ...rowView(line, step),
+    edits: !!step.edits,
+    before: !!step.before,
+    recheck: !!step.recheck,
+    repairs: !!step.repairs,
+    fixed: !!step.fixed,
+    own: !!step.own,
+    verdict: step.verdict ? { found: !!step.verdict.found, note: step.verdict.note || '', anyway: !!step.verdict.anyway } : null,
+  }))
+}
+
+// The work as its row draws it: what it is, and where it stands. Pieces stand in for it when the
+// work is split
+export function workView(line) {
+  if (line.pieces.length) return null
+  const text = line.pendingWork || line.work?.text || ''
+  if (!text && !line.steps.length) return null
+  const state = line.pendingWork ? 'next' : line.phase === 'work' ? (text ? 'run' : 'next') : 'done'
+  return { label: text.replace(/\s+/g, ' ').trim().slice(0, 120) || 'The work', state }
 }

@@ -67,6 +67,21 @@ function passMove(passes, id) {
   return i < 0 ? null : { label: `${id[0].toUpperCase()}${id.slice(1)} pass`, text: `/${passes.due[i]}` }
 }
 
+// The passes due for the work as it stands, each with why: the status line's, then each touched
+// lane's suggestions. The page offers them in the gap where they're due
+export async function dueHere($) {
+  const w = await readWork($)
+  const r = await rulesOf($)
+  const label = id => r.lanes.find(l => l.id === id)?.label || id
+  const out = []
+  const passes = await passesNow($)
+  for (const id of passes?.ids || []) out.push({ id, why: 'Due' })
+  for (const lane of w.touched || []) {
+    for (const id of w.suggests?.[lane] || []) if (!out.some(d => d.id === id)) out.push({ id, why: `Due · ${label(lane)} changed` })
+  }
+  return out
+}
+
 export async function suggestedSteps($) {
   await refreshTouched($)
   const w = await readWork($)

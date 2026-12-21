@@ -1,15 +1,15 @@
 // The line: the work, then the checks one at a time. Sending, advancing on turn ends, the
-// person's presses on the line, and the words the bar and the Checks page show for it.
+// person's presses on the line, and the words the bar and the Work page show for it.
 
 import {
-  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, current, expandSuggested, featureOf, featureView, filled, isMontage, isSuggested, optionOf, mainSteps, makeStep, motionOf, nextValue, outgoing, patchStep, pause, piecesIn, reset, resolved, startChecks, stepFromMove, upNext,
+  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isSuggested, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, outgoing, patchStep, pause, piecesIn, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
 } from './line.mjs'
 import { isBusy, notice, readLine, updateLine, updateView } from './state.mjs'
 import { publish } from './app.mjs'
 import { afterMontage, endMotion } from './montage.mjs'
 import { PIECE_ADDED, addPiece, goPieces, mergeNote, piecePress, piecesSlice, spawnReady } from './pieces.mjs'
 import { sendText } from './steps.mjs'
-import { suggestedSteps } from './work.mjs'
+import { dueHere, suggestedSteps } from './work.mjs'
 
 export const ACTION_LABEL = {
   done: 'Done',
@@ -18,10 +18,11 @@ export const ACTION_LABEL = {
   continue: 'Continue',
   retry: 'Retry',
   again: 'Run again',
+  fix: 'Fix and recheck',
+  anyway: 'Run anyway',
 }
 
 export const ADDED = 'added as a check'
-const SUGGESTED_SUB = 'The passes and checks this work calls for, picked when it ends'
 
 // ---------- sending ----------
 
@@ -43,15 +44,28 @@ async function send($, step) {
   }
 }
 
+// The work, once the moves lined up before it have run
+async function sendWork($, text) {
+  await updateLine($, l => ({ ...l, phase: 'work', pendingWork: null, waiting: null, go: false, sent: null }))
+  try {
+    await sendText($, text)
+  } catch (err) {
+    await updateLine($, l => pause({ ...l, pendingWork: text, phase: 'checks' }, 'failed', `The work didn't send: ${err.message}`))
+  }
+}
+
 async function sendNext($) {
   const line = await readLine($)
   const next = upNext(line)
+  if (line.pendingWork && (!next || !next.before)) return sendWork($, line.pendingWork)
   if (!next) {
     await updateLine($, l => ({ ...l, phase: 'done', waiting: null, sent: null }))
     $.ui.status(undefined)
     $.ui.toast('Trellis: checks done')
     return
   }
+  // What a move's checks found holds it, ahead of its own pause: Fix and recheck, or Run anyway
+  if (isBoundary(next) && findingsOf(line, next.id).length) return void (await updateLine($, l => pause(l, 'found')))
   if (next.hold && !line.go) return void (await updateLine($, l => pause(l, 'hold')))
   // A Passes check is never sent: it becomes the passes due and the lanes' other suggestions
   if (isSuggested(next)) return expand($, next)
@@ -112,15 +126,18 @@ async function advanceOnce($, ended) {
         await endMotion($, step)
         return publish($)
       }
-      // A slash command can't be told to call done, so a clean end is its done
-      if (step.command) step.ended = true
+      // A slash command can't be told to call done, so a clean end is its done, and a check's pass
+      if (step.command) {
+        step.ended = true
+        if (kindOf(step) === 'check' && !step.verdict) step.verdict = { found: false, note: '', anyway: false }
+      }
       else {
         if (line.waiting !== 'open') await updateLine($, l => pause(l, 'open'))
         return publish($)
       }
     }
     if (!step.ended) return publish($)
-    await updateLine($, l => patchStep(l, step.id, { state: 'done', ended: false, turnId: null }))
+    await updateLine($, l => patchStep(l, step.id, { state: 'done', ended: false, turnId: null, verdict: step.verdict ?? l.steps.find(x => x.id === step.id)?.verdict ?? null }))
     if (isMontage(step)) await afterMontage($, step)
   }
   line = await readLine($)
@@ -137,7 +154,7 @@ export function kick($) {
 
 export function workHint(line) {
   return [
-    'Trellis: this session has checks lined up after the work:',
+    'Trellis: this session has moves and checks lined up after the work:',
     mainSteps(line).map((s, i) => `${i + 1}. ${s.label}`).join('; '),
     `When the work the person asked for is finished, call ${DONE_TOOL}; the checks run after it, one at a time.`,
     'Don\'t call it for a question, a plan, or work that is still open.',
@@ -147,12 +164,13 @@ export function workHint(line) {
 // ---------- what changes the line ----------
 
 // The person's Done, Next, or Claude's done tool
-export async function done($, by) {
+export async function done($, by, said = {}) {
   const line = await readLine($)
   if (line.phase === 'checks') {
     const step = current(line)
+    const verdict = step && kindOf(step) === 'check' && by === 'claude' ? { found: said.verdict === 'found', note: String(said.note || '').replace(/\s+/g, ' ').trim().slice(0, 300), anyway: false } : null
     await updateLine($, l => {
-      let out = step ? patchStep(l, step.id, { ended: true }) : by === 'you' ? { ...l, go: true } : l
+      let out = step ? patchStep(l, step.id, { ended: true, ...(verdict ? { verdict } : {}) }) : by === 'you' ? { ...l, go: true } : l
       if (l.waiting === 'open' || by === 'you') out = { ...out, waiting: null, error: null }
       return out
     })
@@ -210,23 +228,37 @@ const placed = (steps, step) => {
   return at < 0 ? [...steps, step] : [...steps.slice(0, at + 1), step, ...steps.slice(at + 1)]
 }
 
-export async function addStep($, raw) {
+// A step lands before the waiting row named, else at the end of its group: its piece, or the main
+// line before or after the work
+export async function addStep($, raw, at = {}) {
   const line = await readLine($)
   const piece = raw.piece ? line.pieces.find(p => p.id === raw.piece) : null
   if (raw.piece && !piece) return 'That piece is gone'
   if (piece && FINISHED.has(piece.state)) return `Piece ${piece.label} is finished`
   const step = makeStep({ ...raw, piece: piece?.id || null })
   if (!step) return 'A check needs a prompt or a command'
-  if (line.steps.length >= STEPS_MAX) return `A line holds ${STEPS_MAX} checks at most`
-  await updateLine($, l => ({ ...l, steps: placed(l.steps, step), phase: l.phase === 'done' && !step.piece ? 'checks' : l.phase }))
+  if (line.steps.length >= STEPS_MAX) return `A line holds ${STEPS_MAX} steps at most`
+  let target = at.before ? line.steps.find(s => s.id === at.before) : null
+  // The spot ran, or went, while the add was on its way: the step lands at the end of that group
+  if (at.before && target?.state !== 'next') {
+    at = { ahead: target ? !!target.before : at.ahead }
+    const home = target?.piece ? line.pieces.find(p => p.id === target.piece) : null
+    if (home && !FINISHED.has(home.state) && !step.piece) step.piece = home.id
+    target = null
+  }
+  const ahead = target ? !!target.before : at.ahead ?? step.before
+  if (ahead && !step.piece && workStarted(line)) return 'The work has already started, so nothing more goes ahead of it'
+  await updateLine($, l => {
+    const steps = at.before || at.ahead !== undefined ? insertStep(l, step, at.before || null, { piece: step.piece, before: at.ahead ?? step.before }).steps : placed(l.steps, step)
+    return { ...l, steps, phase: l.phase === 'done' && !step.piece && !step.before ? 'checks' : l.phase }
+  })
   kick($)
   return `${step.label} ${ADDED}`
 }
 
-// A toolkit move added as a check, unless it's already waiting in the queue
-export async function addMoveStep($, move, piece = null) {
-  if ((await readLine($)).steps.some(x => x.text === move.text && x.state === 'next' && (x.piece || null) === (piece || null))) return notice($, `${move.label} is already in the queue`)
-  const said = await addStep($, { text: move.text, label: move.label, piece, hold: move.pause })
+// A toolkit move onto the line. Moves repeat: a second housekeeping after a fix is the point
+export async function addMoveStep($, move, piece = null, at = {}) {
+  const said = await addStep($, { text: move.text, label: move.label, piece, hold: move.pause, kind: move.kind, edits: move.kind === 'move' && move.group !== 'Git', before: move.at === 'before' }, at)
   return notice($, said, said.endsWith(ADDED) ? 'success' : 'critical')
 }
 
@@ -253,7 +285,7 @@ async function moveStep($, id, by) {
     const to = at + by
     if (at < 0 || to < 0 || to >= steps.length) return l
     if (steps[at]?.state !== 'next' || steps[to]?.state !== 'next') return l
-    if ((steps[at].piece || null) !== (steps[to].piece || null)) return l
+    if ((steps[at].piece || null) !== (steps[to].piece || null) || !!steps[at].before !== !!steps[to].before) return l
     const [picked] = steps.splice(at, 1)
     steps.splice(to, 0, picked)
     return { ...l, steps }
@@ -298,7 +330,12 @@ async function startWork($, a) {
     return notice($, 'Lanes started', 'success')
   }
   if (!text) return refuse('Say what the work is')
-  await updateLine($, l => (l.phase === 'done' ? reset(l) : l))
+  await updateLine($, l => ({ ...(l.phase === 'done' ? reset(l) : l), work: { text } }))
+  if (mainSteps(await readLine($)).some(s => s.before && s.state === 'next')) {
+    await updateLine($, l => ({ ...startChecks({ ...l, pendingWork: text }), phase: 'checks' }))
+    kick($)
+    return notice($, 'Started', 'success')
+  }
   try {
     await sendText($, text)
   } catch (err) {
@@ -310,10 +347,13 @@ async function startWork($, a) {
 async function fill($, id, blank, raw) {
   const value = String(raw || '').trim()
   if (!value) return
+  let ran = false
   await updateLine($, l => {
     const step = l.steps.find(x => x.id === id)
-    return step ? patchStep(l, id, { fills: { ...step.fills, [blank]: value } }) : l
+    ran = !!step && step.state !== 'next'
+    return step && !ran ? patchStep(l, id, { fills: { ...step.fills, [blank]: value } }) : l
   })
+  if (ran) return notice($, 'That step has already run, so its blanks are kept as they were', 'critical')
   if ((await readLine($)).waiting === 'fill') {
     await updateLine($, l => ({ ...l, waiting: null }))
     kick($)
@@ -372,6 +412,11 @@ export function summary(line) {
     case 'hold': return { stage: of, note: `Held before ${label}`, tone: 'warning', action: 'continue', pageAction: 'continue' }
     case 'you': return { stage: of, note: `Paused before ${label}`, tone: 'warning', action: 'continue', pageAction: 'continue' }
     case 'fill': return { stage: of, note: `${label} needs its blanks filled`, tone: 'warning', action: null, pageAction: null }
+    case 'found': {
+      const found = step ? findingsOf(line, step.id) : []
+      const n = found.length
+      return { stage: `${found[0]?.label || 'A check'} found ${n > 1 ? `${n} problems` : 'a problem'}`, note: `${label} waits for a fix, or for you`, tone: 'critical', action: 'fix', pageAction: 'fix', also: 'anyway' }
+    }
     case 'failed': return { stage: `Check ${pos} failed`, note: line.error || label, tone: 'critical', action: 'retry', pageAction: 'retry' }
     case 'stopped': return { stage: `Check ${pos} stopped`, note: `${label} was interrupted`, tone: 'warning', action: 'continue', pageAction: 'continue' }
     default: return { stage: of, note: label, tone: 'info', action: null, pageAction: null }
@@ -391,6 +436,19 @@ async function pressedOn($, key) {
 export async function act($, action, key) {
   if (!(await pressedOn($, key))) return
   if (action === 'done' || action === 'next') return done($, 'you')
+  if (action === 'fix' || action === 'anyway') {
+    const line = await readLine($)
+    const move = upNext(line)
+    if (line.waiting !== 'found' || !move) return
+    let full = false
+    await updateLine($, l => {
+      const after = action === 'fix' ? fixAndRecheck(l, move.id) : runAnyway(l, move.id)
+      full = after === l
+      return full ? l : { ...after, waiting: null, error: null }
+    })
+    if (full) return notice($, `No room for a fix: a line holds ${STEPS_MAX} steps at most`, 'critical')
+    return kick($)
+  }
   if (action === 'continue' || action === 'retry') {
     const line = await readLine($)
     if (line.phase === 'work' && line.pieces.length) return goPieces($)
@@ -406,9 +464,20 @@ export async function checksPress($, a) {
     case 'pause': return (await pressedOn($, a.lineKey)) && updateLine($, l => pause(l, 'you'))
     case 'skip': return (await pressedOn($, a.lineKey)) && skip($, a.id || null)
     case 'add': {
-      const said = await addStep($, { text: String(a.text || ''), piece: a.piece ? String(a.piece) : null })
+      const said = await addStep($, { text: String(a.text || ''), piece: a.piece ? String(a.piece) : null, own: true })
       if (said.endsWith(ADDED)) return notice($, said, 'success')
       return notice($, said, 'critical', a.draft && a.text ? { key: String(a.draft), text: String(a.text) } : null)
+    }
+    case 'insert': {
+      const at = { before: a.before ? String(a.before) : null, ahead: a.ahead === undefined ? undefined : !!a.ahead }
+      const said = await addStep($, { text: String(a.text || ''), piece: a.piece ? String(a.piece) : null, own: true }, at)
+      return notice($, said, said.endsWith(ADDED) ? 'success' : 'critical')
+    }
+    case 'retext': {
+      const step = (await readLine($)).steps.find(x => x.id === a.id)
+      const next = retext(step, String(a.text || ''))
+      if (!next) return notice($, !step?.own ? 'Only words you wrote can be changed' : step.state !== 'next' ? 'That step has already run' : 'That would run Trellis on itself, so it was kept as it was', 'critical', a.draft && a.text ? { key: String(a.draft), text: String(a.text) } : null)
+      return updateLine($, l => ({ ...l, steps: l.steps.map(x => (x.id === step.id ? next : x)) }))
     }
     case 'remove': return updateLine($, l => ({ ...l, steps: l.steps.filter(x => x.id !== a.id || x.state === 'run') }))
     case 'move': return moveStep($, a.id, a.by < 0 ? -1 : 1)
@@ -434,7 +503,8 @@ export async function checksSlice($) {
   const line = await readLine($)
   const s = summary(line)
   return {
-    summary: { ...s, actionLabel: s.action && ACTION_LABEL[s.action], pageLabel: s.pageAction && ACTION_LABEL[s.pageAction] },
+    summary: { ...s, actionLabel: s.action && ACTION_LABEL[s.action], pageLabel: s.pageAction && ACTION_LABEL[s.pageAction], alsoLabel: s.also && ACTION_LABEL[s.also] },
+    due: await dueHere($).catch(() => []),
     line: {
       phase: line.phase,
       waiting: line.waiting,
@@ -444,22 +514,9 @@ export async function checksSlice($) {
       current: current(line)?.id || null,
       key: lineKey(line),
       forking: line.forking,
+      work: workView(line),
       pieces: await piecesSlice($, line),
-      steps: line.steps.map((step, i) => ({
-        id: step.id,
-        label: step.label,
-        sub: isSuggested(step) ? SUGGESTED_SUB : resolved(step).replace(/\s+/g, ' '),
-        suggested: !!step.from,
-        text: step.text,
-        command: step.command,
-        state: step.state,
-        hold: step.hold,
-        piece: step.piece,
-        feature: featureView(step),
-        blanks: step.state === 'next' ? Object.keys(step.fills).filter(b => !step.fills[b]) : [],
-        canMoveUp: step.state === 'next' && i > 0 && line.steps[i - 1]?.state === 'next' && line.steps[i - 1].piece === step.piece,
-        canMoveDown: step.state === 'next' && line.steps[i + 1]?.state === 'next' && line.steps[i + 1].piece === step.piece,
-      })),
+      steps: stepsView(line),
     },
   }
 }

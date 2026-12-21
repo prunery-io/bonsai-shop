@@ -6,104 +6,149 @@
     {
       "id": "suggested",
       "label": "Passes",
+      "group": "Passes",
       "run": "/trellis suggested"
     },
     {
       "id": "acceptance",
       "label": "Acceptance pass",
+      "group": "Passes",
       "run": "/shears:simon-cowell"
     },
     {
       "id": "housekeeping",
       "label": "Housekeeping pass",
+      "group": "Passes",
       "run": "/shears:housekeeping"
     },
     {
       "id": "accessibility",
       "label": "Accessibility pass",
+      "group": "Passes",
       "run": "/shears:helen-keller"
     },
     {
       "id": "security",
       "label": "Security pass",
+      "group": "Passes",
       "run": "/shears:paul-blart"
     },
     {
       "id": "durability",
       "label": "Durability pass",
+      "group": "Passes",
       "run": "/shears:gordon-ramsay"
     },
     {
       "id": "tone",
       "label": "Tone pass",
+      "group": "Passes",
       "run": "/shears:tone {what to tone}"
     },
     {
       "id": "gates",
       "label": "Run the gates",
+      "group": "Review",
       "run": "Run lint, the tests, and the production build. Report failures only, with the file and line, then fix what you can and rerun."
     },
     {
       "id": "review",
       "label": "Review my diff",
+      "group": "Review",
       "run": "/code-review"
     },
     {
       "id": "qa",
       "label": "QA checklist",
+      "group": "Review",
       "run": "Write a QA checklist for this change. A Markdown checklist only: no intro, no summary, no explanations. One line per check: where, the action, then what passes. Name the data or account to use once at the top. Cover edge cases and what must still work as before. Then pass it to the montage tool as qa, with this branch's montage key or a title, so it goes in the montage's PDF."
     },
     {
       "id": "simplify",
       "label": "Simplify",
+      "kind": "move",
+      "group": "Change",
       "run": "/simplify"
     },
     {
       "id": "montage",
       "label": "Create montage",
+      "group": "Proof",
       "run": "/trellis:montage"
     },
     {
       "id": "explain",
       "label": "Explain",
+      "group": "Review",
       "run": "Explain how {thing} works in this repo: the files, the flow, and the part that would surprise someone."
     },
     {
       "id": "fix",
       "label": "Fix",
+      "kind": "move",
+      "group": "Change",
       "run": "Fix this: {problem}. Find the cause before changing anything, then run the gates."
     },
     {
       "id": "branch",
       "label": "New branch",
+      "kind": "move",
+      "at": "before",
+      "group": "Git",
       "run": "Create a branch for the work at hand and switch to it. Name it after the work: short, lowercase, words joined by hyphens, following the repo's own branch naming when it has one. Uncommitted changes come along."
+    },
+    {
+      "id": "worktree",
+      "label": "New worktree",
+      "kind": "move",
+      "at": "before",
+      "group": "Git",
+      "run": "Create a git worktree for the work at hand and do the work there. Put it in a folder beside this repo named after the work, on a new branch named the same way: short, lowercase, words joined by hyphens, following the repo's own branch naming when it has one. It starts from this branch's last commit, so say so when there are uncommitted changes here, and leave them where they are."
     },
     {
       "id": "sync",
       "label": "Sync",
+      "kind": "move",
+      "at": "before",
+      "group": "Git",
       "run": "Bring this branch up to date with its base branch: fetch, then rebase onto the base, or merge it in if this branch is already pushed and others use it. When files conflict, stop and name them rather than guessing at a resolution."
     },
     {
       "id": "commit",
       "label": "Commit",
+      "kind": "move",
+      "group": "Git",
       "pause": true,
+      "wants": [
+        "gates",
+        "housekeeping"
+      ],
       "run": "Commit this work. Stage only the files it changed, and leave out unrelated changes and anything that looks like a secret or local config. Write the message in the repo's own commit style or VOICE.md when it has one, else with /shears:tone brief: a short subject that says what changed, then why when it isn't obvious. No AI attribution or co-author lines unless the repo asks for them."
     },
     {
       "id": "push",
       "label": "Push",
+      "kind": "move",
+      "group": "Git",
       "pause": true,
       "run": "Push this branch to its remote, setting the upstream when it has none. Never force-push. When the push is rejected, say why and stop."
     },
     {
       "id": "pr",
       "label": "Open PR",
+      "kind": "move",
+      "group": "Git",
       "pause": true,
+      "wants": [
+        "montage",
+        "review"
+      ],
       "run": "Open a pull request for this branch with gh pr create. The title says what changed; the body says what changed and why, then how to check it. Open it as a draft when the work isn't finished. When gh isn't installed or the remote isn't on GitHub, say so and stop."
     },
     {
       "id": "pr-status",
       "label": "PR status",
+      "group": "Git",
       "run": "Report on this branch's pull request with gh pr view and gh pr checks: whether checks pass, where reviews stand, and whether it can merge. Name each failing check. When there's no pull request or no gh, say so."
     }
   ],
@@ -116,5 +161,12 @@
     "gates",
     "review",
     "montage"
+  ],
+  "groups": [
+    "Passes",
+    "Review",
+    "Proof",
+    "Change",
+    "Git"
   ]
 }

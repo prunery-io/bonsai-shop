@@ -55,3 +55,112 @@ test('The built-in Code toolkit pauses before every git step that leaves the mac
   for (const id of ['branch', 'sync', 'pr-status']) assert.ok(move(id) && !move(id).pause, id)
   for (const id of ['branch', 'sync', 'commit', 'push', 'pr', 'pr-status']) assert.ok(!code.checks.includes(id), id)
 })
+
+// ---------- moves and their checks ----------
+
+import { checksOf, findingsOf, fixAndRecheck, insertStep, makeStep, moveOf, reset, rowView, runAnyway, startChecks } from '../hooks/line.mjs'
+
+const mk = (label, kind = 'check', extra = {}) => ({ ...makeStep({ label, text: label, kind }), ...extra })
+const shipLine = () => {
+  const steps = [mk('Branch', 'move', { before: true, state: 'done' }), mk('Housekeeping'), mk('Gates'), mk('Security'), mk('Commit', 'move'), mk('Push', 'move'), mk('Montage'), mk('PR', 'move')]
+  return { pieces: [], steps }
+}
+const byLabel = (l, label) => l.steps.find(s => s.label === label)
+
+test('A move\'s checks are the rows since the move before it, and a check knows the move it stands in front of', () => {
+  const l = shipLine()
+  assert.deepEqual(checksOf(l, byLabel(l, 'Commit').id).map(s => s.label), ['Housekeeping', 'Gates', 'Security'])
+  assert.deepEqual(checksOf(l, byLabel(l, 'Push').id), [])
+  assert.deepEqual(checksOf(l, byLabel(l, 'PR').id).map(s => s.label), ['Montage'])
+  assert.equal(moveOf(l, byLabel(l, 'Gates').id).label, 'Commit')
+  // The move before the work is in a group of its own, so the work's checks never count it
+  assert.deepEqual(checksOf(l, byLabel(l, 'Branch').id), [])
+})
+
+test('A finding blocks its move, and the rest of the group still reads as passed or waiting', () => {
+  let l = shipLine()
+  const sec = byLabel(l, 'Security')
+  l = { ...l, steps: l.steps.map(s => (s.label === 'Housekeeping' ? { ...s, state: 'done', verdict: { found: false, note: '' } } : s.id === sec.id ? { ...s, state: 'done', verdict: { found: true, note: 'Token in the log' } } : s)) }
+  const commit = byLabel(l, 'Commit')
+  assert.deepEqual(findingsOf(l, commit.id).map(s => s.label), ['Security'])
+  assert.equal(rowView(l, commit).status, 'Blocked')
+  assert.equal(rowView(l, byLabel(l, 'Housekeeping')).stem, 'pass')
+  assert.equal(rowView(l, byLabel(l, 'Gates')).stem, 'wait')
+  assert.equal(rowView(l, byLabel(l, 'Security')).stem, 'fail')
+  assert.equal(rowView(l, byLabel(l, 'Push')).status, 'After Commit')
+})
+
+test('Fix and recheck puts a Fix and the check again after the finding, inside the same move\'s checks', () => {
+  let l = shipLine()
+  l = { ...l, steps: l.steps.map(s => (s.label === 'Security' ? { ...s, state: 'done', verdict: { found: true, note: 'Token in the log' } } : s)) }
+  const commit = byLabel(l, 'Commit')
+  const fixed = fixAndRecheck(l, commit.id)
+  assert.deepEqual(fixed.steps.map(s => s.label), ['Branch', 'Housekeeping', 'Gates', 'Security', 'Fix', 'Security', 'Commit', 'Push', 'Montage', 'PR'])
+  const fix = fixed.steps[4]
+  assert.equal(fix.kind, 'move')
+  assert.equal(fix.fills.problem, 'Token in the log')
+  assert.ok(fix.repairs && fix.edits)
+  assert.ok(fixed.steps[5].recheck)
+  assert.deepEqual(findingsOf(fixed, commit.id), [])
+  assert.equal(rowView(fixed, commit).status, 'After 4 checks')
+  // Run anyway waves the finding through and keeps what it said
+  const waved = runAnyway(l, commit.id)
+  assert.deepEqual(findingsOf(waved, commit.id), [])
+  assert.equal(byLabel(waved, 'Security').verdict.note, 'Token in the log')
+})
+
+test('A step inserts before a waiting row in its group, and never above one that already ran', () => {
+  const l = shipLine()
+  const added = insertStep(l, mk('Durability'), byLabel(l, 'Commit').id)
+  assert.deepEqual(added.steps.map(s => s.label).slice(3, 6), ['Security', 'Durability', 'Commit'])
+  assert.equal(insertStep(l, mk('Nope'), byLabel(l, 'Branch').id), l)
+  const ahead = insertStep(l, mk('Sync', 'move'), null, { before: true })
+  assert.deepEqual(ahead.steps.map(s => s.label).slice(0, 2), ['Branch', 'Sync'])
+})
+
+test('A move before the work stays done on a new round and is skipped once the work ran without it', () => {
+  const l = { ...shipLine(), steps: [...shipLine().steps, mk('Sync', 'move', { before: true })] }
+  const again = reset({ ...l, steps: l.steps.map(s => ({ ...s, state: 'done' })) })
+  assert.equal(byLabel(again, 'Branch').state, 'done')
+  assert.equal(byLabel(again, 'Commit').state, 'next')
+  assert.equal(byLabel(startChecks(l), 'Sync').state, 'skipped')
+})
+
+test('The Code toolkit marks its moves, runs new branch and worktree ahead of the work, and tells commit what to want', async () => {
+  const { readFileSync } = await import('node:fs')
+  const code = JSON.parse(readFileSync(new URL('../toolkits/code.json', import.meta.url), 'utf8'))
+  const move = id => code.moves.find(m => m.id === id)
+  for (const id of ['branch', 'worktree', 'sync', 'commit', 'push', 'pr', 'fix', 'simplify']) assert.equal(move(id).kind, 'move', id)
+  for (const id of ['gates', 'housekeeping', 'review', 'montage', 'pr-status']) assert.ok(!move(id).kind, id)
+  for (const id of ['branch', 'worktree', 'sync']) assert.equal(move(id).at, 'before', id)
+  assert.deepEqual(move('commit').wants, ['gates', 'housekeeping'])
+})
+
+test('The work counts as started once it runs, and not while moves lined up before it still run', async () => {
+  const { workStarted, blankLine } = await import('../hooks/line.mjs')
+  assert.equal(workStarted(blankLine()), false)
+  assert.equal(workStarted({ ...blankLine(), work: { text: 'Fix it' } }), true)
+  assert.equal(workStarted({ ...blankLine(), work: { text: 'Fix it' }, pendingWork: 'Fix it', phase: 'checks' }), false)
+  assert.equal(workStarted({ ...blankLine(), phase: 'checks' }), true)
+})
+
+test('A prompt splits at its blanks into text and what fills each one', async () => {
+  const { partsOf } = await import('../hooks/line.mjs')
+  assert.deepEqual(partsOf({ text: 'Fix this: {problem}. Then {next}', fills: { problem: 'the retry', next: '' } }), [
+    { text: 'Fix this: ' }, { blank: 'problem', value: 'the retry' }, { text: '. Then ' }, { blank: 'next', value: '' },
+  ])
+})
+
+test('Words the person wrote take new words while waiting, the name follows only when it was the old words, and a toolkit prompt or Trellis itself is refused', async () => {
+  const { retext } = await import('../hooks/line.mjs')
+  const typed = makeStep({ text: 'Do it', own: true })
+  const moved = retext(typed, 'Do it properly, then run the gates')
+  assert.equal(moved.text, 'Do it properly, then run the gates')
+  assert.equal(moved.label, 'Do it properly, then run the gates')
+  const named = makeStep({ label: 'Run the gates', text: 'Run lint', own: true })
+  assert.equal(retext(named, 'Run lint and the tests').label, 'Run the gates')
+  // A toolkit's words are its own
+  assert.equal(retext(makeStep({ label: 'Commit', text: 'Commit this work.' }), 'x'), null)
+  assert.equal(retext({ ...typed, state: 'done' }, 'x'), null)
+  assert.equal(retext(typed, '/trellis run'), null)
+})

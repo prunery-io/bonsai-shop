@@ -121,7 +121,7 @@ export const register = (on, options = {}) => {
       await run($)
       return { text: 'Checks running' }
     }
-    if (verb === 'add') return { text: await addStep($, { text: tail }) }
+    if (verb === 'add') return { text: await addStep($, { text: tail, own: true }) }
     if (verb === 'suggested') return { text: await addStep($, { text: SUGGESTED }) }
     if (verb === 'skill') {
       $.clock.after(0, () => void bootstrapSkill($, tail).then(said => $.ui.toast(said)))
@@ -177,7 +177,9 @@ export const register = (on, options = {}) => {
     // The person's own prompts, typed or sent by the host running a headless session or a bot
     if (fromPerson) {
       await updateLine($, l => {
-        if (l.phase === 'done' && l.steps.length) return reset(l)
+        // The prompt that opens the work names its row
+        if (l.phase === 'done' && l.steps.length) return { ...reset(l), work: { text: String(e.text || '') } }
+        if (l.phase === 'work' && !l.work && !l.pendingWork) return { ...l, work: { text: String(e.text || '') } }
         if (l.phase === 'checks' && l.waiting === 'open') return { ...l, waiting: null }
         return l
       })
@@ -200,11 +202,11 @@ export const register = (on, options = {}) => {
     if (e.agentId !== undefined) {
       const piece = await pieceFor($, e.agentId, String(e.piece || ''))
       if (!piece) return { result: 'Nothing to mark: this agent is not a Trellis piece' }
-      const said = await pieceDone($, piece)
+      const said = await pieceDone($, piece, { verdict: e.verdict, note: e.note })
       void publish($)
       return { result: said }
     }
-    const said = await done($, 'claude')
+    const said = await done($, 'claude', { verdict: e.verdict, note: e.note })
     return { result: said }
   })
 

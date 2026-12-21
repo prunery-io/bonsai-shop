@@ -57,6 +57,13 @@ const normalizeMove = (raw, n) => {
     blanks: blanksOf(text),
     // Added as a check, it waits for the person before it runs
     pause: raw.pause === true,
+    group: clean(raw.group, 24),
+    // A move changes something; anything else is a check, which looks and ends with a verdict
+    kind: raw.kind === 'move' ? 'move' : 'check',
+    // A move that runs ahead of the work, such as a new branch
+    at: raw.at === 'before' ? 'before' : '',
+    // The checks this move wants in front of it, which the page offers there
+    wants: (Array.isArray(raw.wants) ? raw.wants : []).map(w => clean(w, 32)).filter(Boolean),
   }
 }
 const normalizeKit = (raw, source, file) => {
@@ -72,6 +79,7 @@ const normalizeKit = (raw, source, file) => {
     source,
     file,
     moves,
+    groups: (Array.isArray(raw.groups) ? raw.groups : []).map(g => clean(g, 24)).filter(Boolean),
     checks: (Array.isArray(raw.checks) ? raw.checks : []).map(String).filter(c => ids.has(c)),
   }
 }
@@ -82,7 +90,8 @@ const kitFile = kit => ({
   id: kit.id,
   label: kit.label,
   ...(kit.about ? { about: kit.about } : {}),
-  moves: kit.moves.map(m => ({ id: m.id, label: m.label, run: m.text, ...(m.pause ? { pause: true } : {}) })),
+  moves: kit.moves.map(m => ({ id: m.id, label: m.label, run: m.text, ...(m.pause ? { pause: true } : {}), ...(m.group ? { group: m.group } : {}), ...(m.kind === 'move' ? { kind: 'move' } : {}), ...(m.at ? { at: m.at } : {}), ...(m.wants?.length ? { wants: m.wants } : {}) })),
+  ...(kit.groups?.length ? { groups: kit.groups } : {}),
   ...(kit.checks.length ? { checks: kit.checks } : {}),
 })
 async function readDir($, dir, source) {
