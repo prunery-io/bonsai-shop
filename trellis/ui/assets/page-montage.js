@@ -67,6 +67,39 @@ function picture(f, n, scrubbed) {
   return '<div class="deck-blank"><span class="empty-icon">' + icon(FRAME_ICON[f.kind] || 'note') + '</span><span>' + esc(f.kindLabel) + (f.ref ? ' ' + esc(f.ref) : '') + '</span></div>'
 }
 
+// The step's screenshot in the deck, pressed to open it big
+function figure(picked, f, n) {
+  var pic = picture(f, n, picked.scrubbed)
+  if (!f.image) return pic
+  return '<button type="button" class="deck-open" data-keep="deck-open" data-ui="shotOpen"' + args({ key: picked.key }) +
+    named('Enlarge step ' + n + ': ' + f.caption) + ' title="Enlarge">' + pic + '</button>'
+}
+
+// The step in a dialog that fills the window. Actual size shows the screenshot's own pixels and
+// scrolls, since in a narrow panel the whole window can still be too small to read it
+function lightbox(picked, f, i) {
+  var open = ui.shotOpen && ui.shotOpen.key === picked.key ? ui.shotOpen : null
+  if (!open) return ''
+  var n = i + 1
+  var total = picked.frames.length
+  var full = !!(open.full && f.image)
+  // Stepping keeps focus where it is, so the control it's on says which step is showing
+  var says = ' aria-describedby="shot-title"'
+  var nav = function (keep, to, off, label, name) {
+    return '<button type="button" class="icon-btn" data-keep="' + keep + '" data-ui="montageStep"' + args({ key: picked.key, i: to }) + (off ? ' disabled' : '') + named(label) + says + '>' + icon(name) + '</button>'
+  }
+  return '<dialog class="shot-dialog" data-shot-dialog aria-labelledby="shot-title">' +
+    '<div class="shot-head"><h2 id="shot-title"><span class="deck-count">Step ' + n + ' of ' + total + '</span> <span class="shot-caption">' + esc(f.caption) + '</span></h2>' +
+    '<div class="shot-acts">' +
+    (f.image ? '<button type="button" class="btn btn-sm" data-keep="shot-full" data-ui="shotFull" aria-pressed="' + full + '">Actual size</button>' : '') +
+    nav('shot-prev', i - 1, !i, 'Previous step', 'left') +
+    nav('shot-next', i + 1, n >= total, 'Next step', 'right') +
+    '<button type="button" class="icon-btn" data-keep="shot-close" data-ui="shotClose" data-autofocus' + named('Close') + says + ' title="Close">' + icon('x') + '</button></div></div>' +
+    '<div class="shot-stage" data-shows="' + esc('shot ' + f.id + (full ? ' full' : '')) + '" data-keep="shot-stage"' + (full ? ' data-full tabindex="0" role="region" aria-label="Screenshot at actual size"' : '') + '>' +
+    // The picture takes a press too; the Actual size button is the same thing from the keyboard
+    (f.image ? '<div class="shot-pic" data-ui="shotFull">' + picture(f, n, picked.scrubbed) + '</div>' : picture(f, n, picked.scrubbed)) + '</div></dialog>'
+}
+
 // A flag is a note on what needs fixing, as the Workshop keeps them: Add flag opens a small form,
 // a saved one reads as a line with Edit and Remove
 function flagBox(key, f, n) {
@@ -104,6 +137,20 @@ function scrubTools(key, f, n) {
     '<button type="button" class="btn btn-primary" data-act="montageCover"' + args({ key: key, frame: f.id, boxes: edit.boxes }) + '>Save boxes</button></div></dialog>'
 }
 
+// The montage's shots in a row for the Work page's slim view. Each opens in the big view, which
+// steps through the whole montage from there
+export function shotStrip(picked, shared) {
+  ui = shared
+  if (!picked.frames.some(function (f) { return f.image })) return ''
+  var i = stepIndex(ui, picked)
+  return '<section class="section" aria-label="Montage" data-deck><ol class="thumbs strip" data-shows="thumbs">' + picked.frames.map(function (f, j) {
+    if (!f.image) return ''
+    return '<li><button type="button" class="thumb" data-keep="thumb-' + j + '" data-ui="shotOpen"' + args({ key: picked.key, i: j }) + named('Enlarge step ' + (j + 1) + (f.ok ? '' : ', failed') + ': ' + f.caption) + '>' +
+      '<img src="' + esc(f.image) + '" alt=""><span class="thumb-n" aria-hidden="true">' + (j + 1) + '</span>' +
+      (f.ok ? '' : '<span class="thumb-mark" aria-hidden="true">' + icon('x') + '</span>') + '</button></li>'
+  }).join('') + '</ol>' + lightbox(picked, picked.frames[i], i) + '</section>'
+}
+
 function deck(picked) {
   var i = stepIndex(ui, picked)
   var f = picked.frames[i]
@@ -125,13 +172,13 @@ function deck(picked) {
     '<button type="button" class="icon-btn" data-keep="deck-prev" data-ui="montageStep"' + args({ key: picked.key, i: i - 1 }) + (i ? '' : ' disabled') + named('Previous step') + '>' + icon('left') + '</button>' +
     '<button type="button" class="icon-btn" data-keep="deck-next" data-ui="montageStep"' + args({ key: picked.key, i: i + 1 }) + (n < total ? '' : ' disabled') + named('Next step') + '>' + icon('right') + '</button>' +
     '</span></div>' +
-    '<div class="deck-figure">' + picture(f, n, picked.scrubbed) + '</div>' +
+    '<div class="deck-figure">' + figure(picked, f, n) + '</div>' +
     '<div class="card-pad deck-body"><h3 id="deck-caption">' + esc(f.caption) + '</h3>' +
     status(f) +
     (f.url ? '<p class="deck-url mono">' + esc(f.url) + '</p>' : '') +
     (f.detail && f.detail !== f.ref ? '<div class="frame-detail">' + esc(f.detail) + '</div>' : '') + check +
     flagBox(picked.key, f, n) + scrubTools(picked.key, f, n) + '</div>' +
-    '<ol class="thumbs" aria-label="Steps">' + thumbs + '</ol></section>'
+    '<ol class="thumbs" data-shows="thumbs" aria-label="Steps">' + thumbs + '</ol>' + lightbox(picked, f, i) + '</section>'
 }
 
 // A slot in the head: an icon with its name, doing the same thing in every state, so nothing up
@@ -172,7 +219,7 @@ export function montageView(s, ctx) {
     return '<div class="case-head"><h1>Montage</h1><div class="case-acts"><button class="btn btn-primary" data-act="montageCreate">' + icon('spark') + 'Create montage</button></div></div>' +
       '<p class="case-meta">' + where.join('<span class="sep" aria-hidden="true"></span>') + '</p>' +
       '<div class="section"><div class="empty"><span class="empty-icon">' + icon('film') + '</span><strong>No montage for this repo yet</strong>' +
-      '<span>Claude walks the flow and Trellis screenshots each step. Flag anything off, then keep it as a PDF.</span></div></div>' +
+      '<span>Claude walks the flow and Trellis screenshots each step. Flag anything off, then keep it as a PDF or attach it to the pull request.</span></div></div>' +
       (m.storage ? '<div class="row-end storage"><span class="hint">Screenshots on this machine: ' + esc(m.storage) + '</span><button class="link-btn" data-act="scratchClear">Clear finished captures</button></div>' : '')
   }
   var pick = m.list.length > 1
@@ -184,7 +231,7 @@ export function montageView(s, ctx) {
   var meta = where.concat([
     plural(picked.frames.length, 'step'),
     picked.flagged ? picked.flagged + ' flagged' : '',
-    picked.pdf ? 'PDF ready' : '',
+    picked.attached ? 'On ' + esc(picked.attached) : picked.pdf ? 'PDF ready' : '',
     picked.video ? 'Video ready' : picked.gif ? 'GIF ready' : '',
     picked.qa ? 'QA checklist' : '',
     picked.scrubbed ? 'Scrubbed' + (picked.unread ? ', ' + plural(picked.unread, 'step') + " couldn't be read" : '') : '',
@@ -200,6 +247,7 @@ export function montageView(s, ctx) {
     : picked.gif || picked.canGif ? slot('gif', 'Open the GIF', ' data-act="montageGif"' + key) : ''
   var acts = '<div class="case-acts">' +
     slot('file', 'Open the PDF', ' data-act="montagePdf"' + key) +
+    slot('mr', 'Attach to the pull request', ' data-act="montageAttach"' + key) +
     (picked.canScrub ? slot('broom', 'Scrub', ' data-act="montageScrub" aria-pressed="' + (picked.scrubbed === true) + '"' + key) : '') +
     motion + more(picked, m.storage) + status + '</div>'
   var confirm = ui.confirm === 'montage-' + picked.key

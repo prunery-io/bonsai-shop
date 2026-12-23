@@ -1,5 +1,5 @@
-// Jobs: work that takes longer than a press, such as building a montage's PDF or its video. A job is a record in state the page draws as a progress row; the work itself runs on the
-// clock outside any hook, steps the record as it goes and checks between steps whether the person
+// Jobs: work that takes longer than a press, such as building a montage's PDF or attaching it. A job
+// is a record in state the page draws as a progress row; the work itself runs on the clock outside any hook, steps the record as it goes and checks between steps whether the person
 // cancelled it.
 
 import { atom, read, update } from 'claude-code'
@@ -34,6 +34,11 @@ export async function closeJob($, id, { failed = false, note = '' } = {}) {
 export async function cancelJob($, id) {
   const now = await $.clock.now()
   await update($, jobsAtom, list => list.map(j => (j.id === id && j.state === 'running' ? { ...j, state: 'cancelled', note: 'Cancelled', endedAt: now } : j)))
+}
+
+// Whether this job is still on, since a cancel closes it while its work runs
+export async function isRunning($, id) {
+  return (await read($, jobsAtom)).some(j => j.id === id && j.state === 'running')
 }
 
 // Whether a job of this kind is already running for this thing

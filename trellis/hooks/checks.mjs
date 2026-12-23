@@ -1,20 +1,21 @@
 // The line: the work, then the checks one at a time. Sending, advancing on turn ends, the
-// person's presses on the line, and the words the bar and the Work page show for it.
+// person's presses on the line, and what the Work page draws of it.
 
 import {
-  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isSuggested, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, outgoing, patchStep, pause, piecesIn, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
+  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isSuggested, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, noteOf, outgoing, patchStep, pause, piecesIn, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
 } from './line.mjs'
 import { isBusy, notice, readLine, updateLine, updateView } from './state.mjs'
 import { publish } from './app.mjs'
 import { afterMontage, endMotion } from './montage.mjs'
 import { PIECE_ADDED, addPiece, goPieces, mergeNote, piecePress, piecesSlice, spawnReady } from './pieces.mjs'
 import { sendText } from './steps.mjs'
+import { summary } from './summary.mjs'
 import { dueHere, suggestedSteps } from './work.mjs'
 
 export const ACTION_LABEL = {
   done: 'Done',
   start: 'Start now',
-  next: 'Next check',
+  next: 'Next step',
   continue: 'Continue',
   retry: 'Retry',
   again: 'Run again',
@@ -166,9 +167,20 @@ export function workHint(line) {
 // The person's Done, Next, or Claude's done tool
 export async function done($, by, said = {}) {
   const line = await readLine($)
+  const failed = by === 'claude' && said.verdict === 'found'
+  const note = noteOf(said)
+  // A move that didn't happen stops the line, so nothing after it runs as if it had
+  const stuck = failed && line.phase === 'checks' && current(line)
+  if (stuck && kindOf(stuck) === 'move') {
+    await updateLine($, l => pause(patchStep(l, stuck.id, { state: 'failed', ended: false }), 'failed', note || `${stuck.label} didn't go through`))
+    void publish($)
+    return 'Marked as not done. The line waits for the person.'
+  }
+  // Something run by hand while the work is still open says nothing about the work
+  if (failed && line.phase !== 'checks') return 'Nothing in the line to mark. The work is still open.'
   if (line.phase === 'checks') {
     const step = current(line)
-    const verdict = step && kindOf(step) === 'check' && by === 'claude' ? { found: said.verdict === 'found', note: String(said.note || '').replace(/\s+/g, ' ').trim().slice(0, 300), anyway: false } : null
+    const verdict = step && kindOf(step) === 'check' && by === 'claude' ? { found: failed, note, anyway: false } : null
     await updateLine($, l => {
       let out = step ? patchStep(l, step.id, { ended: true, ...(verdict ? { verdict } : {}) }) : by === 'you' ? { ...l, go: true } : l
       if (l.waiting === 'open' || by === 'you') out = { ...out, waiting: null, error: null }
@@ -246,10 +258,12 @@ export async function addStep($, raw, at = {}) {
     if (home && !FINISHED.has(home.state) && !step.piece) step.piece = home.id
     target = null
   }
-  const ahead = target ? !!target.before : at.ahead ?? step.before
+  // A move that usually runs ahead of the work lands where it was added once the work has started
+  const ahead = target ? !!target.before : at.ahead ?? (!!step.before && !workStarted(line))
+  step.before = ahead
   if (ahead && !step.piece && workStarted(line)) return 'The work has already started, so nothing more goes ahead of it'
   await updateLine($, l => {
-    const steps = at.before || at.ahead !== undefined ? insertStep(l, step, at.before || null, { piece: step.piece, before: at.ahead ?? step.before }).steps : placed(l.steps, step)
+    const steps = at.before || at.ahead !== undefined ? insertStep(l, step, at.before || null, { piece: step.piece, before: at.ahead }).steps : placed(l.steps, step)
     return { ...l, steps, phase: l.phase === 'done' && !step.piece && !step.before ? 'checks' : l.phase }
   })
   kick($)
@@ -361,67 +375,6 @@ async function fill($, id, blank, raw) {
 }
 
 // ---------- what the line says ----------
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
-
-function piecesSummary(line) {
-  const count = state => line.pieces.filter(p => p.state === state).length
-  const n = line.pieces.length
-  if (!line.forking) {
-    return { stage: 'Work', note: `${plural(n, 'piece')} lined up`, tone: 'neutral', action: 'done', pageAction: 'start' }
-  }
-  const failed = count('failed')
-  const held = count('held')
-  const parts = [plural(n, 'piece'), count('run') && `${count('run')} running`, count('next') && `${count('next')} waiting`, held && `${held} held`, failed && `${failed} failed`, count('done') && `${count('done')} in`]
-  const note = parts.filter(Boolean).join(' · ')
-  if (failed) return { stage: 'Pieces', note, tone: 'critical', action: 'retry', pageAction: 'retry' }
-  if (held) return { stage: 'Pieces', note, tone: 'warning', action: 'continue', pageAction: 'continue' }
-  return { stage: 'Pieces', note, tone: 'info', action: null, pageAction: null }
-}
-
-export function summary(line) {
-  const main = mainSteps(line)
-  const total = main.length
-  const step = current(line) || upNext(line)
-  const pos = step ? main.indexOf(step) + 1 : total
-  const of = `Check ${pos} of ${total}`
-  if (line.phase === 'work' && line.pieces.length && !line.ending) return piecesSummary(line)
-  if (line.phase === 'work') {
-    if (line.ending) return { stage: 'Work', note: 'Checks start when this turn ends', tone: 'info', action: null, pageAction: null }
-    return {
-      stage: 'Work',
-      note: total ? `${total} check${total === 1 ? '' : 's'} after the work` : 'No checks lined up',
-      tone: 'neutral',
-      action: 'done',
-      pageAction: total ? 'start' : null,
-    }
-  }
-  if (line.phase === 'done') {
-    const skipped = line.steps.filter(x => x.state === 'skipped').length
-    return {
-      stage: 'Done',
-      note: total ? `${total - skipped} completed${skipped ? `, ${skipped} skipped` : ''}` : 'No checks were lined up',
-      tone: 'success',
-      action: null,
-      pageAction: total ? 'again' : null,
-    }
-  }
-  const label = step?.label || 'the next check'
-  switch (line.waiting) {
-    case 'open': return { stage: of, note: `${label} is waiting to be marked done`, tone: 'warning', action: 'next', pageAction: 'next' }
-    case 'hold': return { stage: of, note: `Held before ${label}`, tone: 'warning', action: 'continue', pageAction: 'continue' }
-    case 'you': return { stage: of, note: `Paused before ${label}`, tone: 'warning', action: 'continue', pageAction: 'continue' }
-    case 'fill': return { stage: of, note: `${label} needs its blanks filled`, tone: 'warning', action: null, pageAction: null }
-    case 'found': {
-      const found = step ? findingsOf(line, step.id) : []
-      const n = found.length
-      return { stage: `${found[0]?.label || 'A check'} found ${n > 1 ? `${n} problems` : 'a problem'}`, note: `${label} waits for a fix, or for you`, tone: 'critical', action: 'fix', pageAction: 'fix', also: 'anyway' }
-    }
-    case 'failed': return { stage: `Check ${pos} failed`, note: line.error || label, tone: 'critical', action: 'retry', pageAction: 'retry' }
-    case 'stopped': return { stage: `Check ${pos} stopped`, note: `${label} was interrupted`, tone: 'warning', action: 'continue', pageAction: 'continue' }
-    default: return { stage: of, note: label, tone: 'info', action: null, pageAction: null }
-  }
-}
 
 // Where the line stands, as a press saw it: a press made against an older line is dropped, so a
 // double click on Done can't also finish the check the first click started

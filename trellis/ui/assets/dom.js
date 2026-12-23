@@ -42,6 +42,42 @@ const PATHS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5v.4M12 17h.01"/>',
 }
+// The steps' own icons: the passes by role, then the other checks Trellis ships
+const STEP_PATHS = {
+  accessibility: '<circle cx="12" cy="4.5" r="1.25" fill="currentColor" stroke="none"/><path d="M4 9.5h16M12 9.5v5M7 20l5-5.5 5 5.5"/>',
+  security: '<path d="m12 3 8 3v6c0 4.5-4 7.5-8 9-4-1.5-8-4.5-8-9V6z"/>',
+  durability: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.64 5.64 3.53 3.53M14.83 14.83l3.53 3.53M5.64 18.36l3.53-3.53M14.83 9.17l3.53-3.53"/>',
+  acceptance: '<path d="M9 15v-4a4 4 0 1 1 6 0v4M6 15h12l2 6H4z"/>',
+  housekeeping: '<path d="M9 9V3h11v4h-6v2l3 5v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5l4-5ZM17 7l2 4"/>',
+  gates: '<rect x="3" y="6" width="18" height="6" rx="1"/><path d="m8 12 4-6M4 12v9M20 12v9"/>',
+  tone: '<path d="M7 3v7a5 5 0 0 0 10 0V3M12 15v6"/>',
+  qa: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M8 7v4M13 7v3M18 7v4"/>',
+  explain: '<path d="M9 17v-2a6.5 6.5 0 1 1 6 0v2ZM9 21h6"/>',
+  book: '<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1ZM12 6v14"/>',
+}
+
+function drawnFrom(set, name) {
+  return Object.hasOwn(set, name) ? '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + set[name] + '</svg>' : ''
+}
+
+// An icon by its name, from the steps' set or the app's, or nothing when neither has it
+export function iconNamed(name) {
+  return drawnFrom(STEP_PATHS, name) || drawnFrom(PATHS, name)
+}
+
+// The steps Trellis ships whose id isn't already the name of their icon
+const ICON_OF = {
+  montage: 'film', review: 'search', 'pr-status': 'mr', drift: 'file', plan: 'steps', premortem: 'flag', look: 'search', compare: 'copy', repo: 'book',
+  worktree: 'copy', sync: 'refresh', push: 'share', pr: 'mr', fix: 'pencil', simplify: 'broom',
+}
+
+// A toolkit step's own icon: the one its toolkit names, by name or as an emoji, else the one Trellis
+// ships for it. Nothing when it has none, so each place says what to show instead
+export function stepIcon(m) {
+  const own = String(m.icon || '')
+  if (own && !/^[a-z]/.test(own)) return '<span class="icon-own" aria-hidden="true">' + esc(own) + '</span>'
+  return iconNamed(own) || iconNamed(Object.hasOwn(ICON_OF, m.id) ? ICON_OF[m.id] : m.id)
+}
 export const FRAME_ICON = { commit: 'commit', ticket: 'ticket', mr: 'mr', file: 'file', shot: 'shot', note: 'note' }
 
 export function icon(name) {
@@ -98,6 +134,8 @@ var GROW_MIN = 84
 var GROW_MAX = 320
 
 export function grow(el) {
+  // The add sheet's box fills the sheet instead
+  if (el.closest('.ins-open')) return
   el.style.height = 'auto'
   el.style.height = Math.min(GROW_MAX, Math.max(GROW_MIN, el.scrollHeight + 2)) + 'px'
 }

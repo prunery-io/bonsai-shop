@@ -44,6 +44,14 @@ async function dirs($) {
     mine: `${home}/${TRELLIS_DIR}/toolkits`,
   }
 }
+// An icon by name, or one emoji. The page draws nothing it doesn't know
+const EMOJI = /^\p{Extended_Pictographic}/u
+const iconOf = value => {
+  const own = clean(value, 24)
+  if (/^[a-z][a-z-]*$/.test(own)) return own
+  const [first] = new Intl.Segmenter().segment(own)
+  return first && EMOJI.test(first.segment) ? first.segment : ''
+}
 const normalizeMove = (raw, n) => {
   const text = String(raw?.run ?? raw?.text ?? '')
     .trim()
@@ -58,7 +66,8 @@ const normalizeMove = (raw, n) => {
     // Added as a check, it waits for the person before it runs
     pause: raw.pause === true,
     group: clean(raw.group, 24),
-    // A move changes something; anything else is a check, which looks and ends with a verdict
+    icon: iconOf(raw.icon),
+    // A check ends with a verdict and may fix what it finds; a move just does its thing
     kind: raw.kind === 'move' ? 'move' : 'check',
     // A move that runs ahead of the work, such as a new branch
     at: raw.at === 'before' ? 'before' : '',
@@ -90,7 +99,7 @@ const kitFile = kit => ({
   id: kit.id,
   label: kit.label,
   ...(kit.about ? { about: kit.about } : {}),
-  moves: kit.moves.map(m => ({ id: m.id, label: m.label, run: m.text, ...(m.pause ? { pause: true } : {}), ...(m.group ? { group: m.group } : {}), ...(m.kind === 'move' ? { kind: 'move' } : {}), ...(m.at ? { at: m.at } : {}), ...(m.wants?.length ? { wants: m.wants } : {}) })),
+  moves: kit.moves.map(m => ({ id: m.id, label: m.label, run: m.text, ...(m.pause ? { pause: true } : {}), ...(m.group ? { group: m.group } : {}), ...(m.icon ? { icon: m.icon } : {}), ...(m.kind === 'move' ? { kind: 'move' } : {}), ...(m.at ? { at: m.at } : {}), ...(m.wants?.length ? { wants: m.wants } : {}) })),
   ...(kit.groups?.length ? { groups: kit.groups } : {}),
   ...(kit.checks.length ? { checks: kit.checks } : {}),
 })

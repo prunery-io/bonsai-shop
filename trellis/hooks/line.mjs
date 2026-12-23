@@ -1,8 +1,8 @@
 // A session's line of steps: the work first, then the checks one at a time. Pure functions over a
 // Line value; register.mjs owns sending and the turn events.
 //
-// A step is a move or a check. A move changes something (a fix, a commit, a push); a check looks and
-// ends with a verdict. The checks between a move and the move before it are that move's checks, and
+// A step is a move or a check. A check ends with a verdict and may fix what it finds; a move just
+// does its thing (a fix, a commit, a push). The checks between a move and the move before it are that move's checks, and
 // a check that found something stops the line in front of that move. A move marked `before` runs
 // ahead of the work, such as a new branch. The work itself is not a step: `work` holds what it is,
 // and the page draws it as the row the `before` moves sit above.
@@ -165,6 +165,9 @@ export const resolved = step => step.text.replace(BLANK, (whole, blank) => step.
 // Commands go out bare, the way you'd type them; prompts carry the done hint
 export const outgoing = step => (step.command ? resolved(step) : `${resolved(step)}\n\n${kindOf(step) === 'check' ? CHECK_HINT : DONE_HINT}`)
 export const FINISHED = new Set(['done', 'skipped'])
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+// What a done call's note is kept as: one line, short enough for a row
+export const noteOf = said => String(said.note || '').replace(/\s+/g, ' ').trim().slice(0, 300)
 export const mainSteps = line => line.steps.filter(s => !s.piece)
 export const pieceSteps = (line, id) => line.steps.filter(s => s.piece === id)
 export const current = line => mainSteps(line).find(s => s.state === 'run') || null
@@ -302,11 +305,13 @@ export function retext(step, text) {
 }
 
 // A new step put before a waiting one, in that one's group, or at the end of the group named
+// A move that usually runs ahead of the work goes where it was added once the work has started, since
+// nothing can run ahead of it by then
 export function insertStep(line, step, before = null, where = {}) {
   if (!step || line.steps.length >= STEPS_MAX) return line
   const target = before ? line.steps.find(s => s.id === before) : null
   if (target && target.state !== 'next') return line
-  const placed = target ? { ...step, piece: target.piece || null, before: !!target.before } : { ...step, piece: where.piece || null, before: where.before ?? step.before }
+  const placed = target ? { ...step, piece: target.piece || null, before: !!target.before } : { ...step, piece: where.piece || null, before: where.before ?? (!!step.before && !workStarted(line)) }
   const steps = line.steps.slice()
   if (target) steps.splice(steps.indexOf(target), 0, placed)
   else {

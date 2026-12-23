@@ -24,7 +24,7 @@ const DONE_TOOL = {
     type: 'object',
     properties: {
       note: { type: 'string', description: 'One line on what finished, or for a check that found something, what is still wrong' },
-      verdict: { type: 'string', enum: ['pass', 'found'], description: 'For a check: pass when it came back clean or you fixed what it found, found when something is still wrong' },
+      verdict: { type: 'string', enum: ['pass', 'found'], description: 'For a check: pass when it came back clean or you fixed what it found, found when something is still wrong. For a move, such as a commit: found when it did not happen, which stops the line' },
       piece: { type: 'string', description: 'The piece id your prompt gave you, when you are running a Trellis piece' },
     },
   },
@@ -124,6 +124,7 @@ async function handle($, a) {
     case 'montageFlag':
     case 'montageFix':
     case 'montagePdf':
+    case 'montageAttach':
     case 'montageGif':
     case 'montageScrub':
     case 'montageCover':

@@ -1,8 +1,8 @@
 # Trellis
 
-A Claude Code plugin that gives the work something to climb: checks lined up to run after it, pieces that run side by side, and montages that prove it landed.
+A Claude Code plugin that gives the work something to climb: moves and checks lined up around it, pieces that run side by side, and montages that prove it landed.
 
-![The Trellis app on the Checks tab, with three pieces running and the queue underneath](../assets/trellis/app@2x.png)
+![The Trellis app on the Work tab, with the work running and its moves and checks in the queue](../assets/trellis/app@2x.png)
 
 <!-- kicker: What's in it -->
 ## The App
@@ -11,7 +11,7 @@ Trellis is a small local app that sits beside your Claude Code session. Each tab
 
 | Tab | What it's for | Read more |
 |---|---|---|
-| Checks | Where the work stands, what to do, and the checks that run after it | [Work and Checks](checks.md) |
+| Work | Where the work stands, what to do, and the line of moves and checks around it | [Work, Moves and Checks](checks.md) |
 | Montage | Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video | [Montages](montages.md) |
 | Toolkits | Ready-made checks and moves, plus every skill and command in your session | [Toolkits](toolkits.md) |
 | Steps | Which skill runs each review pass, Shears' or one of yours | [Passes and Steps](passes.md) |
@@ -37,13 +37,14 @@ Then start a new session. Trellis runs Shears' reviewers as its passes and Shear
 
 - **Node** Version 18 or later on your `PATH` to run the app.
 - **Chrome or Edge** Already installed. Trellis uses it to build PDFs, GIFs and video, and to scrub screenshots. Nothing extra gets downloaded.
+- **gh or glab** Only for Open PR, PR status and attaching a montage, signed in with your own login.
 - **Codex CLI** Only for Stitch with GPT on a tone, signed in with your own login.
 - **Claude Desktop** For the app and the bar. In a terminal nothing draws, and `/trellis` answers in text.
 
 <!-- kicker: Step 2 -->
 ## Open It
 
-Run `/trellis` to open the app on the Checks tab in the side panel's browser on Claude Desktop. Until you do, Trellis stays out of the way: no bar, and Claude has no `done` or `split` tool. To have it open at the start of every session, turn on **On in every session** in the plugin settings under `/config`.
+Run `/trellis` to open the app on the Work tab in the side panel's browser on Claude Desktop. Until you do, Trellis stays out of the way: no bar, and Claude has no `done` or `split` tool. To have it open at the start of every session, turn on **On in every session** in the plugin settings under `/config`.
 
 `/trellis montage`, `/trellis toolkits` and the other tab names open straight to that tab.
 
@@ -52,20 +53,35 @@ Run `/trellis` to open the app on the Checks tab in the side panel's browser on 
 
 Once the app is open, a bar sits above Claude's prompt box so you can see where things stand without switching to the app.
 
-- **Top row** A dot for the work, then one dot per piece and per check, then the stage and what's happening, like **Check 2 of 3** and **Fix**.
-- **Checks and Montage** Open that tab of the app.
-- **The one action** Whatever moves things along right now: **Done**, **Next check**, **Continue**, **Retry** or **Run again**. It only shows up when there's something to press.
-- **Create montage** Shows once every check is done.
+- **Top row** A dot for the work, then one dot per piece and per step, then the stage and what's happening, like **Check 2 of 5** and **Run the gates**, or **Commit** and **Running**.
+- **Checks and Montage** Open the app. Checks goes to the Work tab, Montage to its own.
+- **The one action** Whatever moves things along right now: **Done**, **Next step**, **Continue**, **Fix and recheck**, **Retry** or **Run again**. It only shows up when there's something to press.
+- **Create montage** Shows once the whole line is done.
 - **Run passes** Shows when the files you changed call for review passes, and runs all of them in one go. See [Passes and Steps](passes.md).
+
+<!-- kicker: In a narrow panel -->
+## The Slim View
+
+Drag the side panel narrow and the Work tab turns into the whole line at a glance, one row per step. Drag it wide and the full view comes back.
+
+- **Each row** The marker, the name, and what came of it, like **Removed 2 stray logs**. A hand means the line pauses before that step.
+- **What to press** Sits on the step it's about: **Mark done** on the one running, **Continue** on the one it paused at, **Fix and recheck** and **Run anyway** on a blocked move.
+- **Press a name** The row opens with its prompt, pause, order arrows and remove. A piece opens to show its checks.
+- **Screenshots** This branch's montage shows as a strip under the line. Press one to open it big.
+
+![The slim view stopped at Commit, with what Security found and Fix and recheck right under it](../assets/trellis/slim@2x.png)
+
+The Work box shows until there's work to follow, then makes room for the line.
 
 <!-- kicker: Five minutes -->
 ## Try It
 
-1. Run `/trellis` to open the Checks tab.
-2. Scroll to **Add a check**, pick the **Code** toolkit and press **Add defaults**. The review passes, the gates, a code review and a montage land in the **Queue**.
-3. Drag a check by its number to change the order, or use its up and down arrows.
-4. In **Work**, describe a change and press **Start**. Claude does the work, marks it done, and the checks run one at a time.
-5. When they're done, press **Create montage** on the bar. Claude walks the change in the browser and the screenshots land on the Montage tab.
+1. Run `/trellis` to open the Work tab.
+2. Press **Add defaults** above the **Queue**. The review passes, the gates, a code review and a montage land in it.
+3. Press **Add** at the end of the queue and pick **Commit**. The checks above it become its checks, and it waits for them.
+4. Drag a step by its marker to change the order, or use its up and down arrows.
+5. In **Work**, describe a change and press **Start**. Claude does the work, marks it done, and the line runs one step at a time.
+6. The line stops before Commit, which arrives with **Pause before** on. Press **Continue** when you're happy with what the checks said.
 
 <!-- kicker: Later -->
 ## Update and Uninstall

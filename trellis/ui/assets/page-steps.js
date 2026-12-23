@@ -1,7 +1,7 @@
 // The Steps page: each step is a role that shears' reviewer fills, or a skill of the person's own,
 // for all of the work or for one lane of it.
 
-import { args, esc, explained, icon, named } from './dom.js'
+import { args, esc, explained, icon, named, iconNamed } from './dom.js'
 
 // Set at the start of each view so the row builders below read them as they are now
 var ui, skills, lanes, explain
@@ -84,7 +84,7 @@ export function stepsView(state, ctx) {
   var rows = steps.map(function (s) {
     var shown = ui.step && ui.step.name === s.name
     var title = s.name.charAt(0).toUpperCase() + s.name.slice(1)
-    return '<li class="step-row"><div class="list-row"><div class="list-main"' + explained(explain, '/' + s.skill, title) + '>' +
+    return '<li class="step-row"><div class="list-row"><span class="marker" aria-hidden="true">' + iconNamed(s.name) + '</span><div class="list-main"' + explained(explain, '/' + s.skill, title) + '>' +
       '<div class="list-title"><span class="label">' + esc(title) + '</span></div>' +
       '<div class="list-sub">' + esc(s.description) + '</div>' +
       '<div class="list-meta">' + standing(s) + '</div></div>' +

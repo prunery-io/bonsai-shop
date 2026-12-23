@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { dropStep } from '../hooks/line.mjs'
+import { summary } from '../hooks/summary.mjs'
+import { blankLine, dropStep } from '../hooks/line.mjs'
 
 const line = () => ({
   pieces: [{ id: 'A', state: 'run' }, { id: 'B', state: 'done' }],
@@ -163,4 +164,27 @@ test('Words the person wrote take new words while waiting, the name follows only
   assert.equal(retext(makeStep({ label: 'Commit', text: 'Commit this work.' }), 'x'), null)
   assert.equal(retext({ ...typed, state: 'done' }, 'x'), null)
   assert.equal(retext(typed, '/trellis run'), null)
+})
+
+test('The status names a move and counts only checks, and a work that never sent says so', () => {
+  const check = over => ({ ...makeStep({ text: 'Run lint' }), label: 'Lint', ...over })
+  const move = over => ({ ...makeStep({ text: 'Commit this work' }), label: 'Commit', kind: 'move', ...over })
+  const at = (steps, over = {}) => { const s = summary({ ...blankLine(), phase: 'checks', steps, ...over }); return `${s.stage} | ${s.note}` }
+  assert.equal(at([check({ state: 'done' }), check({ state: 'run' }), move()]), 'Check 2 of 2 | Lint')
+  assert.equal(at([check({ state: 'done' }), move({ state: 'run' })]), 'Commit | Running')
+  assert.equal(at([check({ state: 'done' }), move()], { waiting: 'hold' }), 'Commit | Waiting for you')
+  assert.equal(at([check({ state: 'done' }), move()], { waiting: 'failed', error: 'No answer' }), 'Commit failed | No answer')
+  assert.equal(at([check({ state: 'failed' }), check(), move()], { waiting: 'failed', error: 'No answer' }), 'Check 1 failed | No answer')
+  assert.equal(at([move({ state: 'failed' }), check()], { waiting: 'failed', error: 'A hook refused' }), 'Commit failed | A hook refused')
+  assert.equal(at([move({ label: 'New branch', before: true, state: 'run' }), check()], { pendingWork: 'Fix it' }), 'New branch | Running')
+  assert.equal(at([check()], { pendingWork: 'Fix it', waiting: 'failed', error: 'No answer' }), "The work didn't send | No answer")
+  assert.equal(at([check(), check(), move()], { phase: 'work' }), 'Work | 2 checks and 1 move after the work')
+})
+
+test('A move that runs ahead of the work goes where it was added once the work has started', () => {
+  const branch = { ...makeStep({ text: 'Create a branch' }), id: 'b', kind: 'move', before: true }
+  const line = { ...blankLine(), steps: [{ ...makeStep({ text: 'Run lint' }), id: 'l' }] }
+  const at = l => insertStep(l, branch).steps.map(s => `${s.id}${s.before ? ' ahead' : ''}`)
+  assert.deepEqual(at(line), ['b ahead', 'l'])
+  assert.deepEqual(at({ ...line, work: { text: 'Fix it' } }), ['l', 'b'])
 })

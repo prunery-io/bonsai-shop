@@ -4,70 +4,201 @@
       "label": "Define",
       "about": "Tickets, specs, requirements and decisions. No code",
       "suggests": [],
-      "paths": ["**/specs/**", "**/adr/**", "**/decisions/**", "**/requirements/**", "**/*.adr.md"]
+      "places": [
+        "adr", "adrs", "decision-records", "rfcs", "prds", ".github/ISSUE_TEMPLATE", ".gitlab/issue_templates"
+      ],
+      "types": [".adr.md", ".rfc.md", ".prd.md", ".feature.md", ".reqif"],
+      "papers": ["specs", "spec", "requirements", "tickets", "decisions", "proposals", "rfc", "prd"]
     },
     "ux": {
       "label": "UX",
       "about": "Design tokens, styles, copy, icons and other assets",
       "suggests": ["accessibility", "acceptance", "montage"],
-      "paths": [
-        "**/*.css", "**/*.scss", "**/*.sass", "**/*.less", "**/tokens/**", "**/theme/**", "**/assets/**",
-        "**/*.svg", "**/*.png", "**/*.jpg", "**/*.webp", "**/*.fig", "**/i18n/**", "**/locales/**"
+      "names": ["*.tokens.json"],
+      "places": [
+        "i18n", "locales", "locale", "*.xcassets", "res/drawable*", "res/mipmap*", "fonts", "lottie", "design-tokens"
+      ],
+      "types": [
+        ".css", ".scss", ".sass", ".less", ".styl", ".pcss", ".postcss", ".fig", ".sketch", ".xd", ".psd", ".psb",
+        ".ai", ".indd", ".idml", ".afdesign", ".afphoto", ".afpub", ".xcf", ".kra", ".procreate", ".penpot",
+        ".aseprite", ".cdr", ".eps", ".ttf", ".otf", ".woff", ".woff2", ".eot", ".ttc", ".riv", ".lottie", ".aep",
+        ".mjml", ".resx", ".xlf", ".xliff", ".po", ".pot", ".strings", ".xcstrings", ".arb", ".ico", ".icns", ".cur"
+      ],
+      "folders": ["theme", "themes", "styles", "icons"],
+      "loose": [
+        ".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".jxl",
+        ".apng", ".mp3", ".wav", ".ogg", ".flac", ".aac", ".m4a", ".mp4", ".mov", ".webm", ".avi", ".mkv", ".m4v"
       ]
     },
     "frontend": {
       "label": "Frontend",
       "about": "Components, pages, routing and client-side code",
-      "suggests": ["acceptance", "accessibility", "montage"],
-      "paths": [
-        "**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.astro", "**/*.html",
-        "**/components/**", "**/pages/**", "**/views/**", "**/client/**", "**/web/**", "**/frontend/**"
-      ]
+      "suggests": ["security", "accessibility", "acceptance", "montage"],
+      "names": [
+        "+page.ts", "+layout.ts", "manifest.webmanifest", "service-worker.js", "AndroidManifest.xml",
+        "PrivacyInfo.xcprivacy", "project.godot", "angular.json", "next.config.*", "vite.config.*", "webpack.config.*",
+        "tailwind.config.*", "postcss.config.*", "svelte.config.*", "astro.config.*", "nuxt.config.*"
+      ],
+      "places": [
+        "app/javascript", "content_scripts", "res/layout", "res/navigation", "res/menu", "androidMain", "iosMain",
+        "lwc", "aura"
+      ],
+      "types": [
+        ".tsx", ".jsx", ".vue", ".svelte", ".astro", ".marko", ".riot", ".gjs", ".gts", ".elm", ".razor", ".razor.css",
+        ".razor.js", ".cshtml", ".vbhtml", ".aspx", ".ascx", ".master", ".jsp", ".jspx", ".jspf", ".ftl", ".ftlh",
+        ".gsp", ".mustache", ".hbs", ".handlebars", ".ejs", ".pug", ".haml", ".slim", ".erb", ".liquid", ".twig",
+        ".blade.php", ".latte", ".mako", ".njk", ".gohtml", ".component.ts", ".component.html", ".component.js",
+        ".directive.ts", ".pipe.ts", ".storyboard", ".xib", ".axaml", ".axaml.cs", ".xaml", ".xaml.cs", ".xaml.vb",
+        ".dfm", ".qml", ".slint", ".fxml", ".tscn", ".unity", ".prefab", ".uxml", ".cljs", ".stories.tsx",
+        ".stories.ts", ".stories.jsx", ".stories.js"
+      ],
+      "folders": [
+        "components", "pages", "views", "layouts", "composables", "client", "frontend", "web", "src/app",
+        "src/renderer", "browser"
+      ],
+      "loose": [".html", ".htm", ".xhtml"]
     },
     "backend": {
       "label": "Backend",
       "about": "Services, APIs, jobs and server-side logic",
       "suggests": ["security", "durability", "gates"],
-      "paths": [
-        "**/*.cs", "**/*.csproj", "**/*.go", "**/*.py", "**/*.java", "**/*.kt", "**/*.rb", "**/*.php", "**/*.rs",
-        "**/api/**", "**/server/**", "**/services/**", "**/backend/**", "**/functions/**", "**/jobs/**"
-      ]
+      "names": [
+        "+page.server.ts", "+page.server.js", "+layout.server.ts", "+server.ts", "+server.js", "hooks.server.ts",
+        "route.ts", "application.properties", "application.yml", "application.yaml", "appsettings.json",
+        "appsettings.*.json", "web.config", "app.config", "struts.xml", "faces-config.xml", "web.xml", "config.ru",
+        "go.mod", "nest-cli.json", "openapi.yaml", "openapi.yml", "openapi.json", "swagger.yaml", "swagger.yml",
+        "swagger.json", "asyncapi.yaml", "asyncapi.yml", "buf.yaml", "buf.gen.yaml"
+      ],
+      "places": ["netlify/functions", "supabase/functions", "app/mailers", "app/channels", "src-tauri"],
+      "types": [
+        ".cs", ".csx", ".vb", ".fs", ".fsx", ".csproj", ".vbproj", ".fsproj", ".asmx", ".ashx", ".asax", ".svc",
+        ".java", ".scala", ".groovy", ".clj", ".py", ".pyi", ".pyx", ".rb", ".rake", ".php", ".go", ".rs", ".zig",
+        ".nim", ".cr", ".ex", ".exs", ".erl", ".hrl", ".gleam", ".hs", ".sol", ".cbl", ".cob", ".rpgle", ".abap",
+        ".cfc", ".cfm", ".pm", ".cgi", ".trigger", ".openapi.yaml", ".openapi.json", ".asyncapi.yaml", ".graphqls",
+        ".proto", ".wsdl", ".wadl", ".thrift", ".avdl", ".capnp", ".smithy", ".tsp", ".raml", ".controller.ts",
+        ".controller.js", ".resolver.ts", ".dto.ts"
+      ],
+      "folders": ["api", "server", "backend", "jobs", "controllers", "middleware", "microservices"]
     },
     "data": {
       "label": "Data",
       "about": "Schema, migrations, queries and seed data",
       "suggests": ["security", "durability"],
-      "paths": ["**/migrations/**", "**/*.sql", "**/schema/**", "**/seeds/**", "**/*.prisma", "**/dbt/**"]
+      "names": [
+        "persistence.xml", "alembic.ini", "schema.rb", "structure.sql", "drizzle.config.*", "knexfile.*",
+        "ormconfig.json", "liquibase.properties", "flyway.conf", "flyway.toml", "atlas.hcl", "firestore.indexes.json",
+        "dbt_project.yml", "Snakefile", "dvc.yaml", "MLproject"
+      ],
+      "places": [
+        "migrations", "migrate", "seeds", "seeders", "prisma", "drizzle", "alembic", "dbt", "*.xcdatamodeld"
+      ],
+      "types": [
+        ".sql", ".ddl", ".dml", ".psql", ".pgsql", ".tsql", ".pls", ".plsql", ".pks", ".pkb", ".cypher", ".sparql",
+        ".surql", ".prql", ".kql", ".dbml", ".sqlproj", ".dacpac", ".bacpac", ".dtsx", ".prisma", ".zmodel", ".edmx",
+        ".hbm.xml", ".lkml", ".lookml", ".malloy", ".ktr", ".kjb", ".ipynb", ".parquet", ".avro", ".arrow", ".feather",
+        ".sqlite", ".sqlite3", ".duckdb", ".h5", ".hdf5", ".npy", ".npz", ".pickle", ".joblib", ".ckpt", ".safetensors",
+        ".gguf", ".onnx", ".pbix", ".pbit", ".pbip", ".pbir", ".tmdl", ".dax", ".twb", ".twbx", ".tds", ".qvs", ".qvf",
+        ".geojson", ".object-meta.xml", ".field-meta.xml"
+      ],
+      "loose": [".csv", ".tsv"]
     },
     "infra": {
       "label": "Infra/DevOps",
-      "about": "CI/CD, containers, cloud and deploy config",
+      "about": "CI/CD, containers, cloud, secrets, packaging and release",
       "suggests": ["security", "durability"],
-      "paths": [
-        "**/*.tf", "**/*.tfvars", "**/*.bicep", "**/Dockerfile", "**/Dockerfile.*", "**/docker-compose*.yml",
-        "**/.gitlab-ci.yml", "**/.github/workflows/**", "**/helm/**", "**/k8s/**", "**/charts/**", "**/terraform/**",
-        "**/pipelines/**", "**/*.azure-pipelines.yml"
-      ]
+      "names": [
+        ".gitlab-ci.yml", ".gitlab-ci.yaml", "azure-pipelines*.yml", "azure-pipelines*.yaml", "bitbucket-pipelines.yml",
+        "Jenkinsfile", "Jenkinsfile.*", ".travis.yml", "appveyor.yml", ".appveyor.yml", ".drone.yml", ".woodpecker.yml",
+        "buildspec*.yml", "buildspec*.yaml", "appspec.yml", "appspec.yaml", "cloudbuild.yaml", "cloudbuild.yml",
+        "cloudbuild.json", "clouddeploy.yaml", "skaffold.yaml", ".goreleaser.yml", ".goreleaser.yaml", ".releaserc",
+        ".releaserc.*", "release.config.*", "release-please-config.json", ".release-please-manifest.json",
+        ".release-it.json", "renovate.json", "renovate.json5", ".renovaterc", ".renovaterc.json", "dependabot.yml",
+        "dependabot.yaml", "eas.json", "codemagic.yaml", "bitrise.yml", "Dockerfile", "Dockerfile.*", "Containerfile",
+        "Containerfile.*", ".dockerignore", ".containerignore", "docker-compose*.yml", "docker-compose*.yaml",
+        "compose.yml", "compose.yaml", "compose.*.yml", "compose.*.yaml", "docker-bake.hcl", "docker-bake.json",
+        "kustomization.yaml", "kustomization.yml", "Chart.yaml", "Pulumi.yaml", "Pulumi.*.yaml", "cdk.json",
+        "cdktf.json", "bicepconfig.json", "Puppetfile", "Vagrantfile", "Procfile", "serverless.yml", "serverless.yaml",
+        "serverless.ts", "serverless.json", "samconfig.toml", "sst.config.ts", "vercel.json", "netlify.toml",
+        "fly.toml", "render.yaml", "wrangler.toml", "wrangler.jsonc", "firebase.json", "nginx.conf", ".htaccess",
+        "httpd.conf", "Caddyfile", "haproxy.cfg", "traefik.yml", "traefik.yaml", "traefik.toml", "envoy.yaml", ".env.*",
+        ".envrc", ".dev.vars", "id_rsa", "id_ed25519", "lefthook.yml", "lefthook.yaml", ".pre-commit-config.yaml",
+        ".nvmrc", ".node-version", ".tool-versions", ".python-version", ".ruby-version", ".java-version", "mise.toml",
+        ".mise.toml", "rust-toolchain.toml", "global.json", "Brewfile", ".npmrc", ".npmignore", "nuget.config", ".snyk",
+        ".trivyignore", ".gitleaks.toml", ".semgrep.yml", "Makefile"
+      ],
+      "places": [
+        ".github/workflows", ".github/actions", ".gitlab/ci", ".azure-pipelines", ".azuredevops", ".pipelines",
+        ".circleci", ".buildkite", ".woodpecker", ".teamcity", ".forgejo/workflows", ".gitea/workflows", "fastlane",
+        "helm", "kustomize", "terraform", "pulumi", "cdk", "cloudformation", "ansible", "hieradata", "nginx", "k8s",
+        "kubernetes", ".husky", ".githooks", "PublishProfiles"
+      ],
+      "types": [
+        ".gitlab-ci.yml", ".azure-pipelines.yml", ".jenkinsfile", ".dockerfile", ".tf", ".tf.json", ".tfvars",
+        ".tfvars.json", ".tftpl", ".tofu", ".tfstate", ".tfplan", ".hcl", ".nomad", ".bicep", ".bicepparam", ".nix",
+        ".vhost", ".vcl", ".env", ".pem", ".pfx", ".p12", ".pvk", ".key", ".crt", ".cer", ".der", ".csr", ".p7b",
+        ".jks", ".keystore", ".ppk", ".kdbx", ".nuspec", ".podspec", ".zip", ".7z", ".rar", ".tar", ".tar.gz", ".tgz",
+        ".tar.bz2", ".tar.xz", ".tar.zst", ".gz", ".msi", ".msix", ".msixbundle", ".appx", ".appxbundle",
+        ".appinstaller", ".exe", ".dmg", ".pkg", ".deb", ".rpm", ".apk", ".aab", ".ipa", ".flatpak", ".appimage",
+        ".nupkg", ".snupkg", ".jar", ".war", ".ear", ".whl", ".gem", ".crate", ".vsix", ".crx", ".xpi", ".aar", ".iso",
+        ".ova", ".ovf", ".vhdx", ".vmdk", ".qcow2", ".pubxml", ".publishsettings", ".deployproj", ".wxs"
+      ],
+      "folders": ["infra", "deploy", "deployment", "deployments", "ops", "devops", ".docker", "docker"],
+      "loose": [".sh", ".bash", ".zsh", ".ps1", ".psm1", ".psd1", ".bat", ".cmd"]
     },
     "tests": {
       "label": "Tests/QA",
       "about": "Unit, integration and end-to-end tests, QA plans and their fixtures",
       "suggests": ["gates"],
-      "paths": [
-        "**/*.test.*", "**/*.spec.*", "**/tests/**", "**/test/**", "**/__tests__/**", "**/e2e/**", "**/fixtures/**", "**/qa/**",
-        "**/*Tests.cs", "**/*_test.go", "**/test_*.py"
+      "names": [
+        "*.test.*", "*.tests.*", "*.spec.*", "*.cy.*", "*.e2e.*", "*.e2e-spec.*", "*_test.go", "test_*.py", "*_test.py",
+        "*_spec.rb", "*_test.rb", "*_test.exs", "*_test.dart", "*_test.cpp", "*_test.cc", "*_spec.lua", "*Tests.java",
+        "*Tests.kt", "*Tests.cs", "*Tests.vb", "*Tests.fs", "*Tests.swift", "*Tests.cpp", "*Spec.scala", "*Spec.groovy",
+        "*Spec.hs", "conftest.py", "pytest.ini", "tox.ini", "noxfile.py", "phpunit.xml", ".nycrc", ".coveragerc",
+        "locustfile.py", "artillery.yml", "jest.config.*", "vitest.config.*", "playwright.config.*", "cypress.config.*",
+        "karma.conf.*", "wdio.conf.*", ".mocharc.*", "codecept.conf.*", "stryker.conf.*"
+      ],
+      "places": [
+        "test", "tests", "__tests__", "e2e", "qa", "cypress", "playwright", "fixtures", "__fixtures__", "testdata",
+        "test-data", "__mocks__", "__snapshots__", "cassettes", "wiremock", "pacts", "load-tests", "loadtest",
+        "__screenshots__", "integration-tests", "androidTest", "step_definitions", ".maestro", "*.Tests", "*.Test",
+        "*.UnitTests", "*.IntegrationTests", "*UITests"
+      ],
+      "types": [
+        ".snap", ".phpt", ".bats", ".t.sol", ".robot", ".hurl", ".postman_collection.json", ".postman_environment.json",
+        ".trx", ".runsettings", ".pact.json", ".jmx", ".feature", ".testsuite-meta.xml"
       ]
     },
     "docs": {
       "label": "Docs",
       "about": "READMEs, guides and reference docs",
       "suggests": ["tone"],
-      "paths": ["**/*.md", "**/*.mdx", "**/docs/**"]
+      "names": [
+        "LICENSE", "LICENSE.*", "NOTICE", "AUTHORS", "CONTRIBUTORS", "MAINTAINERS", "README", "README.*",
+        "CONTRIBUTING.*", "CODE_OF_CONDUCT.*", "SECURITY.md", "SUPPORT.md", "mkdocs.yml", "docusaurus.config.*"
+      ],
+      "types": [
+        ".rst", ".adoc", ".asciidoc", ".textile", ".rdoc", ".tex", ".puml", ".plantuml", ".mmd", ".mermaid", ".drawio",
+        ".doc", ".docx", ".odt"
+      ],
+      "papers": ["docs", "doc", "documentation", "wiki", "help"],
+      "loose": [".md", ".mdx", ".markdown", ".pdf"]
     }
   },
-  "anyLane": [
-    "**/package-lock.json", "**/yarn.lock", "**/pnpm-lock.yaml", "**/packages.lock.json", "**/.gitignore",
-    "**/CHANGELOG.md"
-  ],
+  "shared": {
+    "names": [
+      "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb", "deno.lock",
+      "packages.lock.json", "paket.lock", "Cargo.lock", "Gemfile.lock", "composer.lock", "poetry.lock",
+      "Pipfile.lock", "uv.lock", "pdm.lock", "pixi.lock", "go.sum", "go.work.sum", "Podfile.lock", "Package.resolved",
+      "pubspec.lock", "mix.lock", "gradle.lockfile", "flake.lock", ".terraform.lock.hcl", ".gitignore",
+      ".gitattributes", ".editorconfig", ".DS_Store", "Thumbs.db", "CHANGELOG.md"
+    ],
+    "places": [
+      "node_modules", "bower_components", ".next", ".nuxt", ".turbo", "__pycache__", ".venv", "coverage", ".idea",
+      ".vs"
+    ],
+    "types": [
+      ".log", ".tmp", ".swp", ".bak", ".min.js", ".min.css", ".js.map", ".css.map", ".pyc", ".pdb", ".orig"
+    ]
+  },
   "projects": {}
 }

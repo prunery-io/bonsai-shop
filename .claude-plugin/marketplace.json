@@ -18,7 +18,7 @@
     {
       "name": "trellis",
       "source": "./trellis",
-      "description": "Checks after the work, pieces side by side, montages that prove it, and an opt-in scope guard."
+      "description": "Moves and checks around the work, pieces side by side, and montages that prove it."
     }
   ]
 }

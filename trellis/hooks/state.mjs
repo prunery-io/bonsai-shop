@@ -8,8 +8,9 @@ import { blankLine } from './line.mjs'
 // The atoms stay in this file and everything else goes through the functions below: the engine
 // reads a module's state from the file that names the atom
 const lineAtom = atom({ plugin: 'trellis', key: 'line' }, blankLine(), { shape: 'line-3' })
-// `motion` is how the montage being made moves (gif, video or none), as its check said
-const viewAtom = atom({ plugin: 'trellis', key: 'view' }, { active: false, montage: null, busy: false, notice: null, at: null, motion: null }, { shape: 'view-8' })
+// `motion` is how the montage being made moves (gif, video or none), as its check said, and `attachPublic`
+// the montage whose next attach goes ahead on a public repo
+const viewAtom = atom({ plugin: 'trellis', key: 'view' }, { active: false, montage: null, busy: false, notice: null, at: null, motion: null, attachPublic: null }, { shape: 'view-9' })
 const kitsAtom = atom({ plugin: 'trellis', key: 'kits' }, [], { shape: 'kits-1' })
 // Each skill carries its kind, lanes and role from the skill index (skill-files.mjs)
 const skillsAtom = atom({ plugin: 'trellis', key: 'skills' }, [], { shape: 'skills-2' })

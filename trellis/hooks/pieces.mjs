@@ -7,7 +7,7 @@
 // added to a piece while it runs still gets run.
 
 import {
-  DONE_TOOL, FINISHED, PIECES_MAX, STEPS_MAX, filled, findingsOf, isBoundary, isMontage, kindOf, makePiece, makeStep, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
+  DONE_TOOL, FINISHED, PIECES_MAX, STEPS_MAX, filled, findingsOf, isBoundary, isMontage, kindOf, makePiece, makeStep, noteOf, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
 } from './line.mjs'
 import { readLine, updateLine } from './state.mjs'
 import { lanesFromWords, rulesOf } from './repo.mjs'
@@ -231,9 +231,15 @@ async function nextFor($, id) {
 export async function pieceDone($, piece, said = {}) {
   const line = await readLine($)
   const step = piece.item && piece.item !== 'work' ? line.steps.find(s => s.id === piece.item) : null
+  // A move that didn't happen holds the piece in front of it, so nothing after it runs as if it had
+  if (step && kindOf(step) === 'move' && said.verdict === 'found') {
+    const report = `${step.label} didn't go through${noteOf(said) ? `: ${noteOf(said)}` : ''}`
+    await updateLine($, l => patchPiece(patchStep(l, step.id, { state: 'next' }), piece.id, { item: null, state: 'held', go: false, report }))
+    return STOP
+  }
   if (step) {
     // A check's verdict, or a pass when the agent said nothing either way
-    const verdict = kindOf(step) === 'check' ? { found: said.verdict === 'found', note: String(said.note || '').replace(/\s+/g, ' ').trim().slice(0, 300), anyway: false } : null
+    const verdict = kindOf(step) === 'check' ? { found: said.verdict === 'found', note: noteOf(said), anyway: false } : null
     await updateLine($, l => patchStep(l, step.id, { state: 'done', verdict }))
     if (isMontage(step)) await afterMontage($, step)
   }

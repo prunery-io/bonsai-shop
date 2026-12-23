@@ -1,13 +1,13 @@
 # Toolkits
 
-A toolkit is a named set of moves: checks and prompts you use often enough to want one press away. The Toolkits tab is where you look through them, change them, and grow them from the skills you already have.
+A toolkit is a named set of moves and checks you use often enough to want one press away. The Toolkits tab is where you look through them, change them, and grow them from the skills you already have.
 
 <!-- kicker: What ships -->
 ## The Built-in Toolkits
 
-| Toolkit | For | Moves |
+| Toolkit | For | What's in it |
 |---|---|---|
-| Code | Passes, gates, review and proof for any repo | The five review passes, a tone pass, run the gates, code review, QA checklist, simplify, montage, explain, fix, and the git moves |
+| Code | Passes, gates, review and proof for any repo | The five review passes, a tone pass, run the gates, code review, QA checklist, PR status, montage and explain, plus the moves: simplify, fix, new branch, new worktree, sync, commit, push and open PR |
 | Docs | Keeping the docs in line with the code | Refresh docs from the diff, check docs match the code, tone pass |
 | Plan | Shaping the work before starting it | Plan it, premortem, ticket check |
 | Research | Reading before you build | Look into, compare, map the repo |
@@ -17,15 +17,17 @@ A toolkit is a named set of moves: checks and prompts you use often enough to wa
 
 Pick a toolkit at the top of the tab. Its card shows where it comes from, what it's for, and the file it lives in. **View file** shows that file as it sits on disk.
 
-![The Code toolkit, with Run, Default and remove on each move](../assets/trellis/toolkit@2x.png)
+![The Code toolkit, with Run, Default and remove on each row](../assets/trellis/toolkit@2x.png)
 
-Each move has three controls:
+Each row has three controls:
 
-- **Run** Sends the move to Claude right now as work. A move with a `{blank}` says **Fill in** instead and drops into your prompt box so you can fill the blank before sending.
-- **Default** A starred move is part of the toolkit's starter set, the ones **Add defaults** puts in the queue on the Checks tab. Press it to add or drop a move from that set.
-- **Trash** Removes the move from the toolkit.
+- **Run** Sends it to Claude right now as work. A row with a `{blank}` says **Fill in** instead and drops into your prompt box so you can fill the blank before sending.
+- **Default** A starred row is part of the toolkit's starter set. Press it to add or drop that row.
+- **Trash** Removes it from the toolkit.
 
-The field at the bottom adds a move: a `/command`, or a prompt with `{blanks}` in it.
+**Add defaults** on the Work tab lines up the starter set of the toolkit you picked here, or the first one when you haven't picked.
+
+The field at the bottom adds a check: a `/command`, or a prompt with `{blanks}` in it. To make it a move, set its `kind` in [the toolkit's file](#the-toolkit-file).
 
 <!-- kicker: Who gets it -->
 ## Shelves
@@ -49,7 +51,7 @@ Below the toolkit is every skill and slash command in your session, sorted into 
 
 - **Search** Filters by name and description.
 - **Lane filter** Shows only what fits a lane, like Backend or UX.
-- **Add** Puts that skill into the picked toolkit as a move. **In Code** means it's already there.
+- **Add** Puts that skill into the picked toolkit. **In Code** means it's already there.
 
 Trellis sorts a skill by its name and description. Anything the words can't place goes to Haiku once, in the background, and the answer is kept.
 
@@ -58,7 +60,7 @@ Trellis sorts a skill by its name and description. Anything the words can't plac
 
 ![The Create card, with New toolkit and New skill](../assets/trellis/create@2x.png)
 
-- **New toolkit** Name it and press **Create toolkit**. It lands on your Personal shelf, empty, ready for moves.
+- **New toolkit** Name it and press **Create toolkit**. It lands on your Personal shelf, empty and ready to fill.
 - **New skill** Write `name: what it should do` and press **Create skill**. Claude writes the skill, using your existing skills as the pattern, and adds it to the picked toolkit.
 
 You can also ask from the prompt: `/trellis tag code-review Code` adds a skill to a toolkit, and `/trellis skill <name>: <what it does>` drafts a new one.
@@ -66,7 +68,7 @@ You can also ask from the prompt: `/trellis tag code-review Code` adds a skill t
 <!-- kicker: By hand -->
 ## The Toolkit File
 
-A toolkit is one JSON file. `"pause": true` puts a move in the queue with Pause before already on, the way the built-in Commit and Push moves arrive.
+A toolkit is one JSON file. Its `moves` list holds moves and checks alike, and each entry is a check unless it says `"kind": "move"`.
 
 ```json
 {
@@ -74,12 +76,28 @@ A toolkit is one JSON file. `"pause": true` puts a move in the queue with Pause 
   "label": "Code",
   "about": "Gates, review and proof for any repo",
   "moves": [
-    { "id": "gates", "label": "Run the gates", "run": "Run lint, the tests and the build. Report failures only." },
-    { "id": "fix", "label": "Fix", "run": "Fix this: {problem}. Find the cause first." },
-    { "id": "push", "label": "Push", "run": "Push this branch. Never force-push.", "pause": true }
+    { "id": "gates", "label": "Run the gates", "group": "Review", "run": "Run lint, the tests and the build. Report failures only." },
+    { "id": "branch", "label": "New branch", "kind": "move", "at": "before", "group": "Git", "run": "Create a branch for the work and switch to it." },
+    { "id": "fix", "label": "Fix", "kind": "move", "group": "Change", "run": "Fix this: {problem}. Find the cause first." },
+    { "id": "commit", "label": "Commit", "kind": "move", "group": "Git", "pause": true, "wants": ["gates"], "run": "Commit this work." }
   ],
-  "checks": ["gates"]
+  "checks": ["gates"],
+  "groups": ["Review", "Change", "Git"]
 }
 ```
 
-`checks` lists the move ids that **Add defaults** lines up.
+On each entry:
+
+| Field | What it does |
+|---|---|
+| `run` | The prompt or `/command` it sends. `{blanks}` get filled in on the row |
+| `kind` | `"move"` for something that changes the work. Leave it out for a check |
+| `at` | `"before"` runs a move ahead of the work |
+| `wants` | The ids of the checks offered in front of this move |
+| `group` | The heading it sits under in the add sheet |
+| `icon` | The icon it wears, by name or as one emoji. Leave it out and a check wears its number |
+| `pause` | `true` puts it in the queue with **Pause before** already on |
+
+The steps Trellis ships already have icons. For your own, `icon` takes an emoji like `"🧪"` or one of these names: `accessibility`, `security`, `acceptance`, `durability`, `housekeeping`, `gates`, `tone`, `qa`, `explain`, `book`, `film`, `search`, `flag`, `star`, `file`, `note`, `image`, `ticket`, `branch`, `commit`, `share`, `broom`, `pencil`.
+
+On the toolkit itself, `checks` lists the ids **Add defaults** lines up, and `groups` sets the order of the headings.

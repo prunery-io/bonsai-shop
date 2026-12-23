@@ -39,7 +39,7 @@ NAV = {
     "trellis": [
         ("Start Here", [("index", "Overview")]),
         ("Use It", [
-            ("checks", "Work and Checks"),
+            ("checks", "Work, Moves and Checks"),
             ("pieces", "Pieces"),
             ("montages", "Montages"),
         ]),

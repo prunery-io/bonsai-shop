@@ -42,7 +42,7 @@ const kits = [
       { id: 'slop', label: 'Stop slop', text: '/shears:stop-slop', command: '/shears:stop-slop', blanks: [], group: 'Writing' },
       { id: 'stance', label: 'Stance', text: '/shears:stance', command: '/shears:stance', blanks: [], group: 'Writing' },
       { id: 'social', label: 'Social post', text: 'Draft a social post about {what}.', command: null, blanks: ['what'], group: 'Socials' },
-      { id: 'feed', label: 'Check the feed', text: 'Check the feed content for anything stale or off-voice.', command: null, blanks: [], group: 'Socials' },
+      { id: 'feed', icon: '📣', label: 'Check the feed', text: 'Check the feed content for anything stale or off-voice.', command: null, blanks: [], group: 'Socials' },
     ],
   },
 ]
@@ -198,7 +198,7 @@ function summary() {
     const found = findingsOf(line, cur.id)
     return { stage: `${found[0].label} found ${found.length > 1 ? `${found.length} problems` : 'a problem'}`, note: `${cur.label} waits for a fix, or for you`, tone: 'critical', action: 'fix', pageAction: 'fix', actionLabel: 'Fix and recheck', pageLabel: 'Fix and recheck', also: 'anyway', alsoLabel: 'Run anyway' }
   }
-  if (line.waiting === 'open') return { stage: `Step ${pos} of ${total}`, note: `${cur.label} is waiting to be marked done`, tone: 'warning', action: 'next', pageAction: 'next', actionLabel: 'Next check', pageLabel: 'Next check' }
+  if (line.waiting === 'open') return { stage: `Step ${pos} of ${total}`, note: `${cur.label} is waiting to be marked done`, tone: 'warning', action: 'next', pageAction: 'next', actionLabel: 'Next step', pageLabel: 'Next step' }
   if (line.waiting === 'you') return { stage: `Step ${pos} of ${total}`, note: `Paused before ${cur.label}`, tone: 'warning', action: 'continue', pageAction: 'continue', actionLabel: 'Continue', pageLabel: 'Continue' }
   return { stage: `Step ${pos} of ${total}`, note: cur ? cur.label : '', tone: 'info', action: null, pageAction: null, actionLabel: null, pageLabel: null }
 }
@@ -297,7 +297,7 @@ function addAt(made, a) {
   const target = a.before ? line.steps.find(s => s.id === a.before) : null
   if ((target ? target.before : a.ahead ?? made.before) && workStarted(line)) return say('The work has already started, so nothing more goes ahead of it', 'critical')
   const at = a.before || a.ahead !== undefined
-  line = at ? insertStep(line, made, a.before || null, { piece: a.piece || null, before: a.ahead ?? made.before }) : insertStep(line, made, null, { piece: a.piece || null, before: made.before })
+  line = at ? insertStep(line, made, a.before || null, { piece: a.piece || null, before: a.ahead }) : insertStep(line, made, null, { piece: a.piece || null })
   if (line.phase === 'done' && !made.before) line.phase = 'checks'
   say(`${made.label} added as a ${made.kind}`, 'success')
 }
@@ -431,6 +431,7 @@ function act(a) {
       say('Scrub boxes saved', 'success')
       break
     }
+    case 'montageAttach': fakeJob('Attaching the montage', ['Finding the pull request', 'Building the files', 'Posting to PR #318'], () => { montage.pdf = true; montage.attached = 'PR #318'; return 'Attached to PR #318' }); break
     case 'montagePdf':
       if (montage.pdf) say('Opened the PDF', 'info')
       else fakeJob('Building the montage PDF', ['Building the PDF'], () => { montage.pdf = true; return 'PDF ready' })

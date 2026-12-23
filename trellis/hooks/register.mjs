@@ -5,13 +5,14 @@
 // and jobs, and bridge.mjs carries them to the pages in ui/.
 
 import { SUGGESTED, current, patchStep, pieceOfAgent, reset } from './line.mjs'
-import { ACTION_LABEL, act, addStep, advance, done, lineKey, run, runMove, summary, workHint } from './checks.mjs'
+import { ACTION_LABEL, act, addStep, advance, done, lineKey, run, runMove, workHint } from './checks.mjs'
 import { ROUTES, activate, open, publish } from './app.mjs'
-import { MONTAGE_TOOL, buildMontage, montageTool, refreshMontages } from './montage.mjs'
+import { MONTAGE_TOOL, attachCurrent, buildMontage, montageTool, refreshMontages } from './montage.mjs'
 import { SPLIT_TOOL, orphanedPieces, pieceDone, pieceEnded, pieceFor, splitTool } from './pieces.mjs'
 import { clickable, isActive, readLine, updateLine, updateView } from './state.mjs'
 import { where } from './montage-files.mjs'
 import { refreshSteps } from './steps.mjs'
+import { summary } from './summary.mjs'
 import { refreshTones } from './tones.mjs'
 import { bootstrapSkill, refreshKits, tagSkill } from './toolkits.mjs'
 import { barIcon, refreshTouched, refreshWork } from './work.mjs'
@@ -79,13 +80,13 @@ export const register = (on, options = {}) => {
     startLibrary(e)
     await $.command.register({
       name: 'trellis',
-      description: 'Turn Trellis on and open it (checks, montage, toolkits, steps, tones), or: on, done, run, add <check>, suggested, skill <name: purpose>, tag <skill> <toolkit>',
-      argumentHint: '[on | checks | montage | toolkits | steps | tones | done | run | add <check> | suggested | skill <name: purpose> | tag <skill> <toolkit>]',
+      description: 'Turn Trellis on and open it (checks, montage, toolkits, steps, tones), or: on, done, run, attach, add <check>, suggested, skill <name: purpose>, tag <skill> <toolkit>',
+      argumentHint: '[on | checks | montage | toolkits | steps | tones | done | run | attach | add <check> | suggested | skill <name: purpose> | tag <skill> <toolkit>]',
     })
     await $.tool.register(MONTAGE_TOOL)
     await $.tool.register(TAG_TOOL)
     const started = await next(e)
-    await updateView($, v => ({ ...v, active: false, busy: false, notice: null }))
+    await updateView($, v => ({ ...v, active: false, busy: false, notice: null, attachPublic: null }))
     await refreshKits($)
     await refreshMontages($)
     await refreshSteps($)
@@ -127,11 +128,12 @@ export const register = (on, options = {}) => {
       $.clock.after(0, () => void bootstrapSkill($, tail).then(said => $.ui.toast(said)))
       return { text: 'Bootstrapping a skill' }
     }
+    if (verb === 'attach') return { text: await attachCurrent($) }
     if (verb === 'tag') {
       const [skill = '', kit = null] = rest
       return { text: await tagSkill($, skill, kit) }
     }
-    return { text: `Unknown command: ${verb}. Try on, suggest, checks, montage, toolkits, steps, done, run, add, suggested, skill or tag.` }
+    return { text: `Unknown command: ${verb}. Try on, suggest, checks, montage, toolkits, steps, done, run, attach, add, suggested, skill or tag.` }
   })
 
   on('turn.start', async ($, e, next) => {

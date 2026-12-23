@@ -83,6 +83,8 @@ export type Move = {
   pause: boolean
   // The toolkit's group it shows under
   group: string
+  /** An icon's name or one emoji, or empty for the default */
+  icon?: string
   kind: 'move' | 'check'
   // 'before' runs it ahead of the work
   at: '' | 'before'

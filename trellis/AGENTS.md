@@ -4,7 +4,7 @@ This file is for bots working in this repo, and for bots looking for patterns to
 
 ## What This Project Is
 
-Claude Code mod with a local web app. It starts work, splits it into pieces that run side by side, runs checks after it, and records montages. It's one plugin in the bonsai shop, and its passes and tones come from shears.
+Claude Code mod with a local web app. It starts work, splits it into pieces that run side by side, runs moves and checks around it, and records montages. It's one plugin in the bonsai shop, and its passes and tones come from shears.
 
 ## Working in This Repo
 

@@ -14,7 +14,7 @@
 <div class="lab">Start Here</div>
 <a class="item active" aria-current="page" href="./">Overview</a>
 <div class="lab">Use It</div>
-<a class="item" href="checks">Work and Checks</a>
+<a class="item" href="checks">Work, Moves and Checks</a>
 <a class="item" href="pieces">Pieces</a>
 <a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
@@ -24,18 +24,18 @@
 <div class="lab">Reference</div>
 <a class="item" href="reference">Commands and Files</a>
 </aside>
-  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#the-app">The App</a><a href="#install">Install</a><a href="#what-it-needs">What It Needs</a><a href="#open-it">Open It</a><a href="#the-bar">The Bar</a><a href="#try-it">Try It</a><a href="#update-and-uninstall">Update and Uninstall</a></nav>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#the-app">The App</a><a href="#install">Install</a><a href="#what-it-needs">What It Needs</a><a href="#open-it">Open It</a><a href="#the-bar">The Bar</a><a href="#the-slim-view">The Slim View</a><a href="#try-it">Try It</a><a href="#update-and-uninstall">Update and Uninstall</a></nav>
   <main class="wrap">
     <div class="dochead">
       <img class="docmark" src="../assets/trellis/mark.png" alt="">
       <h1>Trellis</h1>
-      <p class="sub">A Claude Code plugin that gives the work something to climb: checks lined up to run after it, pieces that run side by side, and montages that prove it landed.</p>
+      <p class="sub">A Claude Code plugin that gives the work something to climb: moves and checks lined up around it, pieces that run side by side, and montages that prove it landed.</p>
     </div>
-<figure class="shot"><img src="../assets/trellis/app@2x.png" width="720" alt="The Trellis app on the Checks tab, with three pieces running and the queue underneath"></figure>
+<figure class="shot"><img src="../assets/trellis/app@2x.png" width="720" alt="The Trellis app on the Work tab, with the work running and its moves and checks in the queue"></figure>
 <div class="kicker">What's in it</div>
 <h2 class="head" id="the-app">The App</h2>
 <p class="body">Trellis is a small local app that sits beside your Claude Code session. Each tab does one job.</p>
-<div class="tablewrap"><table><thead><tr><th>Tab</th><th>What it's for</th><th>Read more</th></tr></thead><tbody><tr><td>Checks</td><td>Where the work stands, what to do, and the checks that run after it</td><td><a href="checks">Work and Checks</a></td></tr><tr><td>Montage</td><td>Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video</td><td><a href="montages">Montages</a></td></tr><tr><td>Toolkits</td><td>Ready-made checks and moves, plus every skill and command in your session</td><td><a href="toolkits">Toolkits</a></td></tr><tr><td>Steps</td><td>Which skill runs each review pass, Shears' or one of yours</td><td><a href="passes">Passes and Steps</a></td></tr><tr><td>Tones</td><td>Rewrite text in a tone, or build a tone of your own</td><td><a href="tones">Tones</a></td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Tab</th><th>What it's for</th><th>Read more</th></tr></thead><tbody><tr><td>Work</td><td>Where the work stands, what to do, and the line of moves and checks around it</td><td><a href="checks">Work, Moves and Checks</a></td></tr><tr><td>Montage</td><td>Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video</td><td><a href="montages">Montages</a></td></tr><tr><td>Toolkits</td><td>Ready-made checks and moves, plus every skill and command in your session</td><td><a href="toolkits">Toolkits</a></td></tr><tr><td>Steps</td><td>Which skill runs each review pass, Shears' or one of yours</td><td><a href="passes">Passes and Steps</a></td></tr><tr><td>Tones</td><td>Rewrite text in a tone, or build a tone of your own</td><td><a href="tones">Tones</a></td></tr></tbody></table></div>
 <p class="body">Work that splits into separate changes can run as <a href="pieces">Pieces</a>, each in its own background agent.</p>
 <div class="kicker">Step 1</div>
 <h2 class="head" id="install">Install</h2>
@@ -46,18 +46,24 @@
 <p class="body">Then start a new session. Trellis runs Shears' reviewers as its passes and Shears' tones on the Tones tab. It works without Shears, but a pass goes as a plain prompt and the Tones tab stays empty.</p>
 <div class="kicker">Before you start</div>
 <h2 class="head" id="what-it-needs">What It Needs</h2>
-<ul><li><span class="pill">Node</span> Version 18 or later on your <code>PATH</code> to run the app.</li><li><span class="pill">Chrome or Edge</span> Already installed. Trellis uses it to build PDFs, GIFs and video, and to scrub screenshots. Nothing extra gets downloaded.</li><li><span class="pill">Codex CLI</span> Only for Stitch with GPT on a tone, signed in with your own login.</li><li><span class="pill">Claude Desktop</span> For the app and the bar. In a terminal nothing draws, and <code>/trellis</code> answers in text.</li></ul>
+<ul><li><span class="pill">Node</span> Version 18 or later on your <code>PATH</code> to run the app.</li><li><span class="pill">Chrome or Edge</span> Already installed. Trellis uses it to build PDFs, GIFs and video, and to scrub screenshots. Nothing extra gets downloaded.</li><li><span class="pill">gh or glab</span> Only for Open PR, PR status and attaching a montage, signed in with your own login.</li><li><span class="pill">Codex CLI</span> Only for Stitch with GPT on a tone, signed in with your own login.</li><li><span class="pill">Claude Desktop</span> For the app and the bar. In a terminal nothing draws, and <code>/trellis</code> answers in text.</li></ul>
 <div class="kicker">Step 2</div>
 <h2 class="head" id="open-it">Open It</h2>
-<p class="body">Run <code>/trellis</code> to open the app on the Checks tab in the side panel's browser on Claude Desktop. Until you do, Trellis stays out of the way: no bar, and Claude has no <code>done</code> or <code>split</code> tool. To have it open at the start of every session, turn on <b>On in every session</b> in the plugin settings under <code>/config</code>.</p>
+<p class="body">Run <code>/trellis</code> to open the app on the Work tab in the side panel's browser on Claude Desktop. Until you do, Trellis stays out of the way: no bar, and Claude has no <code>done</code> or <code>split</code> tool. To have it open at the start of every session, turn on <b>On in every session</b> in the plugin settings under <code>/config</code>.</p>
 <p class="body"><code>/trellis montage</code>, <code>/trellis toolkits</code> and the other tab names open straight to that tab.</p>
 <div class="kicker">Above the prompt</div>
 <h2 class="head" id="the-bar">The Bar</h2>
 <p class="body">Once the app is open, a bar sits above Claude's prompt box so you can see where things stand without switching to the app.</p>
-<ul><li><span class="pill">Top row</span> A dot for the work, then one dot per piece and per check, then the stage and what's happening, like <b>Check 2 of 3</b> and <b>Fix</b>.</li><li><span class="pill">Checks and Montage</span> Open that tab of the app.</li><li><span class="pill">The one action</span> Whatever moves things along right now: <b>Done</b>, <b>Next check</b>, <b>Continue</b>, <b>Retry</b> or <b>Run again</b>. It only shows up when there's something to press.</li><li><span class="pill">Create montage</span> Shows once every check is done.</li><li><span class="pill">Run passes</span> Shows when the files you changed call for review passes, and runs all of them in one go. See <a href="passes">Passes and Steps</a>.</li></ul>
+<ul><li><span class="pill">Top row</span> A dot for the work, then one dot per piece and per step, then the stage and what's happening, like <b>Check 2 of 5</b> and <b>Run the gates</b>, or <b>Commit</b> and <b>Running</b>.</li><li><span class="pill">Checks and Montage</span> Open the app. Checks goes to the Work tab, Montage to its own.</li><li><span class="pill">The one action</span> Whatever moves things along right now: <b>Done</b>, <b>Next step</b>, <b>Continue</b>, <b>Fix and recheck</b>, <b>Retry</b> or <b>Run again</b>. It only shows up when there's something to press.</li><li><span class="pill">Create montage</span> Shows once the whole line is done.</li><li><span class="pill">Run passes</span> Shows when the files you changed call for review passes, and runs all of them in one go. See <a href="passes">Passes and Steps</a>.</li></ul>
+<div class="kicker">In a narrow panel</div>
+<h2 class="head" id="the-slim-view">The Slim View</h2>
+<p class="body">Drag the side panel narrow and the Work tab turns into the whole line at a glance, one row per step. Drag it wide and the full view comes back.</p>
+<ul><li><span class="pill">Each row</span> The marker, the name, and what came of it, like <b>Removed 2 stray logs</b>. A hand means the line pauses before that step.</li><li><span class="pill">What to press</span> Sits on the step it's about: <b>Mark done</b> on the one running, <b>Continue</b> on the one it paused at, <b>Fix and recheck</b> and <b>Run anyway</b> on a blocked move.</li><li><span class="pill">Press a name</span> The row opens with its prompt, pause, order arrows and remove. A piece opens to show its checks.</li><li><span class="pill">Screenshots</span> This branch's montage shows as a strip under the line. Press one to open it big.</li></ul>
+<figure class="shot"><img src="../assets/trellis/slim@2x.png" width="390" alt="The slim view stopped at Commit, with what Security found and Fix and recheck right under it"></figure>
+<p class="body">The Work box shows until there's work to follow, then makes room for the line.</p>
 <div class="kicker">Five minutes</div>
 <h2 class="head" id="try-it">Try It</h2>
-<ol><li>Run <code>/trellis</code> to open the Checks tab.</li><li>Scroll to <b>Add a check</b>, pick the <b>Code</b> toolkit and press <b>Add defaults</b>. The review passes, the gates, a code review and a montage land in the <b>Queue</b>.</li><li>Drag a check by its number to change the order, or use its up and down arrows.</li><li>In <b>Work</b>, describe a change and press <b>Start</b>. Claude does the work, marks it done, and the checks run one at a time.</li><li>When they're done, press <b>Create montage</b> on the bar. Claude walks the change in the browser and the screenshots land on the Montage tab.</li></ol>
+<ol><li>Run <code>/trellis</code> to open the Work tab.</li><li>Press <b>Add defaults</b> above the <b>Queue</b>. The review passes, the gates, a code review and a montage land in it.</li><li>Press <b>Add</b> at the end of the queue and pick <b>Commit</b>. The checks above it become its checks, and it waits for them.</li><li>Drag a step by its marker to change the order, or use its up and down arrows.</li><li>In <b>Work</b>, describe a change and press <b>Start</b>. Claude does the work, marks it done, and the line runs one step at a time.</li><li>The line stops before Commit, which arrives with <b>Pause before</b> on. Press <b>Continue</b> when you're happy with what the checks said.</li></ol>
 <div class="kicker">Later</div>
 <h2 class="head" id="update-and-uninstall">Update and Uninstall</h2>
 <pre><code class="lang-bash">claude plugin marketplace update bonsai-shop

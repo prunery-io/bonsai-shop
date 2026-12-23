@@ -1,7 +1,7 @@
 {
   "name": "trellis",
   "version": "0.1.0",
-  "description": "Work in steps: checks that run after the work, pieces that run side by side, montages that prove it, and a scope guard a repo can turn on. Runs shears' passes and tones.",
+  "description": "Work in steps: moves and checks lined up around the work, pieces that run side by side, and montages that prove it. Runs shears' passes and tones.",
   "author": {
     "name": "Prunery"
   },
@@ -12,7 +12,6 @@
     "checks",
     "workflow",
     "montage",
-    "scope",
     "review"
   ],
   "types": "./types/index.d.ts",
@@ -20,7 +19,7 @@
     "alwaysOn": {
       "type": "boolean",
       "title": "On in every session",
-      "description": "Open the app as each session starts. Off, it waits for /trellis. The scope guard runs either way.",
+      "description": "Open the app as each session starts. Off, it waits for /trellis.",
       "default": false
     }
   }

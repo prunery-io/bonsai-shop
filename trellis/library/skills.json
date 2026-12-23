@@ -63,6 +63,7 @@
         "vulnerability"
       ],
       "lanes": [
+        "frontend",
         "backend",
         "data",
         "infra"

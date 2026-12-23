@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Work and Checks · Trellis</title>
+<title>Work, Moves and Checks · Trellis</title>
 <link rel="icon" href="../assets/trellis/mark.png">
 <link rel="stylesheet" href="../assets/prunery-theme.css">
 <link rel="stylesheet" href="../assets/docs.css">
@@ -14,7 +14,7 @@
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
-<a class="item active" aria-current="page" href="checks">Work and Checks</a>
+<a class="item active" aria-current="page" href="checks">Work, Moves and Checks</a>
 <a class="item" href="pieces">Pieces</a>
 <a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
@@ -24,16 +24,16 @@
 <div class="lab">Reference</div>
 <a class="item" href="reference">Commands and Files</a>
 </aside>
-  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#work-then-checks-then-done">Work, Then Checks, Then Done</a><a href="#where-it-stands">Where It Stands</a><a href="#the-work-box">The Work Box</a><a href="#the-queue">The Queue</a><a href="#adding-a-check">Adding a Check</a><a href="#hover-for-a-card">Hover for a Card</a><a href="#questions">Questions</a></nav>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#work-then-checks-then-done">Work, Then Checks, Then Done</a><a href="#moves-and-checks">Moves and Checks</a><a href="#where-it-stands">Where It Stands</a><a href="#the-work-box">The Work Box</a><a href="#reading-the-queue">Reading the Queue</a><a href="#when-a-check-finds-something">When a Check Finds Something</a><a href="#adding-a-step">Adding a Step</a><a href="#blanks-and-your-own-prompts">Blanks and Your Own Prompts</a><a href="#git-moves">Git Moves</a><a href="#hover-for-a-card">Hover for a Card</a><a href="#questions">Questions</a></nav>
   <main class="wrap">
     <div class="dochead">
-      <h1>Work and Checks</h1>
-      <p class="sub">The Checks tab is home base: where the work stands, what to do next, and the checks that run once the work is done.</p>
+      <h1>Work, Moves and Checks</h1>
+      <p class="sub">The Work tab is home base: where the work stands, what to do next, and the line of moves and checks that runs around it.</p>
     </div>
 <div class="kicker">How it moves</div>
 <h2 class="head" id="work-then-checks-then-done">Work, Then Checks, Then Done</h2>
-<p class="body">A session moves through three stages. <b>Work</b> is Claude making the change. <b>Checks</b> is the queue running, one check per turn, in order. <b>Done</b> is every check finished.</p>
-<p class="body">Work ends one of two ways: Claude calls the <code>done</code> tool when it finishes, or you press <b>Done</b> yourself. The checks start when that turn ends. Send a new prompt after the checks finish and the work reopens, with every check reset to run again.</p>
+<p class="body">A session moves through three stages. <b>Work</b> is Claude making the change. <b>Checks</b> is the line running, one step per turn, in order. <b>Done</b> is every step finished.</p>
+<p class="body">Work ends one of two ways: Claude calls the <code>done</code> tool when it finishes, or you press <b>Done</b> yourself. The line starts when that turn ends. Send a new prompt after everything finishes and the work reopens, with the steps reset to run again. A branch or worktree made before the work stays as it is.</p>
 <div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: Claude finishes the work">
   <div class="cs-window">
     <div class="cs-bar"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg><span class="cs-title">Claude finishes the work</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5l3 3-3 3M8 11h5"/></svg></div>
@@ -48,48 +48,82 @@
   <div class="cs-ctl"><button type="button" class="cs-replay">Replay</button></div>
   <script type="application/json" data-cs-steps>{"chapters": [{"label": "The work", "at": 0, "note": "<b>Start sends the work as a prompt.<\/b> Claude does it like any other turn."}, {"label": "Done", "at": 3, "note": "<b>Claude calls the done tool<\/b> when the work is finished. The checks start when the turn ends."}], "seq": [{"t": "user", "s": "Fix the recipe scaler so it stops rounding twice"}, {"t": "tool", "label": "Edited src/recipes/scale.ts", "ms": 700}, {"t": "tool", "label": "Ran npm test", "ms": 900}, {"t": "tool", "label": "Trellis done", "ms": 500}, {"t": "claude", "s": "Fixed: the scaler rounded each ingredient and then the total. It rounds once at the end now. Tests pass. Work marked done, and the checks run when this turn ends."}, {"t": "idle"}]}</script>
 </div>
+<div class="kicker">Two kinds of step</div>
+<h2 class="head" id="moves-and-checks">Moves and Checks</h2>
+<p class="body">Everything in the queue is a move or a check. A <b>check</b> reviews the work and ends with a verdict: a review pass, the gates, a montage. It can fix what it finds on the way. A <b>move</b> just does its thing: a fix, a commit, a push.</p>
+<p class="body">The checks above a move are its checks, back to the move before it. In the queue below, housekeeping, the gates and the security pass belong to Commit, and the montage belongs to Open PR. A move waits for its checks. When one of them finds a problem, the move doesn't run until you say how to handle it.</p>
+<figure class="shot"><img src="../assets/trellis/queue@2x.png" width="704" alt="The queue: a finished worktree, the work running, three checks tied to Commit, and a montage tied to Open PR with a review due after it"></figure>
+<p class="body">The work has a row of its own. <b>New branch</b>, <b>New worktree</b> and <b>Sync</b> go above it and run first when you start the work from the Work box. Everything else goes below it. Once the work has started, nothing more can go ahead of it.</p>
 <div class="kicker">The top card</div>
 <h2 class="head" id="where-it-stands">Where It Stands</h2>
-<p class="body">The card at the top of the tab always says what stage you're in, what's happening, and the one or two buttons that move things along. With a segment for the work and one per check, the bar under it shows progress at a glance.</p>
-<figure class="shot"><img src="../assets/trellis/standing-work@2x.png" width="704" alt="The top card in the Work stage, with Start now and Done, run checks"></figure>
-<p class="body">Before the checks run, you get two buttons:</p>
-<ul><li><span class="pill">Start now</span> Runs the checks right away, without waiting for Claude to finish the turn.</li><li><span class="pill">Done, run checks</span> Marks the work done. The checks start when Claude's turn ends.</li></ul>
-<p class="body">While a check runs, the card names it and offers <b>Pause</b> and <b>Skip</b>. Pause stops the line before the next check. Skip drops the running one and moves on.</p>
+<p class="body">The card at the top of the tab always says what stage you're in, what's happening, and the one or two buttons that move things along. The bar under it has a segment for the work and one for each step.</p>
+<figure class="shot"><img src="../assets/trellis/standing-work@2x.png" width="704" alt="The top card in the Work stage, with Start now and Done, run the line"></figure>
+<p class="body">Before the line runs, you get two buttons:</p>
+<ul><li><span class="pill">Start now</span> Runs the line right away, without waiting for Claude to finish the turn.</li><li><span class="pill">Done, run the line</span> Marks the work done. The line starts when Claude's turn ends.</li></ul>
+<p class="body">While a step runs, the card names it and offers <b>Pause</b> and <b>Skip</b>. Pause stops the line before the next step, while Skip drops the running one and moves on. Only checks are counted, so <b>Check 2 of 3</b> is the second check, however many moves are around it. A move goes by its own name, like <b>Commit</b> and <b>Running</b>.</p>
 <figure class="shot"><img src="../assets/trellis/running-standing@2x.png" width="704" alt="The top card on check 2 of 3, with Pause and Skip"></figure>
 <p class="body">When the line stops for you, the card turns amber and says why, with <b>Continue</b> to carry on.</p>
-<figure class="shot"><img src="../assets/trellis/paused@2x.png" width="704" alt="The top card paused before the Montage check, with Continue"></figure>
-<div class="tablewrap"><table><thead><tr><th>What the card says</th><th>Why</th><th>What to press</th></tr></thead><tbody><tr><td>Paused before a check</td><td>You pressed Pause, or that check has <b>Pause before</b> on</td><td><b>Continue</b></td></tr><tr><td>A check is waiting to be marked done</td><td>A prompt check finished its turn, but Claude hasn't called it done</td><td><b>Next check</b></td></tr><tr><td>A check needs its blanks filled</td><td>The check has a <code>{blank}</code> nobody filled in yet</td><td>Fill it in on the row</td></tr><tr><td>Check failed</td><td>The check hit an error</td><td><b>Retry</b></td></tr><tr><td>Check stopped</td><td>The check was interrupted</td><td><b>Continue</b></td></tr><tr><td>Done</td><td>Every check finished</td><td><b>Run again</b> to repeat them</td></tr></tbody></table></div>
+<figure class="shot"><img src="../assets/trellis/paused@2x.png" width="704" alt="The top card waiting at Commit, with Continue"></figure>
+<div class="tablewrap"><table><thead><tr><th>What the card says</th><th>Why</th><th>What to press</th></tr></thead><tbody><tr><td>Held before a step</td><td>That step has <b>Pause before</b> on</td><td><b>Continue</b></td></tr><tr><td>Paused before a step</td><td>You pressed Pause</td><td><b>Continue</b></td></tr><tr><td>A step is waiting to be marked done</td><td>A prompt step finished its turn, but Claude hasn't called it done</td><td><b>Next step</b></td></tr><tr><td>A step needs its blanks filled</td><td>The step has a <code>{blank}</code> nobody filled in yet</td><td>Fill it in on the row</td></tr><tr><td>A check found a problem</td><td>One of the next move's checks found something it couldn't fix</td><td><b>Fix and recheck</b> or <b>Run anyway</b></td></tr><tr><td>Check failed</td><td>The step hit an error</td><td><b>Retry</b></td></tr><tr><td>Check stopped</td><td>The step was interrupted</td><td><b>Continue</b></td></tr><tr><td>Done</td><td>Every step finished</td><td><b>Run again</b> to repeat them</td></tr></tbody></table></div>
 <div class="kicker">Telling Claude what to do</div>
 <h2 class="head" id="the-work-box">The Work Box</h2>
-<p class="body">Type what needs doing in <b>What needs doing</b> and press <b>Start</b>. It reaches Claude as your next prompt, in plain words or as a slash command. <b>Add lane</b> and <b>Lanes</b> split the work into pieces that run side by side, covered in <a href="pieces">Pieces</a>.</p>
+<p class="body">Type what needs doing in <b>What needs doing</b> and press <b>Start</b>. It reaches Claude as your next prompt, in plain words or as a slash command. Moves lined up above the work run first, then the work goes out.</p>
+<p class="body"><b>Add lane</b> and <b>Lanes</b> split the work into pieces that run side by side, covered in <a href="pieces">Pieces</a>.</p>
 <div class="kicker">The line</div>
-<h2 class="head" id="the-queue">The Queue</h2>
-<p class="body">Every check you've lined up, in the order it runs. A queue holds up to 16.</p>
-<figure class="shot"><img src="../assets/trellis/queue@2x.png" width="704" alt="The queue with three checks: Run the gates, Fix with a blank to fill in, and Montage with Pause before on"></figure>
-<p class="body">Each row reads left to right:</p>
-<ul><li><span class="pill">Number</span> Its place in line. Grab it to drag the check somewhere else. Once a check runs, the number turns into a spinner, then a check mark.</li><li><span class="pill">Name and text</span> The speech bubble icon means it goes to Claude as a prompt. The <code>&gt;_</code> icon means it runs as a slash command.</li><li><span class="pill">Status</span> Running, Done, Failed or Skipped. Empty while it waits.</li><li><span class="pill">Buttons</span> The same slots on every row, in the same places, and nothing jumps around as the line moves.</li></ul>
-<div class="tablewrap"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td>Montage format (GIF icon)</td><td>Only on a Montage check. Each press cycles a GIF slideshow, a captioned video, or pictures only. Every montage also keeps a PDF</td></tr><tr><td>Pause before (hand icon)</td><td>Stops the line before this check and waits for you. Amber means it's on</td></tr><tr><td>Up and down</td><td>Move the check one spot. They're the keyboard way to do what dragging does</td></tr><tr><td>Trash</td><td>Remove the check</td></tr><tr><td>Mark done</td><td>Replaces the buttons while a prompt check runs. Press it when you're happy with what Claude did</td></tr></tbody></table></div>
-<p class="body">Only a waiting check can move. A running or finished one stays put.</p>
-<p class="body"><b>Blanks.</b> A check written with a <code>{blank}</code> in it, like <code>Fix this: {problem}</code>, shows a <b>Fill in</b> field under it. Fill it in and press <b>Set</b> before the check's turn comes. If you don't, the line stops there and waits.</p>
-<p class="body"><b>Clear all</b> empties the queue. It only shows before the checks start.</p>
-<figure class="shot"><img src="../assets/trellis/running-queue@2x.png" width="704" alt="The queue mid-run: the first check done, Fix running with Mark done, Montage waiting"></figure>
+<h2 class="head" id="reading-the-queue">Reading the Queue</h2>
+<p class="body">A queue holds up to 16 steps. Each row reads left to right:</p>
+<ul><li><span class="pill">Marker</span> A check is round with its number, and a move is square with its icon. Grab it to drag the step somewhere else. A line joins each check to the move it belongs to.</li><li><span class="pill">Name and text</span> The speech bubble icon means it goes to Claude as a prompt. The <code>&gt;_</code> icon means it runs as a slash command.</li><li><span class="pill">Status</span> Where the step stands, in the table below.</li><li><span class="pill">Buttons</span> The same slots on every row, in the same places, and nothing jumps around as the line moves.</li></ul>
+<figure class="shot"><img src="../assets/trellis/running-queue@2x.png" width="704" alt="The queue mid-run: housekeeping passed, the gates running with Mark done, Commit waiting on two checks"></figure>
+<div class="tablewrap"><table><thead><tr><th>Status</th><th>What it means</th></tr></thead><tbody><tr><td>After 2 checks</td><td>A move waiting on its checks</td></tr><tr><td>After Commit</td><td>A move waiting on the move before it</td></tr><tr><td>Running, Done, Failed, Skipped</td><td>How the step itself went</td></tr><tr><td>Passed</td><td>The check came back clean, or fixed what it found</td></tr><tr><td>Found</td><td>The check found something it couldn't fix. What it found shows under its name</td></tr><tr><td>Blocked</td><td>A move whose checks found something</td></tr><tr><td>Fixed</td><td>A finding that went to Fix and recheck</td></tr><tr><td>Ran anyway</td><td>A finding you let through</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td>Montage format (GIF icon)</td><td>Only on a Create montage check. Each press cycles a GIF slideshow, a captioned video, or pictures only. Every montage also keeps a PDF</td></tr><tr><td>Pause before (hand icon)</td><td>Stops the line before this step and waits for you. Amber means it's on</td></tr><tr><td>Up and down</td><td>Move the step one spot. They're the keyboard way to do what dragging does</td></tr><tr><td>Trash</td><td>Remove the step</td></tr><tr><td>Mark done</td><td>Replaces the buttons while a step runs. Press it when you're happy with what Claude did</td></tr></tbody></table></div>
+<p class="body">Only a waiting step can move. A running or finished one stays put. <b>Clear all</b> empties the queue and only shows before the line starts.</p>
+<div class="kicker">Something turned up</div>
+<h2 class="head" id="when-a-check-finds-something">When a Check Finds Something</h2>
+<p class="body">Each check ends with a verdict: it passed, or it found something it couldn't fix. A finding doesn't stop the line on the spot. The rest of that move's checks still run, so you see everything at once. Then the line stops in front of the move, which reads <b>Blocked</b>.</p>
+<figure class="shot"><img src="../assets/trellis/blocked-queue@2x.png" width="704" alt="Security pass marked Found, with the leak it found, and Commit marked Blocked"></figure>
+<p class="body">The top card gives you two ways on:</p>
+<figure class="shot"><img src="../assets/trellis/blocked-standing@2x.png" width="704" alt="The top card saying Security pass found a problem, with Fix and recheck and Run anyway"></figure>
+<ul><li><span class="pill">Fix and recheck</span> Adds a Fix with what was found already filled in, then the same check again, marked <b>Recheck</b>. The move runs once the recheck comes back clean.</li><li><span class="pill">Run anyway</span> Runs the move and keeps the finding on its check, marked <b>Ran anyway</b>.</li></ul>
+<figure class="shot"><img src="../assets/trellis/recheck-queue@2x.png" width="704" alt="After Fix and recheck: the finding marked Fixed, a Fix running with the finding filled in, and Security pass waiting to recheck"></figure>
+<p class="body">A check with no move after it still shows what it found and holds nothing up.</p>
 <div class="kicker">Lining things up</div>
-<h2 class="head" id="adding-a-check">Adding a Check</h2>
-<p class="body">Under <b>Add a check</b>, write a check in plain words or as a <code>/command</code> and press <b>Add check</b>. You can also press Cmd+Enter on a Mac or Ctrl+Enter elsewhere. Put a word in curly braces to leave a blank for later.</p>
-<figure class="shot"><img src="../assets/trellis/add-check@2x.png" width="704" alt="Add a check, with the Code toolkit&#x27;s moves as chips underneath"></figure>
-<p class="body">Under that, <b>From a toolkit</b> lists ready-made checks. Pick a toolkit, then press a chip to add that check. A chip with a check mark is already in the queue, and one ending in <code>…</code> has a blank to fill in. <b>Add defaults</b> adds the toolkit's starter set in one press. <a href="toolkits">Toolkits</a> covers making your own.</p>
-<p class="body">The Code toolkit carries the everyday git moves too: <b>New branch</b>, <b>Sync</b>, <b>Commit</b>, <b>Push</b>, <b>Open PR</b> and <b>PR status</b>. Commit, Push and Open PR arrive with Pause before already on. Nothing leaves your machine until you press Continue.</p>
+<h2 class="head" id="adding-a-step">Adding a Step</h2>
+<p class="body">Steps that are due show up in the line by themselves, dashed, right where they'd run. Each one says why it's there, like <b>Due · Backend changed</b> or <b>Before Open PR</b>. Press it to add it, or press the <b>x</b> to turn it away. It stays away until there's new work or a new reason.</p>
+<figure class="shot"><img src="../assets/trellis/add-row@2x.png" width="669" alt="Durability pass waiting in the line above Commit, dashed, because Backend changed"></figure>
+<p class="body">At most two show at once, and never one you've already lined up.</p>
+<p class="body">For anything else, pick the spot first:</p>
+<ul><li><span class="pill">At the end</span> Press <b>Add</b> under the last row.</li><li><span class="pill">Between two rows</span> Hover the gap and press the <b>+</b>.</li><li><span class="pill">From the keyboard</span> Press <b>A</b> on any button of a waiting row to add just above it.</li></ul>
+<p class="body"><b>Add here</b> marks the spot in the line, and a sheet opens at the bottom of the panel. It starts on <b>Passes</b>, a card for each of the five reviewers and one for the montage. What that spot calls for comes first, lit up and with the reason. Each toolkit has a tab beside it, and the ones that don't fit go in a <b>More</b> menu. The line stays where it is. Every other spot shows its <b>+</b> while the sheet is open, so you can press one to move there instead.</p>
+<figure class="shot"><img src="../assets/trellis/add-all@2x.png" width="720" alt="The add sheet open for the spot above Commit, on the Passes tab, with a tab for each toolkit and Write your own in the footer"></figure>
+<p class="body">Type in <b>Filter</b> to search every toolkit by name. The arrow keys walk the list, Enter adds the pick, and Escape closes the sheet. A step that's already above says <b>Ran above</b>, and you can add it again. Running housekeeping a second time after a fix is a normal thing to want.</p>
+<p class="body"><b>Write your own</b> in the sheet's footer takes a prompt or a <code>/command</code> instead. What you write goes in as a check.</p>
+<p class="body"><b>Add defaults</b> above the queue lines up a toolkit's starter set in one press. <a href="toolkits">Toolkits</a> covers changing that set and making your own.</p>
+<div class="kicker">Your words</div>
+<h2 class="head" id="blanks-and-your-own-prompts">Blanks and Your Own Prompts</h2>
+<p class="body">A step written with a <code>{blank}</code> in it, like <code>Fix this: {problem}</code>, shows a <b>Fill in</b> box. Fill it in and press <b>Set</b> before the step's turn comes. If you don't, the line stops there and waits.</p>
+<figure class="shot"><img src="../assets/trellis/blank@2x.png" width="704" alt="Fix with its problem being filled in"></figure>
+<p class="body">Words you wrote show in blue in the queue, whether they fill a blank or make up the whole prompt. Press them to change them while the step is still waiting. A toolkit's own wording stays as the toolkit has it.</p>
+<figure class="shot"><img src="../assets/trellis/own-words@2x.png" width="704" alt="A prompt of your own open to edit, with Cancel and Save"></figure>
+<div class="kicker">Branch to pull request</div>
+<h2 class="head" id="git-moves">Git Moves</h2>
+<p class="body">The Code toolkit carries the everyday git steps. None of them is in the starter set, so add the ones you want.</p>
+<div class="tablewrap"><table><thead><tr><th>Step</th><th>When it runs</th><th>What it does</th></tr></thead><tbody><tr><td>New branch</td><td>Before the work</td><td>Creates a branch named after the work and switches to it</td></tr><tr><td>New worktree</td><td>Before the work</td><td>Makes a second checkout beside the repo on its own branch, and does the work there</td></tr><tr><td>Sync</td><td>Before the work</td><td>Brings the branch up to date with its base, and stops on conflicts</td></tr><tr><td>Commit</td><td>After the work</td><td>Commits only the files the work changed, in your voice, or the repo's when it has rules of its own</td></tr><tr><td>Push</td><td>After the work</td><td>Pushes the branch, never with force</td></tr><tr><td>Open PR</td><td>After the work</td><td>Opens a pull request on GitHub or a merge request on GitLab, in the same voice</td></tr><tr><td>PR status</td><td>A check</td><td>Reports on the pull request's checks and reviews</td></tr></tbody></table></div>
+<p class="body">Commit, Push and Open PR arrive with <b>Pause before</b> already on. Nothing gets committed or leaves your machine until you press Continue. If one doesn't go through, like a commit a hook refuses, the line stops there and says why.</p>
+<p class="body">The voice comes from the first of these that has something to say: the repo's own rules, your <code>CLAUDE.md</code> and any voice file it points to, how recent commits read, then the Brief tone from Shears. <code>/trellis:commit</code>, <code>/trellis:open-pr</code> and <code>/trellis:pr-status</code> do the same jobs outside the queue.</p>
+<p class="body">GitHub needs <code>gh</code> and GitLab needs <code>glab</code>, signed in. Anywhere else, Open PR gives you the link with the title and description ready to paste.</p>
 <div class="kicker">What is this thing</div>
 <h2 class="head" id="hover-for-a-card">Hover for a Card</h2>
-<p class="body">Hold the pointer over a check, a toolkit chip, a skill or a step for a second. A card explains what it is, what it does, and what people use it for. Tabbing to it and waiting does the same. The card stays open while you move onto it to read.</p>
-<figure class="shot"><img src="../assets/trellis/explain@2x.png" width="360" alt="The hover card for Housekeeping pass"></figure>
+<p class="body">Hold the pointer over a step in the queue, a row in a toolkit, a skill or a pass for a second. A card explains what it is, what it does, and what people use it for. Tabbing to it and waiting does the same. The card stays open while you move onto it to read.</p>
+<figure class="shot"><img src="../assets/trellis/explain@2x.png" width="704" alt="The hover card for Housekeeping pass"></figure>
 <div class="qa">
 </div>
 <h2 class="head" id="questions">Questions</h2>
-<p class="body"><b>What's the difference between a prompt check and a command check?</b></p>
-<p class="body">A command check is done when its turn ends. A prompt check stays open until Claude marks it done or you press <b>Mark done</b> or <b>Next check</b>, because plain words don't always finish in one turn.</p>
-<p class="body"><b>Can I add checks while the work is running?</b></p>
-<p class="body">Yes. A check added mid-run lands at the end of the queue and runs in its turn. Add one after the line is done and it runs on its own.</p>
+<p class="body"><b>What's the difference between a prompt step and a command step?</b></p>
+<p class="body">A command step is done when its turn ends, and a command check that ends clean has passed. A prompt step stays open until Claude marks it done or you press <b>Mark done</b> or <b>Next step</b>, because plain words don't always finish in one turn.</p>
+<p class="body"><b>Can I add steps while the line is running?</b></p>
+<p class="body">Yes, anywhere below the step that's running. Add one after the line is done and it runs on its own.</p>
+<p class="body"><b>What if the recheck finds something again?</b></p>
+<p class="body">The move is blocked again, and you get the same two buttons.</p>
 <p class="body"><b>What happens if I double-click a button?</b></p>
 <p class="body">Nothing extra. Trellis ignores a press made against a line that has already moved on: one double-click never finishes two checks.</p>
     <footer>Bonsai Shop &middot; by Prunery</footer>
