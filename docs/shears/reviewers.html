@@ -28,11 +28,9 @@
       <p class="sub">Five review passes over your uncommitted work, or a whole branch, that fix what they find, then report.</p>
     </div>
 <figure class="shot"><img src="../assets/shears/review-squad.jpg" alt="Helen Keller, Paul Blart, Gordon Ramsay and Simon Cowell at the judges&#x27; table"></figure>
-<div class="kicker">The squad</div>
 <h2 class="head" id="who-checks-what">Who Checks What</h2>
 <div class="tablewrap"><table><thead><tr><th>Skill</th><th>Pass</th><th>What it looks for</th></tr></thead><tbody><tr><td><code>/housekeeping</code></td><td>Cleanup</td><td>Dead code, leftover debug lines, names that lie, copy-paste, stale docs and comments that narrate history</td></tr><tr><td><code>/gordon-ramsay</code></td><td>Durability</td><td>Double runs, races, work that dies halfway, missing null handling, things that never get cleaned up</td></tr><tr><td><code>/paul-blart</code></td><td>Security</td><td>Untrusted input, leaked secrets and customer data, missing auth checks, the other door into the same room</td></tr><tr><td><code>/helen-keller</code></td><td>Accessibility</td><td>Names for every control, keyboard paths, focus, contrast in both themes, anything only color or hover carries</td></tr><tr><td><code>/simon-cowell</code></td><td>Acceptance</td><td>Every line of the ask with proof, anything added that nobody asked for, and every guess the work made</td></tr></tbody></table></div>
 <p class="body">Ask for a pass by what it checks, like <b>run a security review</b> or <b>check this for accessibility</b>, and Claude picks the right one. You can also call one by name. Each one reviews the uncommitted work unless you add <code>branch</code>, which covers every commit since the branch split from its base, for a merge request. A path narrows either: <code>/paul-blart branch src/api</code>.</p>
-<div class="kicker">Walkthrough</div>
 <h2 class="head" id="a-pass-in-action">A Pass in Action</h2>
 <div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: Clean up before a commit">
   <div class="cs-window">
@@ -48,7 +46,6 @@
   <div class="cs-ctl"><button type="button" class="cs-replay">Replay</button></div>
   <script type="application/json" data-cs-steps>{"chapters": [{"label": "Run it", "at": 0, "note": "<b>One command over your uncommitted work.<\/b> Add a path to narrow it."}, {"label": "Fixes", "at": 1, "note": "<b>It fixes as it goes<\/b> and reruns lint, tests and build."}, {"label": "Report", "at": 5, "note": "<b>One line per file it touched.<\/b>"}], "seq": [{"t": "user", "s": "/housekeeping"}, {"t": "tool", "label": "Edited src/export.ts", "add": 3, "del": 11, "ms": 900}, {"t": "tool", "label": "Edited src/export.test.ts", "add": 0, "del": 4, "ms": 800}, {"t": "tool", "label": "Edited README.md", "add": 2, "del": 1, "ms": 700}, {"t": "tool", "label": "Ran npm run lint && npm test && npm run build", "ms": 1400}, {"t": "claude", "s": "Housekeeping, all under `src/`:"}, {"t": "claude", "s": "`export.ts`: removed a leftover debug log and an unused import, and renamed `doStuff` to `exportRows`.\n\n`export.test.ts`: dropped a skipped test for the old CSV path.\n\n`README.md`: the export section now names the new flag.\n\nLint, tests and build pass. Want a commit, a push or a pull request?"}, {"t": "idle"}]}</script>
 </div>
-<div class="kicker">The report</div>
 <h2 class="head" id="what-comes-back">What Comes Back</h2>
 <p class="body">Each pass ends with a short list, one bullet per finding or per file, with the path and what changed. The last line is always lint, tests and build. A clean pass says so in one line, like <code>mall's quiet</code> from Paul Blart or <code>golden buzzer</code> from Simon Cowell.</p>
 <p class="body">Simon Cowell is the exception to fixing everything: he finishes what's missing and fixes what's off, but reports anything extra and every guess the work made without removing it. Whether those stay is your call.</p>

@@ -32,22 +32,18 @@
       <h1>Cartridge</h1>
       <p class="sub">A Claude Code plugin for making and modding Nintendo DS, PlayStation, PSP and PlayStation 2 games by talking to Claude.</p>
     </div>
-<div class="kicker">What it does</div>
 <h2 class="head" id="talk-about-the-game">Talk About the Game</h2>
 <p class="body">Tell Claude the jump feels floaty, and it changes the code, rebuilds the game, plays it in an emulator and looks at the screen to check. Hand it a copy of a game you own and ask for infinite lives, a new title theme or your own art on the main character.</p>
 <p class="body">Under the hood it's one command line tool, <code>cart</code>, that knows every toolchain, emulator and file format involved.</p>
-<ul><li><span class="pill">Make games</span> Start a homebrew game for DS, PS1, PSP or PS2 from a small working project. Bring a PNG and it becomes a sprite; describe a sound or a tune and it gets generated.</li><li><span class="pill">Play and test</span> Games run in RetroArch. Claude presses buttons, takes screenshots, and saves and loads states.</li><li><span class="pill">Mod games you own</span> Pull out art, text, sound, music and video, edit them anywhere, and get a modified copy back.</li><li><span class="pill">Find values</span> Lives, health or money, narrowed down as they change in the game. Works on every console.</li><li><span class="pill">Cheats and freezes</span> Switch on a game's known cheats, or pin any value you found.</li><li><span class="pill">Upscale textures</span> An image model redraws textures in more detail, and any result that changes the art is rejected.</li><li><span class="pill">Handhelds</span> Play on an Android handheld that runs RetroArch, straight over USB.</li></ul>
-<div class="kicker">Before you start</div>
+<ul><li class="named"><b>Make games</b> Start a homebrew game for DS, PS1, PSP or PS2 from a small working project. Bring a PNG and it becomes a sprite; describe a sound or a tune and it gets generated.</li><li class="named"><b>Play and test</b> Games run in RetroArch. Claude presses buttons, takes screenshots, and saves and loads states.</li><li class="named"><b>Mod games you own</b> Pull out art, text, sound, music and video, edit them anywhere, and get a modified copy back.</li><li class="named"><b>Find values</b> Lives, health or money, narrowed down as they change in the game. Works on every console.</li><li class="named"><b>Cheats and freezes</b> Switch on a game's known cheats, or pin any value you found.</li><li class="named"><b>Upscale textures</b> An image model redraws textures in more detail, and any result that changes the art is rejected.</li><li class="named"><b>Handhelds</b> Play on an Android handheld that runs RetroArch, straight over USB.</li></ul>
 <h2 class="head" id="requirements">Requirements</h2>
-<ul><li><span class="pill">Claude Code</span> In the terminal, or the Code tab of the Claude desktop app.</li><li><span class="pill">A computer</span> macOS with <a href="https://brew.sh">Homebrew</a>, Windows 10 or 11 with <code>winget</code> (experimental), or x86_64 Linux with Docker Engine and RetroArch from your package manager.</li><li><span class="pill">Disk space</span> About 5 GB for Docker, RetroArch and the toolchains.</li><li><span class="pill">A PS2 BIOS</span> Only for PS2 games, dumped from your own console. It can't be downloaded or shared.</li></ul>
-<div class="kicker">Step 1</div>
+<ul><li class="named"><b>Claude Code</b> In the terminal, or the Code tab of the Claude desktop app.</li><li class="named"><b>A computer</b> macOS with <a href="https://brew.sh">Homebrew</a>, Windows 10 or 11 with <code>winget</code> (experimental), or x86_64 Linux with Docker Engine and RetroArch from your package manager.</li><li class="named"><b>Disk space</b> About 5 GB for Docker, RetroArch and the toolchains.</li><li class="named"><b>A PS2 BIOS</b> Only for PS2 games, dumped from your own console. It can't be downloaded or shared.</li></ul>
 <h2 class="head" id="install">Install</h2>
 <p class="body">In Claude Code, run these two commands:</p>
 <pre><code class="lang-text">/plugin marketplace add prunery-io/bonsai-shop
 /plugin install cartridge@bonsai-shop</code></pre>
 <p class="body">Or from a terminal:</p>
 <pre><code class="lang-bash">claude plugin install cartridge --marketplace prunery-io/bonsai-shop</code></pre>
-<div class="kicker">Step 2</div>
 <h2 class="head" id="set-up">Set Up</h2>
 <p class="body">Say <b>set me up</b>. On macOS and Windows, setup installs Docker Desktop, RetroArch, the emulator cores and the toolchains. On Linux it checks for Docker and RetroArch, prints the install command for your distro if one is missing, then fetches the rest itself.</p>
 <div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: Set up Cartridge">
@@ -64,7 +60,6 @@
   <div class="cs-ctl"><button type="button" class="cs-replay">Replay</button></div>
   <script type="application/json" data-cs-steps>{"chapters": [{"label": "Ask", "at": 0, "note": "<b>Say it in plain words.<\/b> Cartridge installs Docker Desktop, RetroArch, the emulator cores and the toolchains."}, {"label": "One click", "at": 2, "note": "<b>Docker's welcome screen needs a person.<\/b> Click through it once, then tell Claude."}, {"label": "Ready", "at": 4, "note": "<b>Setup is safe to rerun.<\/b> It picks up where it stopped."}], "seq": [{"t": "user", "s": "Set me up"}, {"t": "tool", "label": "Ran cart setup", "ms": 1600}, {"t": "claude", "s": "Almost there. Docker Desktop is installed but needs one click from you: open it, finish its welcome screen, then tell me."}, {"t": "user", "s": "Done"}, {"t": "tool", "label": "Ran cart setup", "ms": 1400}, {"t": "claude", "s": "You're set. Say **make me a DS game** to start.\n\nPS2 also needs a BIOS from your own console, dropped in the folder setup named. The other consoles work without one."}, {"t": "idle"}]}</script>
 </div>
-<div class="kicker">Step 3</div>
 <h2 class="head" id="make-something">Make Something</h2>
 <p class="body">Say what you want in plain words. The project Claude makes is a regular folder of C code, so you can open it and edit it too.</p>
 <div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: Make a game">
@@ -81,11 +76,9 @@
   <div class="cs-ctl"><button type="button" class="cs-replay">Replay</button></div>
   <script type="application/json" data-cs-steps>{"chapters": [{"label": "Ask for a game", "at": 0, "note": "<b>Name the console and the game.<\/b> Claude starts a project from the starter and runs it in RetroArch."}, {"label": "Change it", "at": 4, "note": "<b>Talk about the game, not the code.<\/b> Claude edits the C and rebuilds."}, {"label": "See it", "at": 8, "note": "<b>Claude presses the buttons and reads the screen.<\/b>"}], "seq": [{"t": "user", "s": "Make me a PS1 game called dodge"}, {"t": "tool", "label": "Ran cart new ps1 dodge", "ms": 700}, {"t": "tool", "label": "Ran cart play dodge", "ms": 1100}, {"t": "claude", "s": "**dodge** is running in RetroArch. It's a yellow square on a purple sky that moves with the d-pad. Tell me how it should play."}, {"t": "user", "s": "Make the square faster and add a jump"}, {"t": "tool", "label": "Edited main.c", "add": 14, "del": 1, "ms": 900}, {"t": "tool", "label": "Ran cart play", "ms": 1100}, {"t": "claude", "s": "The square moves half again as fast, and cross jumps."}, {"t": "user", "s": "Show me"}, {"t": "tool", "label": "Ran cart press right:500 cross", "ms": 800}, {"t": "tool", "label": "Ran cart look", "ms": 700}, {"t": "claude", "s": "Mid-jump on the right side of the screen, about two squares off the ground."}, {"t": "idle"}]}</script>
 </div>
-<div class="kicker">Consoles</div>
 <h2 class="head" id="what-works-where">What Works Where</h2>
 <div class="tablewrap"><table><thead><tr><th></th><th>DS</th><th>PS1</th><th>PSP</th><th>PS2</th></tr></thead><tbody><tr><td>Make games</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes, without the sprite and sound helpers</td></tr><tr><td>Art, text and sound</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Art and files</td></tr><tr><td>Video</td><td>Export only</td><td>Yes</td><td>Yes</td><td>No</td></tr><tr><td>Texture packs</td><td>No</td><td>No</td><td>Yes</td><td>In standalone PCSX2</td></tr><tr><td>Find values</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr><tr><td>Freeze and cheats</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td></tr><tr><td>Needs a BIOS</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr></tbody></table></div>
 <p class="body">Mods are tested in emulators. They aren't checked on real consoles.</p>
-<div class="kicker">Later</div>
 <h2 class="head" id="update-and-uninstall">Update and Uninstall</h2>
 <pre><code class="lang-bash">claude plugin marketplace update bonsai-shop
 claude plugin update cartridge@bonsai-shop
