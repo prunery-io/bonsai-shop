@@ -29,6 +29,8 @@ export const blankLine = () => ({
   sent: null,
   work: null,
   pendingWork: null,
+  typed: [],
+  theirs: null,
 })
 export const KINDS = new Set(['move', 'check'])
 export const kindOf = step => (step?.kind === 'move' ? 'move' : 'check')
@@ -136,6 +138,8 @@ export const makeStep = raw => {
     state: 'next',
     turnId: null,
     ended: false,
+    // Who marked it done, 'claude' or 'you', once it's ended
+    endedBy: null,
     sentAt: 0,
   }
 }
@@ -154,6 +158,8 @@ export const makePiece = raw => {
     text,
     lanes: Array.isArray(raw.lanes) ? raw.lanes.filter(x => typeof x === 'string') : [],
     hold: Boolean(raw.hold),
+    // Lined up by the person and not run yet, which a split never replaces
+    own: Boolean(raw.own),
     go: false,
     state: 'next',
     agentId: null,
@@ -189,9 +195,11 @@ export const reset = line => ({
   steps: line.steps
     .filter(s => !s.from && !s.repairs && !s.recheck)
     .map(s => (s.before && s.state === 'done' ? s : { ...s, state: 'next', ended: false, turnId: null, verdict: null, fixed: false })),
-  pieces: line.pieces.map(p => ({ ...p, state: 'next', agentId: null, item: null, finished: false, report: '', error: '', go: false })),
+  pieces: line.pieces.map(p => ({ ...p, state: 'next', agentId: null, item: null, finished: false, report: '', error: '', go: false, own: false })),
   forking: false,
   merge: null,
+  typed: [],
+  theirs: null,
   phase: 'work',
   waiting: null,
   error: null,
@@ -224,6 +232,39 @@ export const patchPiece = (line, id, change) => ({
   ...line,
   pieces: line.pieces.map(p => (p.id === id ? { ...p, ...change } : p)),
 })
+
+// ---------- whose turn it is ----------
+
+// What the person typed while the checks run, kept until a turn starts with it
+const TYPED_MAX = 10
+export const typedByPerson = (line, text) => {
+  const said = String(text || '').trim()
+  return said && line.phase === 'checks' ? { ...line, typed: [...line.typed, said].slice(-TYPED_MAX) } : line
+}
+
+// A turn starting: the person's when it opens with something they typed, alone or on lines of its own
+// among others sent together. Any other is the running step's, when that step has none yet
+export function turnStarted(line, turnId, text) {
+  const opened = `\n${String(text || '').trim()}\n`
+  const theirs = line.typed.filter(t => opened.includes(`\n${t}\n`))
+  if (theirs.length) return { ...line, typed: line.typed.filter(t => !theirs.includes(t)), theirs: turnId }
+  const step = current(line)
+  return step && step.turnId === null ? patchStep(line, step.id, { turnId }) : line
+}
+
+// Whether a turn that ended was the step's own
+export const isTurnOf = (line, step, turnId) => turnId !== line.theirs && (step.turnId === turnId || step.turnId === null)
+
+// A step taken off the line. With nothing left to run the line is done, and taking off the step that
+// failed leaves the rest paused, where Retry would have nothing to retry
+export function removeStep(line, id) {
+  const step = line.steps.find(s => s.id === id)
+  if (!step || step.state === 'run') return line
+  const out = { ...line, steps: line.steps.filter(s => s !== step) }
+  if (line.phase !== 'checks' || step.piece) return out
+  if (!line.pendingWork && mainSteps(out).every(s => s.state !== 'next' && s.state !== 'run')) return { ...pause(out, null), phase: 'done', sent: null }
+  return line.waiting === 'failed' && step.state === 'failed' ? pause(out, 'you') : out
+}
 
 // The checks a Passes check stands for, in its place: it's marked done and they follow it. In
 // review, the line waits before the first of them

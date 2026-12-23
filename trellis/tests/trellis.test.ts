@@ -2056,3 +2056,170 @@ test('An add aimed at a spot that ran on the way lands at the end of the line, a
   expect(after.notice.text).toBe('That step has already run, so its blanks are kept as they were')
   app.close()
 })
+
+// A line on the page's own terms: steps added, the work marked done, and turns started and ended by hand
+async function lined($, on, { sent = [], ran = [], ...opts } = {}) {
+  engine(on, sent, ran, { kit: true, ...opts })
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: '' }))
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await settled(clock)
+  const press = async a => {
+    app.send(a)
+    await settled(clock)
+  }
+  const start = async (turnId, text) => {
+    await $.turn.start({ turnId, text })
+    await settled(clock)
+  }
+  const end = async (turnId, reason = 'answer') => {
+    await $.turn.complete({ turnId, reason, text: '', answer: '', durationMs: 1, isAborted: reason === 'aborted' })
+    await settled(clock)
+  }
+  return {
+    app, press, start, end, sent, ran,
+    add: async text => {
+      await $.command.run({ command: 'trellis', args: `add ${text}` })
+      await settled(clock)
+    },
+    done: async () => {
+      await $.command.run({ command: 'trellis', args: 'done' })
+      await settled(clock)
+    },
+    states: () => app.last().line.steps.map(x => x.state),
+  }
+}
+
+test("A message typed while a check runs is its own turn, and its end never passes the check after it", { options: { alwaysOn: true } }, async ($, on) => {
+  const l = await lined($, on)
+  await l.add('/lint')
+  await l.add('/audit')
+  await l.add('Say what is left')
+  await l.done()
+  await l.start('t1', '/lint')
+  await $.prompt.submit({ text: 'what does this file do?', origin: { kind: 'composer' } })
+  await l.end('t1')
+  expect(l.states()).toEqual(['done', 'run', 'next'])
+
+  await l.start('typed', 'what does this file do?')
+  await l.end('typed')
+  expect(l.states()).toEqual(['done', 'run', 'next'])
+
+  await l.start('t2', '/audit')
+  await l.end('t2')
+  expect(l.states()).toEqual(['done', 'done', 'run'])
+  l.app.close()
+})
+
+test('A line with no room for every check due stops at Passes and says so', { options: { alwaysOn: true } }, async ($, on) => {
+  const m = modal(on, { dirty: ['web/Cart.tsx'] })
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await settled(clock)
+  await $.command.run({ command: 'trellis', args: 'suggested' })
+  for (let i = 0; i < 15; i++) await $.command.run({ command: 'trellis', args: `add Step ${i}` })
+  await $.command.run({ command: 'trellis', args: 'done' })
+  await settled(clock)
+  const { line, summary } = app.last()
+  expect(line.steps.map(x => x.state)).toEqual(['failed', ...Array(15).fill('next')])
+  expect(summary.note).toContain('room for 0')
+  expect(m.sent.length).toBe(0)
+  app.close()
+})
+
+test("Passes stops the line when git can't say what changed", { options: { alwaysOn: true } }, async ($, on) => {
+  const l = await lined($, on, { repo: { root: '/repo', remote: null, internal: false, name: 'repo' }, run: argv => (argv.includes('status') ? { exitCode: 1, stdout: '' } : { exitCode: 0, stdout: 'main\n' }) })
+  await $.command.run({ command: 'trellis', args: 'suggested' })
+  await l.add('Say what is left')
+  await l.done()
+  expect(l.states()).toEqual(['failed', 'next'])
+  expect(l.app.last().summary.note).toContain("git couldn't say what changed")
+  l.app.close()
+})
+
+test("A split leaves lanes the person lined up alone", { options: { alwaysOn: true } }, async ($, on) => {
+  const l = await lined($, on)
+  await l.press({ type: 'work', how: 'lane', text: 'Mine', lanes: [] })
+  const said = JSON.stringify(await $.tool.call({ tool: 'mcp__trellis__split', pieces: [{ label: 'X', prompt: 'x' }, { label: 'Y', prompt: 'y' }] }))
+  expect(said).toContain('already lined up A. Mine')
+  await l.press({ type: 'refresh' })
+  expect(l.app.last().line.pieces.map(p => p.label)).toEqual(['Mine'])
+  l.app.close()
+})
+
+test('A failed last step taken off leaves the line done, and nothing finished runs again', { options: { alwaysOn: true } }, async ($, on) => {
+  const l = await lined($, on)
+  await l.add('/lint')
+  await l.add('/trellis:commit')
+  await l.done()
+  await l.start('t1', '/lint')
+  await l.end('t1')
+  await l.start('t2', '/trellis:commit --step')
+  await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'found', note: 'Nothing to commit' })
+  await l.end('t2')
+  expect(l.states()).toEqual(['done', 'failed'])
+  const ran = l.ran.length
+  await l.press({ type: 'remove', id: l.app.last().line.steps[1].id })
+  expect(l.app.last().line.phase).toBe('done')
+  expect(l.states()).toEqual(['done'])
+  expect(l.ran.length).toBe(ran)
+  l.app.close()
+})
+
+test('Stopping Claude after it marks a step done stops the line, and stopping it after your own Mark done goes on', { options: { alwaysOn: true } }, async ($, on) => {
+  const l = await lined($, on)
+  for (const text of ['First thing', 'Second thing', 'Third thing']) await l.add(text)
+  await l.done()
+  await l.start('t1', l.sent.at(-1))
+  await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'pass' })
+  await l.end('t1', 'aborted')
+  expect(l.states()).toEqual(['done', 'next', 'next'])
+  expect(l.app.last().line.waiting).toBe('you')
+
+  await l.press({ type: 'act', action: 'continue', lineKey: l.app.last().line.key })
+  await l.start('t2', l.sent.at(-1))
+  await l.press({ type: 'act', action: 'next', lineKey: l.app.last().line.key })
+  await l.end('t2', 'aborted')
+  expect(l.states()).toEqual(['done', 'done', 'run'])
+  l.app.close()
+})
+
+test("A new toolkit never writes over one that's there, and its name comes back", { options: { alwaysOn: true } }, async ($, on) => {
+  engine(on, [], [], { disk: true })
+  const mine = '/home/test/.claude/trellis/toolkits/docs.json'
+  const files = bytesDisk(on, new Map([[mine, 'the one already there']]))
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await settled(clock)
+  app.send({ type: 'newKit', label: 'Docs', draft: 'kit-new' })
+  await settled(clock)
+  expect(files.get(mine)).toBe('the one already there')
+  expect(app.last().notice).toMatchObject({ tone: 'critical', restore: { key: 'kit-new', text: 'Docs' } })
+  app.close()
+})
+
+test('A lane held while the one before it starts stays put', { options: { alwaysOn: true } }, async ($, on) => {
+  const spawned = []
+  let go
+  const slow = new Promise(resolve => (go = resolve))
+  on('agent.spawn', async (_, e) => {
+    spawned.push(e.description)
+    if (spawned.length === 1) await slow
+    return { agentId: `ag-${spawned.length}`, model: e.model ?? 'sonnet', isAsync: true }
+  })
+  const l = await lined($, on)
+  await l.press({ type: 'work', how: 'lane', text: 'One', lanes: [] })
+  await l.press({ type: 'work', how: 'lane', text: 'Two', lanes: [] })
+  const second = l.app.last().line.pieces[1].id
+  await l.press({ type: 'work', how: 'start' })
+  await l.press({ type: 'pieceHold', id: second })
+  go()
+  for (let i = 0; i < 3; i++) await l.press({ type: 'refresh' })
+  expect(spawned).toEqual(['Piece A: One'])
+  expect(l.app.last().line.pieces[1]).toMatchObject({ state: 'next', hold: true })
+  l.app.close()
+})

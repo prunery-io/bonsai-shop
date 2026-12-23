@@ -79,10 +79,16 @@ export async function open($, route = 'checks') {
 
 // A press on a page, relayed by the server. Each one runs on the clock, outside the read loop,
 // so a submit it makes never waits on a hook
-// A press that fails says why on the page, with what was typed for it put back
+// A press that fails says why on the page, with what was typed or drawn for it put back
+function restoreOf(a) {
+  if (a.type === 'montageCover' && Array.isArray(a.boxes)) return { key: `scrub-${a.frame}`, boxes: a.boxes }
+  const text = a.text || a.value || a.label || a.ask
+  return a.draft && text ? { key: String(a.draft), text: String(text) } : null
+}
+
 export async function onAct($, a) {
   $.clock.after(0, () => void handle($, a)
-    .catch(err => notice($, `${err.message}`, 'critical', a.draft && a.text ? { key: String(a.draft), text: String(a.text) } : null))
+    .catch(err => notice($, `${err.message}`, 'critical', restoreOf(a)))
     .then(() => publish($)))
 }
 

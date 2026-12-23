@@ -1,7 +1,7 @@
 // Toolkits and skills as the app and Claude use them: loading, tagging a skill in, bootstrapping a
 // new one, and the presses and questions the Toolkits page sends. Files on disk are kit-files.mjs.
 
-import { addMove, dropMove, loadKits, loadSkills, newKit, saveKit, shareKit, toggleCheck } from './kit-files.mjs'
+import { addMove, dropMove, loadKits, loadSkills, newKit, saveKit, shareKit, slug, toggleCheck } from './kit-files.mjs'
 import { addMoveStep, lineUpKit, runMove } from './checks.mjs'
 import { SOURCE_LABEL, notice, readKits, readSkills, updateKits, updateSkills } from './state.mjs'
 import { KINDS, indexPrompt, indexSkills, keepAnswers, parseIndex, readIndex, unanswered } from './skill-files.mjs'
@@ -90,9 +90,13 @@ async function changeKit($, id, fn) {
 
 export async function tagSkill($, skill, kitId, label) {
   const kits = await readKits($)
-  let kit = kitId ? kits.find(k => k.id === kitId || k.label.toLowerCase() === kitId.toLowerCase()) : defaultKit(kits)
+  let kit = kitId ? kits.find(k => k.id === kitId || k.id === slug(kitId) || k.label.toLowerCase() === kitId.toLowerCase()) : defaultKit(kits)
   if (!kit && kitId) {
-    kit = await newKit($, kitId)
+    try {
+      kit = await newKit($, kitId)
+    } catch (err) {
+      return err.message
+    }
     await refreshKits($)
   }
   if (!kit) return 'No toolkit to add it to'

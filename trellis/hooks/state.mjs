@@ -7,7 +7,7 @@ import { blankLine } from './line.mjs'
 // Change a tag when that value's fields change: it declines what an earlier version stored.
 // The atoms stay in this file and everything else goes through the functions below: the engine
 // reads a module's state from the file that names the atom
-const lineAtom = atom({ plugin: 'trellis', key: 'line' }, blankLine(), { shape: 'line-3' })
+const lineAtom = atom({ plugin: 'trellis', key: 'line' }, blankLine(), { shape: 'line-4' })
 // `motion` is how the montage being made moves (gif, video or none), as its check said, and `attachPublic`
 // the montage whose next attach goes ahead on a public repo
 const viewAtom = atom({ plugin: 'trellis', key: 'view' }, { active: false, montage: null, busy: false, notice: null, at: null, motion: null, attachPublic: null }, { shape: 'view-9' })

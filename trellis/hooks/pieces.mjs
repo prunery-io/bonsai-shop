@@ -83,7 +83,7 @@ export const PIECE_ADDED = ' added'
 // The phase and the count are checked inside the update, so two presses at once can't both take
 // the last place or the same letter
 export async function addPiece($, raw) {
-  const piece = makePiece({ ...raw, lanes: await lanesFromWords($, (raw.lanes || []).join(' ')) })
+  const piece = makePiece({ ...raw, own: true, lanes: await lanesFromWords($, (raw.lanes || []).join(' ')) })
   if (!piece) return 'A piece needs to say what it does'
   let said = ''
   await updateLine($, l => {
@@ -109,6 +109,8 @@ export async function splitTool($, input) {
   const line = await readLine($)
   if (line.phase === 'checks') return 'Checks are running on this session. Split once they finish'
   if (line.forking) return 'Pieces are already running'
+  const lined = line.pieces.filter(p => p.own && p.state === 'next')
+  if (lined.length) return `The person already lined up ${lined.map(p => `${letterOf(line, p.id)}. ${p.label}`).join('; ')}. A split would replace that, so nothing was split. Do this work without splitting it.`
   const pieces = []
   const steps = []
   for (const p of raw) {
@@ -181,9 +183,16 @@ async function spawn($, id, extra = '') {
 
 // Starts every piece that isn't held and waits on nobody
 export async function spawnReady($) {
-  const line = await readLine($)
-  for (const p of line.pieces) {
-    if (p.state === 'next' && !p.hold && !blockerOf(line, p)) await spawn($, p.id)
+  const ids = (await readLine($)).pieces.map(p => p.id)
+  for (const id of ids) {
+    // Claimed as the line stands now: one held or removed while the piece before it was starting stays put
+    let claimed = false
+    await updateLine($, l => {
+      const p = l.pieces.find(x => x.id === id)
+      claimed = !!p && p.state === 'next' && !p.hold && !blockerOf(l, p)
+      return claimed ? patchPiece(l, id, { state: 'run', item: 'work', agentId: null }) : l
+    })
+    if (claimed) await spawn($, id)
   }
 }
 

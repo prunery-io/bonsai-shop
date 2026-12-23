@@ -4,7 +4,7 @@
 // montage.mjs own their pages, app.mjs turns Trellis on and routes the app's presses, questions
 // and jobs, and bridge.mjs carries them to the pages in ui/.
 
-import { SUGGESTED, current, patchStep, pieceOfAgent, reset } from './line.mjs'
+import { SUGGESTED, current, pieceOfAgent, reset, turnStarted, typedByPerson } from './line.mjs'
 import { ACTION_LABEL, act, addStep, advance, done, lineKey, run, runMove, workHint } from './checks.mjs'
 import { ROUTES, activate, open, publish } from './app.mjs'
 import { MONTAGE_TOOL, attachCurrent, buildMontage, montageTool, refreshMontages } from './montage.mjs'
@@ -139,12 +139,10 @@ export const register = (on, options = {}) => {
   on('turn.start', async ($, e, next) => {
     if (e.agentId !== undefined) return next(e)
     await updateView($, v => ({ ...v, busy: true }))
-    await updateLine($, l => {
-      const step = current(l)
-      return step && step.turnId === null ? patchStep(l, step.id, { turnId: e.turnId }) : l
-    })
-    const step = current(await readLine($))
-    if (step) {
+    await updateLine($, l => turnStarted(l, e.turnId, e.text))
+    const line = await readLine($)
+    const step = current(line)
+    if (step && line.theirs !== e.turnId) {
       forgetStatus()
       $.ui.status(step.label)
     }
@@ -182,8 +180,8 @@ export const register = (on, options = {}) => {
         // The prompt that opens the work names its row
         if (l.phase === 'done' && l.steps.length) return { ...reset(l), work: { text: String(e.text || '') } }
         if (l.phase === 'work' && !l.work && !l.pendingWork) return { ...l, work: { text: String(e.text || '') } }
-        if (l.phase === 'checks' && l.waiting === 'open') return { ...l, waiting: null }
-        return l
+        const kept = typedByPerson(l, e.text)
+        return l.phase === 'checks' && l.waiting === 'open' ? { ...kept, waiting: null } : kept
       })
       // The done hint rides on the person's own prompt: a system-prompt section can be skipped by a
       // security mod that runs first

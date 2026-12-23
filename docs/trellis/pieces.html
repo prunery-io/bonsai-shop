@@ -35,7 +35,7 @@
 <h2 class="head" id="how-pieces-work">How Pieces Work</h2>
 <p class="body">Each piece is its own background agent with its own prompt. It's told which <b>lanes</b> belong to it, like Backend or UX, keeping it out of the files the other pieces own. A piece does its part, runs its own moves and checks, and reports back.</p>
 <p class="body">Pieces that share a lane take turns, keeping two agents from editing the same part of the repo together. The steps under <b>Then</b> wait until every piece is in, then run once on the combined work.</p>
-<p class="body">You can also just ask: when you give Claude several things at once, it can split them into pieces itself with its <code>split</code> tool.</p>
+<p class="body">You can also just ask: when you give Claude several things at once, it can split them into pieces itself with its <code>split</code> tool. It leaves alone any lanes you've already lined up.</p>
 <div class="kicker">Setting it up</div>
 <h2 class="head" id="splitting-the-work">Splitting the Work</h2>
 <p class="body">In the <b>Work</b> box, write the first part, then press <b>Lanes</b> to pick which lanes it touches. Press <b>Add lane</b> to line it up as a piece, and repeat for each part. When they're all lined up, press <b>Start lanes</b>.</p>

@@ -60,6 +60,7 @@ When the line stops for you, the card turns amber and says why, with **Continue*
 | A check found a problem | One of the next move's checks found something it couldn't fix | **Fix and recheck** or **Run anyway** |
 | A step failed | It hit an error, or a move like Commit didn't go through | **Retry** |
 | A step stopped | The step was interrupted | **Continue** |
+| Paused, after you stopped Claude | Claude had already marked that step done, and the next one waits for you | **Continue** |
 | Done | Every step finished | **Run again** to repeat them |
 
 <!-- kicker: Telling Claude what to do -->
@@ -131,6 +132,10 @@ Hold the pointer over a step in the queue, a row in a toolkit, a skill or a pass
 
 <!-- qa -->
 ## Questions
+
+**Can I talk to Claude while the checks run?**
+
+Yes. What you type gets its own answer, and only a check's own turn can finish it.
 
 **What's the difference between a prompt step and a command step?**
 
