@@ -1,0 +1,80 @@
+// The words the bar and the Work page show for where the line stands, and the press that moves it on.
+// Pure, and tested without a session.
+
+import { current, findingsOf, kindOf, mainSteps, plural, upNext } from './line.mjs'
+
+function piecesSummary(line) {
+  const count = state => line.pieces.filter(p => p.state === state).length
+  const n = line.pieces.length
+  if (!line.forking) {
+    return { stage: 'Work', note: `${plural(n, 'piece')} lined up`, tone: 'neutral', action: 'done', pageAction: 'start' }
+  }
+  const failed = count('failed')
+  const held = count('held')
+  const parts = [plural(n, 'piece'), count('run') && `${count('run')} running`, count('next') && `${count('next')} waiting`, held && `${held} held`, failed && `${failed} failed`, count('done') && `${count('done')} in`]
+  const note = parts.filter(Boolean).join(' · ')
+  if (failed) return { stage: 'Pieces', note, tone: 'critical', action: 'retry', pageAction: 'retry' }
+  if (held) return { stage: 'Pieces', note, tone: 'warning', action: 'continue', pageAction: 'continue' }
+  return { stage: 'Pieces', note, tone: 'info', action: null, pageAction: null }
+}
+
+// Where the line stands: `stage` and `note` in words, a tone, and the presses that fit. `action` is the
+// bar's, `pageAction` and `also` the page's
+export function summary(line) {
+  const main = mainSteps(line)
+  const total = main.length
+  // A failed step is neither running nor waiting, and it's the one the stop is about
+  const step = current(line) || (line.waiting === 'failed' && main.find(s => s.state === 'failed')) || upNext(line)
+  if (line.phase === 'work' && line.pieces.length && !line.ending) return piecesSummary(line)
+  if (line.phase === 'work') {
+    if (line.ending) return { stage: 'Work', note: 'The line starts when this turn ends', tone: 'info', action: null, pageAction: null }
+    const after = main.filter(s => !s.before)
+    const count = kind => after.filter(s => kindOf(s) === kind).length
+    const words = ['check', 'move'].filter(count).map(kind => plural(count(kind), kind)).join(' and ')
+    return {
+      stage: 'Work',
+      note: words ? `${words} after the work` : 'Nothing lined up after the work',
+      tone: 'neutral',
+      action: 'done',
+      pageAction: total ? 'start' : null,
+    }
+  }
+  if (line.phase === 'done') {
+    const skipped = line.steps.filter(x => x.state === 'skipped').length
+    return {
+      stage: 'Done',
+      note: total ? `${total - skipped} completed${skipped ? `, ${skipped} skipped` : ''}` : 'Nothing was lined up',
+      tone: 'success',
+      action: null,
+      pageAction: total ? 'again' : null,
+    }
+  }
+  // The work sent from the line waits behind its moves, so a stop there is about the work itself
+  if (line.pendingWork && !step?.before) {
+    if (line.waiting === 'failed') return { stage: "The work didn't send", note: line.error || '', tone: 'critical', action: 'retry', pageAction: 'retry' }
+    if (line.waiting) return { stage: 'Work', note: 'Paused before the work', tone: 'warning', action: 'continue', pageAction: 'continue' }
+    return { stage: 'Work', note: 'Starting', tone: 'info', action: null, pageAction: null }
+  }
+  // A move goes by its own name. Only checks are counted, among the checks
+  const label = step?.label || 'the next step'
+  const move = !!step && kindOf(step) === 'move'
+  const checks = main.filter(s => kindOf(s) === 'check')
+  const pos = checks.indexOf(step) + 1
+  const of = move || !pos ? label : `Check ${pos} of ${checks.length}`
+  const name = move || !pos ? label : `Check ${pos}`
+  const said = (ofMove, ofCheck) => (move ? ofMove : ofCheck)
+  switch (line.waiting) {
+    case 'open': return { stage: of, note: said('Waiting to be marked done', `${label} is waiting to be marked done`), tone: 'warning', action: 'next', pageAction: 'next' }
+    case 'hold': return { stage: of, note: said('Waiting for you', `Held before ${label}`), tone: 'warning', action: 'continue', pageAction: 'continue' }
+    case 'you': return { stage: of, note: said('Paused', `Paused before ${label}`), tone: 'warning', action: 'continue', pageAction: 'continue' }
+    case 'fill': return { stage: of, note: said('Needs its blanks filled', `${label} needs its blanks filled`), tone: 'warning', action: null, pageAction: null }
+    case 'found': {
+      const found = step ? findingsOf(line, step.id) : []
+      const n = found.length
+      return { stage: `${found[0]?.label || 'A check'} found ${n > 1 ? `${n} problems` : 'a problem'}`, note: `${label} waits for a fix, or for you`, tone: 'critical', action: 'fix', pageAction: 'fix', also: 'anyway' }
+    }
+    case 'failed': return { stage: `${name} failed`, note: line.error || label, tone: 'critical', action: 'retry', pageAction: 'retry' }
+    case 'stopped': return { stage: `${name} stopped`, note: said('Interrupted', `${label} was interrupted`), tone: 'warning', action: 'continue', pageAction: 'continue' }
+    default: return { stage: of, note: said('Running', label), tone: 'info', action: null, pageAction: null }
+  }
+}

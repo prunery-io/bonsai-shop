@@ -4,7 +4,7 @@ Trellis is a Claude Code mod: plain ES modules that Claude Code loads into its o
 
 ## The Plugin
 
-One plugin in the bonsai shop's marketplace: the mod in `hooks/`, the app in `ui/`, the montage skill in `skills/montage/`, the built-in toolkits in `toolkits/` and the lanes in `lanes/lanes.json`. The passes and tones come from [shears](../shears), which Trellis runs but doesn't ship. Without shears a pass goes as a plain prompt and the Tones tab is empty.
+One plugin in the bonsai shop's marketplace: the mod in `hooks/`, the app in `ui/`, the montage, commit and pull request skills in `skills/`, the built-in toolkits in `toolkits/` and the lanes in `lanes/lanes.json`. The passes and tones come from [shears](../shears), which Trellis runs but doesn't ship. Without shears a pass goes as a plain prompt and the Tones tab is empty.
 
 ## The Mod
 
@@ -12,11 +12,11 @@ One plugin in the bonsai shop's marketplace: the mod in `hooks/`, the app in `ui
 
 ### State
 
-Every value the mod keeps between events is an atom declared in `hooks/state.mjs` and read and written only through its functions. Each atom carries a shape tag (`line-2`, `view-8`, `work-3`). A plugin reload runs `register` again with module variables reset and atoms kept, so a changed shape is how new code recognizes and migrates an old value.
+Every value the mod keeps between events is an atom declared in `hooks/state.mjs` and read and written only through its functions. Each atom carries a shape tag (`line-3`, `view-8`, `work-4`). A plugin reload runs `register` again with module variables reset and atoms kept, so a changed shape is how new code recognizes and migrates an old value.
 
 | Atom | Holds |
 |---|---|
-| `line` | The session's work, checks and pieces |
+| `line` | The session's work, its moves and checks, and its pieces |
 | `view` | Whether the app is open, the picked montage, the montage's motion, the last notice |
 | `work` | The lanes the work has touched, what each lane suggests, and the bar's mark |
 | `kits`, `skills`, `steps`, `tones`, `montages` | What each page lists, refreshed from disk. Each skill carries its kind, lanes and role |
@@ -25,7 +25,7 @@ Files that outlive a session live under `~/.claude/trellis/`. Modules named `*-f
 
 ### The Line
 
-`line.mjs` is pure: making a step, finding the current one, blanks, the montage motion option, and `dropStep`, which places a dragged step before another waiting one or at the end of a piece or the main line. A step is a move or a check (`kind`). `checksOf` is derived, never stored: the rows between a move and the move before it in its group, where a group is a piece, the moves before the work, or the main line after it. A Fix made by `fixAndRecheck` carries `repairs` and doesn't start a group, so it never waits on the finding it fixes. `rowView` and `stepsView` word each row for the page, and `insertStep` puts a new step before a waiting one. `checks.mjs` drives it. A check's verdict comes from the `done` tool's `verdict` and `note`, or a clean end for a slash command, and `sendNext` pauses on `found` in front of a move whose checks hold a finding. Work started from the Work box waits in `pendingWork` while the moves marked `before` run. A step marked `own` holds words the person wrote, and only those change after they're added (`retext`); `partsOf` splits a prompt at its blanks so the page can mark what was filled in. Work ends through the `done` tool or a press, and each `turn.complete` advances to the next check, sending prompt checks as prompts and command checks as commands. A press made against an older line is dropped, so a double click never finishes two checks.
+`line.mjs` is pure: making a step, finding the current one, blanks, the montage motion option, and `dropStep`, which places a dragged step before another waiting one or at the end of a piece or the main line. A step is a move or a check (`kind`). `checksOf` is derived, never stored: the rows between a move and the move before it in its group, where a group is a piece, the moves before the work, or the main line after it. A Fix made by `fixAndRecheck` carries `repairs` and doesn't start a group, which keeps it from waiting on the finding it fixes. `rowView` and `stepsView` word each row for the page, and `insertStep` puts a new step before a waiting one. `checks.mjs` drives it. A check's verdict comes from the `done` tool's `verdict` and `note`, or a clean end for a slash command, except the ones `callsDone` names (`/trellis:commit`, `/trellis:open-pr`): they go out with `--step`, and a turn that ends without `done` waits on `open`. `sendNext` pauses on `found` in front of a move whose checks hold a finding. Work started from the Work box waits in `pendingWork` while the moves marked `before` run. A step marked `own` holds words the person wrote, and only those change after they're added (`retext`); `partsOf` splits a prompt at its blanks so the page can mark what was filled in. Work ends through the `done` tool or a press, and each `turn.complete` advances to the next check, sending prompt checks as prompts and command checks as commands. A double click never finishes two checks, because a press made against an older line is dropped.
 
 ### Pieces
 
@@ -33,7 +33,7 @@ Files that outlive a session live under `~/.claude/trellis/`. Modules named `*-f
 
 ### Lanes
 
-`lanes.mjs` is pure: it places a path in its lanes from `lanes/lanes.json`. `repo.mjs` reads that file once, finds the session's repo root, and reads the repo's `.trellis.json`. Lanes do three things: a lane's `suggests` decides the passes the work calls for, pieces that share a lane run one after another, and a piece's prompt names its lanes so its agent leaves other files to the other pieces.
+`lanes.mjs` is pure: `lanesOf` gives a path one lane or none. The repo's own `.trellis.json` answers first, then the repo's entry in lanes.json's `projects`, then the generics, and the first that knows the file is the whole answer. The generics are tried by how sure they are: `names`, `places` (folders that settle what's in them, such as `tests`), `types`, `papers` (folders that speak only for documents, such as `specs`), `folders` (which only lean one way), then `loose` types any lane could hold. `shared` files have no lane. Add a generic rule only when it's true in any repo. `repo.mjs` reads lanes.json once and `.trellis.json` on each look, and says once what's wrong with it. Lanes do three things: a lane's `suggests` decides the passes the work calls for, pieces that share a lane run one after another, and a piece's prompt names its lanes so its agent leaves other files to the other pieces.
 
 ### Suggestions
 
@@ -97,6 +97,8 @@ The outputs are built by the Chrome or Edge already installed:
 | `bridge.mjs` | Starting the server, posting state and answers, opening pages |
 | `state.mjs` | Every atom |
 | `line.mjs`, `checks.mjs` | The line, moves and their checks, and how it advances |
+| `attach.mjs` | Posting a montage to its pull request, through `gh` or `glab` |
+| `summary.mjs` | The words for where the line stands, on the bar and the Work page |
 | `pieces.mjs` | Pieces and their agents |
 | `lanes.mjs`, `repo.mjs` | Lanes, the repo root and its settings file |
 | `toolkits.mjs`, `kit-files.mjs` | Toolkits, their shelves, skills |

@@ -1,6 +1,6 @@
 # Passes and Steps
 
-Passes are the five review passes Trellis runs after the work. Each one fixes what it finds before it reports. Trellis works out which ones the change calls for, and the Steps tab decides which skill runs each one.
+Passes are the five review passes Trellis runs after the work, and each one fixes what it finds before it reports. Trellis works out which ones the change calls for, and the Steps tab decides which skill runs each one.
 
 <!-- kicker: The five -->
 ## The Passes
@@ -22,7 +22,8 @@ Trellis sorts every file you change into a lane, and each lane suggests the pass
 
 | Lane | Suggests |
 |---|---|
-| UX, Frontend | Accessibility, acceptance, a montage |
+| UX | Accessibility, acceptance, a montage |
+| Frontend | Security, accessibility, acceptance, a montage |
 | Backend | Security, durability, the gates |
 | Data, Infra/DevOps | Security, durability |
 | Tests/QA | The gates |
@@ -31,11 +32,12 @@ Trellis sorts every file you change into a lane, and each lane suggests the pass
 A repo can change what a lane suggests in its own `.trellis.json`. See [Commands and Files](reference.md#lanes).
 
 <!-- kicker: Running them -->
-## Three Ways to Run Them
+## Four Ways to Run Them
 
+- **Add them to the queue** A pass that's due waits in the queue by itself, dashed, at the spot it would run and with the reason, like **Due · Backend changed**. Press it to add it. For any other pass, press **Add** and pick its card. See [Adding a Step](adding.md#adding-a-step).
 - **Run passes on the bar** Shows up as soon as an edit calls for a pass, and runs every pass that's due in one go.
 - **Say it in a prompt** `trellis passes` runs every pass due. `trellis passes a11y and security` runs just the ones you name.
-- **The Passes check** Add **Passes** from the Code toolkit, or run `/trellis suggested`. It waits in the queue while you work. When its turn comes, it turns into the passes the changed files call for, each marked **Suggested**.
+- **The Passes check** Run `/trellis suggested` to put it in the queue, where it waits while you work. When its turn comes, it turns into the passes the changed files call for, each marked **Suggested**.
 
 <!-- demo: passes -->
 ```text
@@ -49,12 +51,14 @@ Accessibility: the export button now has a name for screen readers. Security: th
 
 The Passes check has its own toggle: **Run them** lets the suggested passes run straight through. **Review first** stops before the first one so you can look the list over, drop any, and press Continue.
 
+A pass that finds something it can't fix holds the next move in the queue, such as a commit. See [When a Check Finds Something](checks.md#when-a-check-finds-something).
+
 The status line shows the passes that are due too. `/trellis suggest off` hides them, and `/trellis suggest on` brings them back.
 
 <!-- kicker: Your own reviewers -->
 ## The Steps Tab
 
-Each pass is a step, and each step names the skill that runs it. Out of the box that's Shears. If you have a reviewer you like better, give it the step, for all work or for one lane.
+Each pass is a step, and each step names the skill that runs it: Shears out of the box. If you have a reviewer you like better, give it the step, for all work or for one lane.
 
 ![The Steps tab: Security runs Shears, with an API reviewer for Backend, and Durability runs a skill of yours](../assets/trellis/steps@2x.png)
 

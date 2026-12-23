@@ -14,7 +14,8 @@
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
-<a class="item" href="checks">Work and Checks</a>
+<a class="item" href="checks">Work, Moves and Checks</a>
+<a class="item" href="adding">Adding Steps</a>
 <a class="item" href="pieces">Pieces</a>
 <a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
@@ -24,11 +25,11 @@
 <div class="lab">Reference</div>
 <a class="item" href="reference">Commands and Files</a>
 </aside>
-  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#the-passes">The Passes</a><a href="#what-the-change-calls-for">What the Change Calls For</a><a href="#three-ways-to-run-them">Three Ways to Run Them</a><a href="#the-steps-tab">The Steps Tab</a></nav>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#the-passes">The Passes</a><a href="#what-the-change-calls-for">What the Change Calls For</a><a href="#four-ways-to-run-them">Four Ways to Run Them</a><a href="#the-steps-tab">The Steps Tab</a></nav>
   <main class="wrap">
     <div class="dochead">
       <h1>Passes and Steps</h1>
-      <p class="sub">Passes are the five review passes Trellis runs after the work. Each one fixes what it finds before it reports. Trellis works out which ones the change calls for, and the Steps tab decides which skill runs each one.</p>
+      <p class="sub">Passes are the five review passes Trellis runs after the work, and each one fixes what it finds before it reports. Trellis works out which ones the change calls for, and the Steps tab decides which skill runs each one.</p>
     </div>
 <div class="kicker">The five</div>
 <h2 class="head" id="the-passes">The Passes</h2>
@@ -37,11 +38,11 @@
 <div class="kicker">Which ones</div>
 <h2 class="head" id="what-the-change-calls-for">What the Change Calls For</h2>
 <p class="body">Trellis sorts every file you change into a lane, and each lane suggests the passes that suit it. Housekeeping is due after any edit.</p>
-<div class="tablewrap"><table><thead><tr><th>Lane</th><th>Suggests</th></tr></thead><tbody><tr><td>UX, Frontend</td><td>Accessibility, acceptance, a montage</td></tr><tr><td>Backend</td><td>Security, durability, the gates</td></tr><tr><td>Data, Infra/DevOps</td><td>Security, durability</td></tr><tr><td>Tests/QA</td><td>The gates</td></tr><tr><td>Docs</td><td>A tone pass</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Lane</th><th>Suggests</th></tr></thead><tbody><tr><td>UX</td><td>Accessibility, acceptance, a montage</td></tr><tr><td>Frontend</td><td>Security, accessibility, acceptance, a montage</td></tr><tr><td>Backend</td><td>Security, durability, the gates</td></tr><tr><td>Data, Infra/DevOps</td><td>Security, durability</td></tr><tr><td>Tests/QA</td><td>The gates</td></tr><tr><td>Docs</td><td>A tone pass</td></tr></tbody></table></div>
 <p class="body">A repo can change what a lane suggests in its own <code>.trellis.json</code>. See <a href="reference#lanes">Commands and Files</a>.</p>
 <div class="kicker">Running them</div>
-<h2 class="head" id="three-ways-to-run-them">Three Ways to Run Them</h2>
-<ul><li><span class="pill">Run passes on the bar</span> Shows up as soon as an edit calls for a pass, and runs every pass that's due in one go.</li><li><span class="pill">Say it in a prompt</span> <code>trellis passes</code> runs every pass due. <code>trellis passes a11y and security</code> runs just the ones you name.</li><li><span class="pill">The Passes check</span> Add <b>Passes</b> from the Code toolkit, or run <code>/trellis suggested</code>. It waits in the queue while you work. When its turn comes, it turns into the passes the changed files call for, each marked <b>Suggested</b>.</li></ul>
+<h2 class="head" id="four-ways-to-run-them">Four Ways to Run Them</h2>
+<ul><li><span class="pill">Add them to the queue</span> A pass that's due waits in the queue by itself, dashed, at the spot it would run and with the reason, like <b>Due · Backend changed</b>. Press it to add it. For any other pass, press <b>Add</b> and pick its card. See <a href="adding#adding-a-step">Adding a Step</a>.</li><li><span class="pill">Run passes on the bar</span> Shows up as soon as an edit calls for a pass, and runs every pass that's due in one go.</li><li><span class="pill">Say it in a prompt</span> <code>trellis passes</code> runs every pass due. <code>trellis passes a11y and security</code> runs just the ones you name.</li><li><span class="pill">The Passes check</span> Run <code>/trellis suggested</code> to put it in the queue, where it waits while you work. When its turn comes, it turns into the passes the changed files call for, each marked <b>Suggested</b>.</li></ul>
 <div class="cs" data-wpm="110" data-claude-wpm="420" role="figure" aria-label="Animated Claude session: Run the passes you name">
   <div class="cs-window">
     <div class="cs-bar"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg><span class="cs-title">Run the passes you name</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5l3 3-3 3M8 11h5"/></svg></div>
@@ -57,14 +58,15 @@
   <script type="application/json" data-cs-steps>{"chapters": [{"label": "Ask", "at": 0, "note": "<b>Name the passes in plain words.<\/b> Leave them out and every pass that's due runs."}, {"label": "Report", "at": 3, "note": "<b>Each pass fixes what it finds<\/b>, then reports."}], "seq": [{"t": "user", "s": "trellis passes a11y and security"}, {"t": "tool", "label": "Ran /shears:helen-keller", "ms": 900}, {"t": "tool", "label": "Ran /shears:paul-blart", "ms": 900}, {"t": "claude", "s": "Accessibility: the export button now has a name for screen readers. Security: the CSV filename came straight from the query string and gets sanitized now. Lint, tests and build pass."}, {"t": "idle"}]}</script>
 </div>
 <p class="body">The Passes check has its own toggle: <b>Run them</b> lets the suggested passes run straight through. <b>Review first</b> stops before the first one so you can look the list over, drop any, and press Continue.</p>
+<p class="body">A pass that finds something it can't fix holds the next move in the queue, such as a commit. See <a href="checks#when-a-check-finds-something">When a Check Finds Something</a>.</p>
 <p class="body">The status line shows the passes that are due too. <code>/trellis suggest off</code> hides them, and <code>/trellis suggest on</code> brings them back.</p>
 <div class="kicker">Your own reviewers</div>
 <h2 class="head" id="the-steps-tab">The Steps Tab</h2>
-<p class="body">Each pass is a step, and each step names the skill that runs it. Out of the box that's Shears. If you have a reviewer you like better, give it the step, for all work or for one lane.</p>
+<p class="body">Each pass is a step, and each step names the skill that runs it: Shears out of the box. If you have a reviewer you like better, give it the step, for all work or for one lane.</p>
 <figure class="shot"><img src="../assets/trellis/steps@2x.png" width="704" alt="The Steps tab: Security runs Shears, with an API reviewer for Backend, and Durability runs a skill of yours"></figure>
 <p class="body">Under each step, a chip says who runs it now: <b>Shears</b> with its command, or <b>Yours</b> with yours. A lane chip, like <b>Backend</b> with <code>/api-review</code>, means that lane goes to a different skill.</p>
 <p class="body">Press <b>Use mine</b> to open the picker.</p>
-<figure class="shot"><img src="../assets/trellis/step-mine@2x.png" width="702" alt="Use mine open on Security, with a skill for all work and another for the Backend lane"></figure>
+<figure class="shot"><img src="../assets/trellis/step-mine@2x.png" width="704" alt="Use mine open on Security, with a skill for all work and another for the Backend lane"></figure>
 <ul><li><span class="pill">Use this skill</span> Your skill runs the step for all work.</li><li><span class="pill">Use for this lane</span> Your skill runs the step only when the work is in that lane. Shears keeps the rest.</li><li><span class="pill">Use ours</span> Hands a step back to Shears.</li><li><span class="pill">Use the step</span> Next to a lane chip, gives that lane back to the step's usual skill.</li></ul>
 <p class="body">Trellis also offers what it finds. A skill of yours with the step's name shows up as <b>Use your /security</b>. One that fits a lane shows up as <b>Use your /api-review for Backend</b>. Either takes one press.</p>
 <p class="body">When the work spans lanes that go to different skills, Trellis splits the pass between them. Trellis only records which skill runs each step and never writes into your skills. Without Shears installed, a step that still points at Shears says so and runs as a plain prompt.</p>

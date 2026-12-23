@@ -1,8 +1,8 @@
 // A session's line of steps: the work first, then the checks one at a time. Pure functions over a
 // Line value; register.mjs owns sending and the turn events.
 //
-// A step is a move or a check. A move changes something (a fix, a commit, a push); a check looks and
-// ends with a verdict. The checks between a move and the move before it are that move's checks, and
+// A step is a move or a check. A check ends with a verdict and may fix what it finds; a move just
+// does its thing (a fix, a commit, a push). The checks between a move and the move before it are that move's checks, and
 // a check that found something stops the line in front of that move. A move marked `before` runs
 // ahead of the work, such as a new branch. The work itself is not a step: `work` holds what it is,
 // and the page draws it as the row the `before` moves sit above.
@@ -14,7 +14,7 @@ export const STEPS_MAX = 16
 export const PIECES_MAX = 4
 const BLANK = /\{([a-z][a-z0-9 ]*)\}/gi
 export const DONE_TOOL = 'mcp__trellis__done'
-const DONE_HINT = `This is a Trellis check. Call ${DONE_TOOL} once it is finished, and not before.`
+const MOVE_HINT = `This is a Trellis step. Call ${DONE_TOOL} once it is finished, and not before. If it did not go through, call it with verdict "found" and the reason in note, which keeps anything after it from running.`
 const CHECK_HINT = `This is a Trellis check. Call ${DONE_TOOL} once it is finished, and not before: verdict "pass" when it came back clean or you fixed what it found, or "found" with one line in note on what is still wrong.`
 export const blankLine = () => ({
   steps: [],
@@ -41,6 +41,11 @@ const clean = (value, max) =>
 let seq = 0
 const newId = () => `s${Date.now().toString(36)}${(seq++).toString(36)}`
 export const commandOf = text => (text.startsWith('/') ? text.split(/\s/)[0] : null)
+// Trellis's own commands that can fall through. STEP_FLAG tells their skills they run as a step and
+// must call done; any other command can't be told, so its clean end counts as its done.
+// They're moves however they're added, because a check that fails doesn't stop the step after it
+const STEP_FLAG = '--step'
+const REPORTING = new Set(['/trellis:commit', '/trellis:open-pr'])
 
 // The one option a kind of step puts on its row, beside the settings every step has. Each press
 // moves it to the next of its values
@@ -115,7 +120,7 @@ export const makeStep = raw => {
     opts: optsFor(text, raw.opts),
     // The Passes check that made this one, when one did
     from: raw.from || null,
-    kind: KINDS.has(raw.kind) ? raw.kind : 'check',
+    kind: REPORTING.has(command) ? 'move' : KINDS.has(raw.kind) ? raw.kind : 'check',
     // A move that changes the code, so the passes before it are due again after it
     edits: Boolean(raw.edits),
     // Runs ahead of the work, such as a new branch
@@ -162,9 +167,16 @@ export const stepFromMove = move =>
   makeStep({ label: move.label, text: move.text, hold: move.pause, kind: move.kind, edits: move.kind === 'move' && move.group !== 'Git', before: move.at === 'before' })
 export const filled = step => Object.values(step.fills).every(Boolean)
 export const resolved = step => step.text.replace(BLANK, (whole, blank) => step.fills[blank] || whole)
-// Commands go out bare, the way you'd type them; prompts carry the done hint
-export const outgoing = step => (step.command ? resolved(step) : `${resolved(step)}\n\n${kindOf(step) === 'check' ? CHECK_HINT : DONE_HINT}`)
+export const callsDone = step => !step.command || REPORTING.has(step.command)
+// Other commands go out bare, the way you'd type them; prompts carry the done hint
+export const outgoing = step => {
+  if (step.command) return callsDone(step) ? `${resolved(step)} ${STEP_FLAG}` : resolved(step)
+  return `${resolved(step)}\n\n${kindOf(step) === 'check' ? CHECK_HINT : MOVE_HINT}`
+}
 export const FINISHED = new Set(['done', 'skipped'])
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+// What a done call's note is kept as: one line, short enough for a row
+export const noteOf = said => String(said.note || '').replace(/\s+/g, ' ').trim().slice(0, 300)
 export const mainSteps = line => line.steps.filter(s => !s.piece)
 export const pieceSteps = (line, id) => line.steps.filter(s => s.piece === id)
 export const current = line => mainSteps(line).find(s => s.state === 'run') || null
@@ -302,11 +314,13 @@ export function retext(step, text) {
 }
 
 // A new step put before a waiting one, in that one's group, or at the end of the group named
+// A move that usually runs ahead of the work goes where it was added once the work has started, since
+// nothing can run ahead of it by then
 export function insertStep(line, step, before = null, where = {}) {
   if (!step || line.steps.length >= STEPS_MAX) return line
   const target = before ? line.steps.find(s => s.id === before) : null
   if (target && target.state !== 'next') return line
-  const placed = target ? { ...step, piece: target.piece || null, before: !!target.before } : { ...step, piece: where.piece || null, before: where.before ?? step.before }
+  const placed = target ? { ...step, piece: target.piece || null, before: !!target.before } : { ...step, piece: where.piece || null, before: where.before ?? (!!step.before && !workStarted(line)) }
   const steps = line.steps.slice()
   if (target) steps.splice(steps.indexOf(target), 0, placed)
   else {
@@ -341,7 +355,8 @@ export function runAnyway(line, moveId) {
 }
 
 // What a row shows beside its name: where it stands, and for a check what it found. `stem` ties a
-// check into the move after it: pass, fail or wait, and null when it stands in front of no move
+// check into the move after it: pass, fail or wait, and null when it stands in front of no move.
+// `finding` is a check whose problem is still open, with a move after it or not
 export function rowView(line, step) {
   const kind = kindOf(step)
   if (kind === 'move' && isBoundary(step)) {
@@ -355,7 +370,7 @@ export function rowView(line, step) {
       else if (waiting) status = `After ${waiting} check${waiting === 1 ? '' : 's'}`
       else if (prev && isBoundary(prev) && prev.state !== 'done') status = `After ${prev.label}`
     }
-    return { kind, status, blocked: status === 'Blocked', stem: null }
+    return { kind, status, blocked: status === 'Blocked', finding: false, stem: null }
   }
   const move = moveOf(line, step.id)
   let status = ''
@@ -363,7 +378,7 @@ export function rowView(line, step) {
   else if (step.verdict?.found) status = step.verdict.anyway ? 'Ran anyway' : 'Found'
   else if (step.verdict && step.state === 'done') status = 'Passed'
   const stem = !move ? null : isFinding(step) ? 'fail' : step.verdict && !step.verdict.found && step.state === 'done' ? 'pass' : 'wait'
-  return { kind, status, blocked: false, stem }
+  return { kind, status, blocked: false, finding: isFinding(step), stem }
 }
 
 const SUGGESTED_SUB = 'The passes and checks this work calls for, picked when it ends'

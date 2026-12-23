@@ -177,6 +177,8 @@ kbd {
 
 .tabs {
   display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
   gap: 4px;
   padding: 0 14px;
   background: var(--surface);
@@ -359,7 +361,7 @@ kbd {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--link);
+  color: var(--teal-ink);
   font-weight: 500;
   font-size: 13px;
   cursor: pointer;
@@ -861,7 +863,7 @@ select.field {
   text-overflow: ellipsis;
 }
 .step-state[data-tone="info"] {
-  color: var(--info);
+  color: var(--teal-ink);
 }
 .step-state[data-tone="warning"] {
   color: var(--warn-ink);
@@ -1298,6 +1300,21 @@ select.field {
   height: 100%;
   object-fit: contain;
 }
+.deck-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.deck-open:focus-visible {
+  outline: 2px solid var(--focus-line);
+  outline-offset: -3px;
+}
 /* The screenshot at its own shape inside the figure, so a box in fractions of it lands where it
    was drawn */
 .deck-frame {
@@ -1355,8 +1372,9 @@ select.field {
 .scrub-grip[data-grip="ne"] { right: -6px; top: -6px; cursor: nesw-resize }
 .scrub-grip[data-grip="sw"] { left: -6px; bottom: -6px; cursor: nesw-resize }
 .scrub-grip[data-grip="se"] { right: -6px; bottom: -6px; cursor: nwse-resize }
-/* The scrub editor fills the window, so the screenshot is as big as it gets */
-.scrub-dialog {
+/* The scrub editor and the big view fill the window to show the screenshot as big as it gets */
+.scrub-dialog,
+.shot-dialog {
   width: calc(100vw - 48px);
   height: calc(100vh - 48px);
   max-width: none;
@@ -1371,8 +1389,86 @@ select.field {
   display: grid;
   grid-template-rows: auto 1fr auto;
 }
-.scrub-dialog::backdrop {
+.scrub-dialog::backdrop,
+.shot-dialog::backdrop {
   background: rgb(0 0 0 / 0.6);
+}
+.shot-dialog {
+  width: calc(100vw - 16px);
+  height: calc(100vh - 16px);
+}
+.shot-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.shot-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.shot-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.shot-caption {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--body);
+}
+.shot-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.shot-stage {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--sunk);
+}
+.shot-stage > * {
+  margin: auto;
+}
+.shot-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  cursor: zoom-in;
+}
+/* Actual size: the picture is as wide and tall as its own pixels and the stage scrolls */
+.shot-stage[data-full] {
+  overflow: auto;
+}
+.shot-stage[data-full] .shot-pic {
+  flex: none;
+  width: max-content;
+  height: max-content;
+  container-type: normal;
+  cursor: zoom-out;
+}
+.shot-stage[data-full] .deck-frame {
+  width: max-content;
+  aspect-ratio: auto;
+}
+.shot-stage[data-full] .deck-shot {
+  width: auto;
+  height: auto;
+  max-width: none;
+}
+.shot-stage:focus-visible {
+  outline: 2px solid var(--focus-line);
+  outline-offset: -3px;
 }
 .scrub-head {
   display: grid;
@@ -1547,6 +1643,20 @@ select.field {
 }
 
 /* ---------------- Steps ---------------- */
+.step-row .list-row {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+}
+.step-row .marker {
+  align-self: start;
+  width: 32px;
+  height: 32px;
+  color: var(--ink);
+}
+.step-row .marker .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
 .step-row + .step-row {
   border-top: 1px solid var(--line);
 }
@@ -1743,11 +1853,21 @@ select.field {
   .list-row {
     grid-template-columns: minmax(0, 1fr);
   }
+  .step-row .list-row {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .step-row .list-acts {
+    grid-column: 2;
+  }
   .list-acts {
     flex-wrap: wrap;
   }
 }
 @media (max-width: 420px) {
+  /* Five tabs and a two-digit count still fit across a narrow panel */
+  .tabs .tab {
+    padding: 5px 9px;
+  }
   .page {
     padding: 14px 12px 90px;
   }
@@ -2067,8 +2187,7 @@ select.field {
 
 /* The stem: from a check's marker down into the row below, so a move's checks hang off it */
 .step.in-gate::after,
-.ins-gap.in-gate::after,
-.ins-open.in-gate::after {
+.ins-gap.in-gate::after {
   content: "";
   position: absolute;
   z-index: 1;
@@ -2081,8 +2200,7 @@ select.field {
   top: 40px;
   bottom: -12px;
 }
-.ins-gap.in-gate::after,
-.ins-open.in-gate::after {
+.ins-gap.in-gate::after {
   top: 0;
   bottom: -12px;
 }
@@ -2090,13 +2208,11 @@ select.field {
   left: 55px;
 }
 .step.gate-pass::after,
-.step.gate-pass + .ins-gap.in-gate::after,
-.step.gate-pass + .ins-open.in-gate::after {
+.step.gate-pass + .ins-gap.in-gate::after {
   background: var(--ok-dot);
 }
 .step.gate-fail::after,
-.step.gate-fail + .ins-gap.in-gate::after,
-.step.gate-fail + .ins-open.in-gate::after {
+.step.gate-fail + .ins-gap.in-gate::after {
   background: var(--bad-dot);
 }
 
@@ -2130,8 +2246,7 @@ select.field {
   height: 6px;
   pointer-events: none;
 }
-.ins-gap + .step,
-.ins-open + .step {
+.ins-gap + .step {
   border-top: 1px solid var(--line);
 }
 /* The guide: from just past the + across the whole row */
@@ -2242,29 +2357,181 @@ select.field {
   height: 14px;
 }
 
-/* Open: a row of its own in the line, never over it */
-.ins-open {
-  position: relative;
-  list-style: none;
-  padding: 8px 14px 10px 54px;
-  border-top: 1px solid var(--line);
+/* The open spot: a marker in the line, in the timeline's own column */
+.ins-gap.ins-here {
+  height: 26px;
+  scroll-margin: 110px 0 calc(var(--sheet) + 24px);
 }
-.ins-box {
-  display: grid;
-  gap: 4px;
+.ins-gap.ins-here::before {
+  left: 120px;
+  opacity: 1;
+}
+.ins-here span {
+  position: absolute;
+  left: 54px;
+  top: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 26px;
+  color: var(--teal-ink);
+}
+/* While a spot is open, every other spot shows its + so the sheet can be moved there */
+.is-adding .ins-plus .icon {
+  opacity: 0.55;
+}
+/* Everything behind the sheet dims, and only the spots it can be moved to stay lit. The scrim takes no
+   presses, which leaves a click on the line to close the sheet. The page's scrollbar fades but keeps
+   its room, and nothing shifts sideways */
+body:has(.ins-open) {
+  /* Never so short that the list has no room, as in a short window or at 200% zoom */
+  --sheet: min(480px, max(56vh, 360px), calc(100vh - 16px));
+  --scrim: color-mix(in srgb, var(--cast) 50%, transparent);
+}
+.page:has(.ins-open)::before {
+  content: "";
+  position: fixed;
+  z-index: calc(var(--z-top) + 1);
+  inset: 0;
+  background: var(--scrim);
+  pointer-events: none;
+}
+.is-adding .ins-gap {
+  z-index: calc(var(--z-top) + 2);
+}
+/* The header stays over the lit spots as the line scrolls under it, and dims with the rest */
+body:has(.ins-open) :is(.top, .tabs) {
+  z-index: calc(var(--z-top) + 3);
+}
+body:has(.ins-open) :is(.top, .tabs)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  pointer-events: none;
+}
+html:has(.ins-open) {
+  --behind: color-mix(in srgb, var(--cast) 50%, var(--bg));
+  scrollbar-color: var(--behind) var(--behind);
+}
+/* The add sheet, a card at the foot of the panel. The page gets room under it so the last row clears it */
+.page:has(.ins-open) {
+  padding-bottom: calc(var(--sheet) + 32px);
+}
+.ins-open {
+  position: fixed;
+  z-index: var(--z-menu);
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 744px;
+  height: var(--sheet);
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
+  border-radius: 16px;
+  background: var(--surface-2);
+  box-shadow: 0 -10px 36px color-mix(in srgb, var(--cast) 55%, transparent), var(--lift-2);
 }
 .ins-top {
+  flex: none;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+  padding: 14px 18px 10px;
+}
+.ins-find {
+  flex: none;
+  display: grid;
+  gap: 10px;
+  padding: 0 18px 12px;
+}
+.ins-where {
+  flex: 1;
+  min-width: 0;
+}
+.ins-where h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ins-where p {
+  margin: 1px 0 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--teal-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ins-close {
   flex: none;
 }
-/* The picks end where the field does, so their notes line up with its edge and not under the x
-   (the x and its gap are 38px) */
-.ins-box > [role="listbox"] {
-  margin-right: 38px;
+/* Sunk between the header and the footer, to keep the tabs and Write your own from reading as rows
+   of the list */
+.ins-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 8px 0;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  border: solid var(--line);
+  border-width: 1px 0;
+  background: var(--bg);
+}
+.ins-foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 18px;
+}
+
+/* A due step, waiting in the line where it would run: dashed and quiet until it's added */
+.step.is-due {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+}
+.step.is-due .marker {
+  border-style: dashed;
+  background: var(--surface);
+}
+.due-add {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.due-add .label {
+  font-weight: 500;
+}
+.due-why {
+  font-size: 12px;
+}
+.due-add:hover .label {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.step.is-due:has(.due-add:hover) .marker,
+.step.is-due:has(.due-add:focus-visible) .marker {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.due-add:focus-visible {
+  outline: 2px solid var(--focus-line);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .ins-sugs {
   list-style: none;
@@ -2319,51 +2586,144 @@ select.field {
 .ins-why {
   margin-left: auto;
   flex: none;
+  width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12px;
   color: var(--mute);
 }
-.ins-all {
-  justify-self: start;
-  margin: 2px 0 0 8px;
-  font-size: 12.5px;
+/* An emoji a toolkit gave a step, at the size its icon would be */
+.icon-own {
+  font-size: 11px;
+  line-height: 1;
 }
-/* Toolkits: a row of their own under the field, scrolling sideways as the shelf grows */
+.ins-card .icon-own {
+  font-size: 14px;
+}
+/* The passes: cards two across, the ones this spot calls for tinted */
+.ins-cards {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 4px;
+}
+.ins-cards li {
+  display: grid;
+}
+.ins-sug.ins-card {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-content: start;
+  gap: 0 8px;
+  height: auto;
+  min-height: 68px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.ins-sug.ins-card:hover {
+  background: var(--surface-2);
+}
+.ins-sug.ins-card.is-called {
+  background: color-mix(in srgb, var(--teal) 16%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teal) 40%, transparent);
+}
+.ins-sug.ins-card.is-called:hover {
+  background: color-mix(in srgb, var(--teal) 24%, var(--surface));
+}
+.ins-sug.ins-card.active {
+  box-shadow: inset 0 0 0 2px var(--focus-line);
+}
+.ins-card .ins-mark {
+  grid-row: 1 / 3;
+  align-self: start;
+  width: 26px;
+  height: 26px;
+}
+.ins-card .ins-mark .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+.ins-card.is-called .ins-mark {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.ins-card .ins-label {
+  font-weight: 600;
+  line-height: 20px;
+}
+.ins-about {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--mute);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.is-called .ins-about {
+  color: var(--body);
+}
+/* The passes and the toolkits as tabs, with the ones that don't fit in a menu at the end */
 .ins-kits {
   display: flex;
+  justify-self: start;
   gap: 2px;
-  margin-top: 4px;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 3px;
   overflow-x: auto;
   scrollbar-width: none;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--cast) 9%, var(--bg));
 }
 .ins-kits::-webkit-scrollbar {
   display: none;
 }
-.ins-kits button {
+.ins-kits button,
+.ins-more {
   flex: none;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: 7px;
   background: none;
-  color: var(--mute);
+  color: var(--body);
   font: inherit;
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
 }
-.ins-kits button:hover {
-  background: var(--fill-quiet, var(--hover));
+/* One width whatever it says, to hold the row still */
+.ins-more {
+  width: 92px;
+  padding: 0 6px 0 8px;
+  text-overflow: ellipsis;
+}
+.ins-kits button:hover,
+.ins-more:hover {
   color: var(--ink);
 }
-.ins-kits button[aria-pressed="true"] {
-  background: var(--fill, var(--sunk));
+.ins-kits button:focus-visible,
+.ins-more:focus-visible {
+  outline: 2px solid var(--focus-line);
+  outline-offset: -2px;
+}
+.ins-kits button[aria-pressed="true"],
+.ins-more.is-on {
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
   color: var(--ink);
 }
 .ins-cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px 18px;
-  margin-top: 6px;
 }
 .ins-col {
   margin: 6px 8px 0;
@@ -2416,14 +2776,14 @@ select.field {
   color: var(--warn-ink);
 }
 
-/* ---------------- The add row: pick, or write your own ---------------- */
+/* ---------------- The add sheet: pick, or write your own ---------------- */
 /* The filter: small and quiet, a way to narrow the list rather than a place to write */
 .ins-filter {
   position: relative;
-  flex: 1;
+  flex: none;
   display: flex;
   align-items: center;
-  height: 30px;
+  height: 32px;
   padding: 0 10px;
   gap: 8px;
   border-radius: 8px;
@@ -2449,21 +2809,27 @@ select.field {
   font: inherit;
   font-size: 13px;
 }
+.ins-filter input::placeholder {
+  color: var(--body);
+  opacity: 1;
+}
+.ins-open .btn-quiet {
+  color: var(--body);
+}
 .ins-none {
-  margin: 8px;
+  padding: 16px 18px;
   font-size: 13px;
   color: var(--mute);
 }
-/* Write your own sits apart at the foot of the list */
-.ins-write-opt {
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px solid var(--line);
+/* Writing takes the list's place, with its actions where the footer was */
+.ins-open > .ins-writer {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  padding: 0 18px 10px;
 }
-.ins-box-write {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+.ins-open > .ins-writer textarea.field {
+  height: 100%;
+  resize: none;
 }
 .ins-writer {
   flex: 1;
@@ -2482,4 +2848,206 @@ select.field {
 
 .step-writer {
   margin-top: 6px;
+}
+
+/* ---------------- The slim view ---------------- */
+/* The Work page in a narrow panel: one line per step, on a smaller marker */
+.slim .standing {
+  gap: 8px;
+  padding: 10px 14px 10px 16px;
+}
+.slim .standing h1 {
+  font-size: 16px;
+}
+.slim .section {
+  margin-top: 12px;
+}
+.slim .step {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 0 10px;
+  padding: 5px 14px;
+}
+.slim .step + .step,
+.slim .ins-gap + .step {
+  border-top: 0;
+}
+.slim .marker {
+  width: 22px;
+  height: 22px;
+  margin-top: 3px;
+  font-size: 11px;
+}
+.slim .step.is-move .marker,
+.slim .step.is-work .marker {
+  border-radius: 6px;
+}
+.slim .marker .icon,
+.slim .step.is-move .marker .icon,
+.slim .step.is-work .marker .icon {
+  width: 12px;
+  height: 12px;
+}
+/* Positioned to cut off the words for a screen reader with a long name, before they widen the page */
+.slim-name {
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  line-height: 28px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.slim-name {
+  cursor: pointer;
+}
+button.slim-name:hover .label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button.slim-name:focus-visible {
+  outline: 2px solid var(--focus-line);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+.slim .step.is-work .label {
+  font-size: inherit;
+}
+.slim .step[data-state="done"] .slim-name,
+.slim .step[data-state="skipped"] .slim-name {
+  color: var(--mute);
+}
+.slim .step[data-state="skipped"] .slim-name .label {
+  text-decoration: line-through;
+}
+.slim-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 170px;
+  height: 28px;
+}
+/* Words start at the same edge on every row */
+.slim-side .step-state {
+  width: 126px;
+}
+.slim-hold {
+  display: inline-flex;
+  color: var(--warn-ink);
+}
+.slim-hold .icon {
+  width: 15px;
+  height: 15px;
+}
+.slim-under {
+  grid-column: 2 / -1;
+  padding-bottom: 4px;
+}
+.slim-under .verdict {
+  margin-top: 0;
+}
+.row-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0;
+}
+/* An open row: its name in full, then its words, state and tools stacked under it */
+.slim .step:not(.is-slim) > .step-body,
+.slim .step:not(.is-slim) > .step-state,
+.slim .step:not(.is-slim) > .step-tools,
+.slim .step:not(.is-slim) > .fills,
+.slim .step:not(.is-slim) > .row-acts {
+  grid-column: 2 / -1;
+}
+.slim .step:not(.is-slim) .slim-name,
+.slim .is-open .slim-name {
+  height: auto;
+  padding: 4px 0;
+  line-height: 20px;
+  white-space: normal;
+}
+.slim .step:not(.is-slim) > .step-tools {
+  justify-content: flex-start;
+  width: auto;
+}
+.slim .step:not(.is-slim) > .step-state:empty,
+.slim .step-tools .icon-slot {
+  display: none;
+}
+.slim .step.in-piece {
+  padding-left: 32px;
+}
+/* The stem and the add spots, lined up on the smaller marker */
+.slim .step.in-gate::after,
+.slim .ins-gap.in-gate::after {
+  left: 24px;
+  bottom: -8px;
+}
+.slim .step.in-gate::after {
+  top: 30px;
+}
+.slim .step.in-piece.in-gate::after {
+  left: 42px;
+}
+.slim .ins-plus {
+  left: 5px;
+}
+.slim .ins-end {
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  padding: 2px 14px 4px;
+}
+.slim .ins-gap + .ins-end,
+.slim .step + .ins-end {
+  border-top: 0;
+  padding-top: 2px;
+}
+.slim .ins-end .add-step .icon {
+  margin: 0 2px;
+}
+.slim .ins-end .add-step {
+  gap: 10px;
+}
+.slim .queue-group {
+  padding: 6px 14px 2px;
+}
+.thumbs.strip {
+  padding: 0 0 4px;
+  border-top: 0;
+}
+.thumbs.strip .thumb {
+  cursor: zoom-in;
+}
+.slim .step.is-due {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+}
+.slim .due-add {
+  gap: 0;
+  padding: 3px 0;
+}
+.slim .step.is-due .icon-btn {
+  width: 28px;
+  height: 28px;
+}
+.slim .ins-here span {
+  left: 46px;
+}
+
+/* High contrast drops the grounds these say their state with, so each gets an outline */
+@media (forced-colors: active) {
+  .ins-sug.active,
+  .ins-kits button[aria-pressed="true"],
+  .ins-more.is-on {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

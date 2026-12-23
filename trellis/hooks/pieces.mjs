@@ -7,7 +7,7 @@
 // added to a piece while it runs still gets run.
 
 import {
-  DONE_TOOL, FINISHED, PIECES_MAX, STEPS_MAX, filled, findingsOf, isBoundary, isMontage, kindOf, makePiece, makeStep, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
+  DONE_TOOL, FINISHED, PIECES_MAX, STEPS_MAX, filled, findingsOf, isBoundary, isMontage, kindOf, makePiece, makeStep, noteOf, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
 } from './line.mjs'
 import { readLine, updateLine } from './state.mjs'
 import { lanesFromWords, rulesOf } from './repo.mjs'
@@ -223,7 +223,7 @@ async function nextFor($, id) {
   const waved = new Set(found.map(f => f.id))
   await updateLine($, l => patchPiece(patchStep({ ...l, steps: l.steps.map(x => (waved.has(x.id) ? { ...x, verdict: { ...x.verdict, anyway: true } } : x)) }, step.id, { state: 'run', sentAt: Date.now() }), id, { item: step.id, go: false }))
   await motionFor($, step)
-  const verdict = kindOf(step) === 'check' ? ', with verdict "pass" when it came back clean or you fixed what it found, or "found" and one line in note on what is still wrong' : ''
+  const verdict = kindOf(step) === 'check' ? ', with verdict "pass" when it came back clean or you fixed what it found, or "found" and one line in note on what is still wrong' : ', with verdict "found" and the reason in note if it did not go through,'
   return `Next check for this piece: ${await instructionOf($, step)}\nCall ${DONE_TOOL} with piece "${id}"${verdict} when it's finished.`
 }
 
@@ -231,9 +231,15 @@ async function nextFor($, id) {
 export async function pieceDone($, piece, said = {}) {
   const line = await readLine($)
   const step = piece.item && piece.item !== 'work' ? line.steps.find(s => s.id === piece.item) : null
+  // A move that didn't happen holds the piece in front of it, before anything after it runs as if it had
+  if (step && kindOf(step) === 'move' && said.verdict === 'found') {
+    const report = `${step.label} didn't go through${noteOf(said) ? `: ${noteOf(said)}` : ''}`
+    await updateLine($, l => patchPiece(patchStep(l, step.id, { state: 'next' }), piece.id, { item: null, state: 'held', go: false, report }))
+    return STOP
+  }
   if (step) {
     // A check's verdict, or a pass when the agent said nothing either way
-    const verdict = kindOf(step) === 'check' ? { found: said.verdict === 'found', note: String(said.note || '').replace(/\s+/g, ' ').trim().slice(0, 300), anyway: false } : null
+    const verdict = kindOf(step) === 'check' ? { found: said.verdict === 'found', note: noteOf(said), anyway: false } : null
     await updateLine($, l => patchStep(l, step.id, { state: 'done', verdict }))
     if (isMontage(step)) await afterMontage($, step)
   }

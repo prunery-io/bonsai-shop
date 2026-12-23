@@ -202,7 +202,7 @@ export async function toolkitsSlice($) {
       file: k.file,
       checks: k.checks,
       groups: k.groups || [],
-      moves: k.moves.map(m => ({ id: m.id, label: m.label, text: m.text, command: m.command, blanks: m.blanks, group: m.group || '', kind: m.kind || 'check', at: m.at || '', wants: m.wants || [], pause: !!m.pause })),
+      moves: k.moves.map(m => ({ id: m.id, label: m.label, text: m.text, command: m.command, blanks: m.blanks, group: m.group || '', icon: m.icon || '', kind: m.kind || 'check', at: m.at || '', wants: m.wants || [], pause: !!m.pause })),
     })),
     skills: await readSkills($),
     kinds: KINDS.map(k => ({ id: k.id, label: k.label })),

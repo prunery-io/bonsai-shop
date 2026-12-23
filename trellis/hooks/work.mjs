@@ -1,10 +1,10 @@
 // The work as the line and the bar use it: the lanes the work has touched, what each lane suggests,
 // and the bar's mark.
 
-import { changedPaths, lanesOf, suggested, suggestsFor } from './lanes.mjs'
+import { changedPaths, dueList, lanesOf, lanesTouched, suggested, suggestsFor } from './lanes.mjs'
 import { stepFromMove } from './line.mjs'
 import { readKits, readLine, readWork, updateWork } from './state.mjs'
-import { readPolicy, rootOf, rulesOf } from './repo.mjs'
+import { policyOf, rootOf, rulesOf } from './repo.mjs'
 import { passesNow } from './library.mjs'
 
 // The bar's mark: one ink that reads on a light or a dark bar, since the bar draws it as an image
@@ -26,7 +26,7 @@ export async function refreshWork($) {
   const { root } = await rootOf($)
   const w = await readWork($)
   const icon = w.icon || (await readMark($, `${$.plugin.root}/${MARK}`))
-  const suggests = suggestsFor(await rulesOf($), await readPolicy($, root))
+  const suggests = suggestsFor(await rulesOf($), (await policyOf($, root)).raw)
   await updateWork($, x => ({ ...x, root, suggests, icon }))
 }
 
@@ -35,20 +35,31 @@ export async function barIcon($) {
   return (await readWork($)).icon
 }
 
-// The lanes of the files the work has changed, by their globs alone, read when a turn ends
+// Which look at git was asked for last, and which one's answer is kept
+let asked = 0
+let answered = 0
+
+// The lanes of the files the work has changed, by their paths alone, read when a turn ends
 export async function refreshTouched($) {
+  const turn = ++asked
   const { root, project } = await rootOf($)
-  let files = []
+  let files
   try {
     const out = await $.process.run(['git', '--no-optional-locks', 'status', '--porcelain', '-z', '--untracked-files=all'], { cwd: root })
-    if (out.exitCode === 0) files = changedPaths(out.stdout)
+    // Git busy or failing isn't a clean tree: what the work had touched stands until git can say
+    if (out.exitCode !== 0) return
+    files = changedPaths(out.stdout)
   } catch {
     return
   }
   const r = await rulesOf($)
-  const touched = []
-  for (const rel of files) for (const lane of lanesOf(r, rel, project).lanes) if (!touched.includes(lane)) touched.push(lane)
-  await updateWork($, w => ({ ...w, touched }))
+  const policy = await policyOf($, root)
+  const touched = lanesTouched(files, rel => lanesOf(r, rel, project, policy.own).lanes)
+  // Two of these can be out at once, and an older answer never lands over a newer one
+  if (turn < answered) return
+  answered = turn
+  // What the lanes suggest comes from the same file, and an edit to it counts for both
+  await updateWork($, w => ({ ...w, touched, suggests: suggestsFor(r, policy.raw) }))
 }
 
 // The lanes this work is in: the lanes of what it has touched
@@ -67,19 +78,13 @@ function passMove(passes, id) {
   return i < 0 ? null : { label: `${id[0].toUpperCase()}${id.slice(1)} pass`, text: `/${passes.due[i]}` }
 }
 
-// The passes due for the work as it stands, each with why: the status line's, then each touched
-// lane's suggestions. The page offers them in the gap where they're due
+// The passes due for the work as it stands, each with why. The page offers them where they'd run
 export async function dueHere($) {
   const w = await readWork($)
   const r = await rulesOf($)
   const label = id => r.lanes.find(l => l.id === id)?.label || id
-  const out = []
   const passes = await passesNow($)
-  for (const id of passes?.ids || []) out.push({ id, why: 'Due' })
-  for (const lane of w.touched || []) {
-    for (const id of w.suggests?.[lane] || []) if (!out.some(d => d.id === id)) out.push({ id, why: `Due · ${label(lane)} changed` })
-  }
-  return out
+  return dueList(passes?.ids || [], w.touched || [], w.suggests || {}, label)
 }
 
 export async function suggestedSteps($) {

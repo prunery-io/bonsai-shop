@@ -20,6 +20,6 @@ $ARGUMENTS
 5. The first call passes `title` and gets a key back; every call after passes `montage` with that key. If you will walk a page, pass `browser` and `target` on that first call too: a montage set to video starts recording right then, and the answer says so. While it records, move at a steady pace and don't wander off the flow.
 6. A caption says what the step proves, not what the thing is called. "An empty name now shows the error under the field" beats "Validation commit".
 7. If a piece doesn't do what it should, keep the step with `ok: false`, caption what went wrong, and keep going. A montage that only shows the good parts proves nothing.
-8. Finish with the key and one line per failed or mismatched step. The person reviews it on the Montage tab, flags anything off, and builds the PDF from there. If this ran as a Trellis check, call `mcp__trellis__done` last.
+8. Finish with the key and one line per failed or mismatched step. The person reviews it on the Montage tab, flags anything off, and builds the PDF or attaches it to the pull request from there. Don't attach it yourself: who sees the screenshots is theirs to decide. If this ran as a Trellis check, call `mcp__trellis__done` last.
 
 Don't change code during a montage. It's proof, not a fix.

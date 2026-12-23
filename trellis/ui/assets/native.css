@@ -10,6 +10,8 @@
   --fill: color-mix(in srgb, var(--ink) 9%, transparent);
   --fill-hover: color-mix(in srgb, var(--ink) 14%, transparent);
   --fill-quiet: color-mix(in srgb, var(--ink) 5%, transparent);
+  /* Teal as words, pulled toward the ink so it reads on every ground in both themes */
+  --teal-ink: color-mix(in srgb, var(--teal) 68%, var(--ink));
 }
 body { font-size: 13.5px; letter-spacing: 0; }
 
@@ -22,7 +24,7 @@ body { font-size: 13.5px; letter-spacing: 0; }
 .tab { padding: 5px 11px; border-radius: 8px; border-bottom: 0; margin: 0; font-weight: 500; }
 .tab:hover { background: var(--fill-quiet); }
 .tab[aria-current="page"] { background: var(--fill); font-weight: 500; }
-.tab .chip { background: var(--fill); }
+.tab .chip { background: var(--fill); color: var(--body); }
 
 .btn { height: 32px; padding: 0 13px; border: 0; border-radius: var(--r-sm); background: var(--fill); font-weight: 500; transition: background .12s; }
 .btn:hover { background: var(--fill-hover); }

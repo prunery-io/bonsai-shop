@@ -2,8 +2,12 @@
 // the state the mod sends to markup, so it is checked without a browser.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
-import { checksView } from '../ui/assets/page-checks.js'
+import { kitFromJson } from '../hooks/kit-files.mjs'
+import { ROLES } from '../hooks/step-files.mjs'
+import { iconNamed, stepIcon } from '../ui/assets/dom.js'
+import { checksView, dueKey, rowAfterPress } from '../ui/assets/page-checks.js'
 import { montageView } from '../ui/assets/page-montage.js'
 import { toolkitsView } from '../ui/assets/page-toolkits.js'
 import { stepsView } from '../ui/assets/page-steps.js'
@@ -65,26 +69,129 @@ test('Every spot between rows opens an add row there, and nothing in it is ever 
   assert.match(open, /class="ins-open/)
   assert.match(open, /aria-label="Cancel adding"/)
   // The field is a combobox over one listbox, pointing at the lit option
-  assert.match(open, /role="combobox" aria-expanded="true" aria-controls="ins-list" aria-autocomplete="list" aria-activedescendant="ins-opt-0"/)
-  assert.match(open, /<div id="ins-list" role="listbox"/)
+  assert.match(open, /role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="ins-list" aria-activedescendant="ins-opt-0"/)
+  assert.match(open, /<div id="ins-list" class="ins-list"[^>]* role="listbox"/)
   assert.match(open, /role="option" id="ins-opt-0" aria-selected="true"/)
   assert.match(open, /data-act="addMove" data-args='\{&quot;kit&quot;:&quot;code&quot;,&quot;move&quot;:&quot;fix&quot;,&quot;before&quot;:&quot;s2&quot;,&quot;piece&quot;:null\}'/)
   assert.doesNotMatch(open, /class="ins-sug[^"]*"[^>]* disabled/)
-  // The whole list says what already ran and stays pickable
-  const all = checksView(state(), ctx({ ins: { ...at, all: true } }))
+  // The whole toolkit is right there, says what already ran, and stays pickable
+  const all = open
   assert.match(all, /aria-label="Add Run the gates, check, Ran above"/)
   assert.match(all, /aria-label="Add Fix, check, Right below"/)
-  assert.match(all, />Fewer<\/button>/)
+  // The line keeps its place: the spot is a marker in it, and the sheet comes after the list and says where
+  assert.match(open, /<li class="ins-gap ins-here"[^>]*><span>Add here<\/span><\/li>/)
+  assert.ok(open.indexOf('class="ins-open"') > open.lastIndexOf('</ol>'))
+  assert.match(open, /<h2 id="ins-title">Add a step<\/h2><p id="ins-spot">After Run the gates, before Fix<\/p>/)
   // The filter narrows every toolkit, and writing your own is always the last option
   const typed = checksView(state(), ctx({ ins: { ...at, q: 'gates' } }))
   assert.match(typed, /aria-label="Filter moves and checks"/)
   assert.match(typed, /aria-label="Add Run the gates, check"/)
-  assert.match(typed, /role="option" id="ins-opt-1"[^>]*data-ui="insWrite"><span[^>]*>.*<\/span><span class="ins-label">Write your own…<\/span>/)
+  // Writing your own is in the footer, never a row of the list, and there whatever the list holds
+  for (const sheet of [open, typed]) {
+    assert.match(sheet, /<\/div><div class="ins-foot"><button type="button" class="btn" data-ui="insWrite">.*Write your own<\/button><\/div><\/section>/)
+    assert.doesNotMatch(sheet, /role="option"[^>]*insWrite/)
+  }
+  const none = checksView(state(), ctx({ ins: { ...at, q: 'zzz' } }))
+  assert.match(none, /Nothing matches/)
+  assert.match(none, /data-ui="insWrite"/)
+  assert.doesNotMatch(none, /aria-activedescendant/)
+  // The tabs sit above the list, and what the spot calls for opens first when there is any
+  assert.match(open, /aria-pressed="true">Code<\/button><select class="ins-more"[^>]*aria-label="More toolkits">.*<\/select><\/div><\/div><div id="ins-list"/)
+  const edited = [{ ...kit, moves: [...kit.moves, { id: 'housekeeping', label: 'Housekeeping', text: '/tidy', command: '/tidy', blanks: [] }] }]
+  const worked = { ...state().line, work: { label: 'Fix it', state: 'done' } }
+  const called = over => checksView(state({ kits: edited, line: worked }), ctx({ ins: { ...at, ...over } }))
+  assert.match(called(), /aria-pressed="true">Passes<\/button>.*aria-pressed="false">Code</)
+  assert.match(called(), /aria-label="Add Housekeeping, check, Due · after any edit"/)
+  assert.match(called({ kit: 'code' }), /aria-pressed="false">Passes<\/button>.*aria-pressed="true">Code</)
   // Writing is a box of its own with Back and Add, posting the text as an insert at that spot
   const writing = checksView(state(), ctx({ ins: { ...at, write: true } }))
   assert.match(writing, /<form class="ins-writer" data-form="insWrite" data-args='\{&quot;before&quot;:&quot;s2&quot;,&quot;piece&quot;:null\}'>/)
   assert.match(writing, /<textarea class="field" id="ins-write" data-keep="ins-write"/)
   assert.match(writing, />Back to the list<\/button><button class="btn btn-sm btn-primary" type="submit">Add<\/button>/)
+})
+
+test('A due step waits in the line where it would run, until it is added, turned away or already lined up', () => {
+  const pass = id => ({ id, label: `${id} pass`, text: `/shears:${id}`, command: `/shears:${id}`, blanks: [] })
+  const kits = [{ ...kit, moves: [...kit.moves, pass('security'), pass('durability'), pass('acceptance'), { id: 'commit', label: 'Commit', text: 'Commit this work', kind: 'move', command: null, blanks: [], wants: ['gates'] }] }]
+  const due = [{ id: 'security', why: 'Due · Backend changed' }, { id: 'durability', why: 'Due · Backend changed' }, { id: 'acceptance', why: 'Due · Frontend changed' }]
+  const commit = step({ id: 'c1', label: 'Commit', text: 'Commit this work', kind: 'move' })
+  const draw = (line, ui = {}) => checksView(state({ kits, due, line: { ...state().line, phase: 'work', current: null, work: { label: 'Fix it', state: 'run' }, steps: [commit], ...line } }), ctx({ ins: null, notNow: [], ...ui }))
+  const names = html => [...html.matchAll(/class="due-add"[^>]*aria-label="([^"]+)"/g)].map(m => m[1])
+  // Two at most, the ones the changed files call for first, each added right above the move
+  assert.deepEqual(names(draw()), ['Add security pass before Commit. Due · Backend changed', 'Add durability pass before Commit. Due · Backend changed'])
+  assert.match(draw(), /class="due-add" data-act="addMove" data-args='[^']*&quot;before&quot;:&quot;c1&quot;/)
+  assert.ok(draw().indexOf('is-due') < draw().indexOf('data-step="c1"'))
+  // One already waiting isn't offered, and a waiting Passes check brings them all itself
+  assert.doesNotMatch(names(draw({ steps: [step({ id: 's', text: '/shears:security' }), commit] })).join(), /security/)
+  assert.doesNotMatch(names(draw({ steps: [step({ id: 'p', text: '/trellis suggested' }), commit] })).join(), /security|durability|acceptance/)
+  // Turned away, it stays away for this work and this reason, and new work brings it back
+  const notNow = [dueKey('security', 'Due · Backend changed', 'Fix it')]
+  assert.doesNotMatch(names(draw({}, { notNow })).join(), /security/)
+  assert.match(names(draw({ work: { label: 'Something new', state: 'run' } }, { notNow })).join(), /security/)
+  // Nothing is due before there's work, or once the line is done
+  assert.equal(names(draw({ work: { label: 'The work', state: 'next' } })).length, 0)
+  assert.equal(names(draw({ phase: 'done' })).length, 0)
+  // With no move waiting they sit at the end
+  assert.match(draw({ steps: [] }), /&quot;before&quot;:null/)
+})
+
+test('Every pass opens the add sheet with what it covers, the due ones first with why', () => {
+  const pass = id => ({ id, label: `${id} pass`, text: `/x:${id}`, command: `/x:${id}`, blanks: [] })
+  const kits = [{ ...kit, moves: [...kit.moves, ...['acceptance', 'housekeeping', 'accessibility', 'security', 'durability'].map(pass)] }]
+  const line = { ...state().line, work: { label: 'Fix it', state: 'done' }, steps: [step({ id: 'h', text: '/x:housekeeping', state: 'done' }), step({ id: 'c', label: 'Commit', kind: 'move' })] }
+  const html = checksView(state({ kits, line, due: [{ id: 'durability', why: 'Due · Backend changed' }] }), ctx({ ins: { key: ':c', before: 'c', piece: null, kit: null, q: '', active: 0 } }))
+  const names = [...html.matchAll(/role="option"[^>]*aria-label="Add ([^"]+)"/g)].map(m => m[1])
+  assert.deepEqual(names, ['durability pass, check, Due · Backend changed', 'accessibility pass, check, Keyboard, focus, labels, contrast', 'security pass, check, Auth, secrets, untrusted input', 'acceptance pass, check, Does it do what was asked', 'housekeeping pass, check, Ran above'])
+  assert.equal(html.match(/ins-card is-called/g).length, 1)
+  assert.match(html, /<span class="ins-label">Accessibility<\/span><span class="ins-about">Keyboard, focus, labels, contrast<\/span>/)
+})
+
+test('A pass wears its own icon wherever it shows, and gives way to how it ended', () => {
+  const pass = { id: 'security', label: 'Security pass', text: '/x:sec', command: '/x:sec', blanks: [] }
+  const kits = [{ ...kit, moves: [...kit.moves, pass] }]
+  const shield = iconNamed('security')
+  assert.match(shield, /<svg/)
+  assert.equal(iconNamed('constructor'), '')
+  for (const role of ROLES) assert.match(iconNamed(role.name), /<svg/, role.name)
+  const marker = (over, more = {}) => checksView(state({ kits, line: { ...state().line, steps: [step({ id: 'p', label: 'Security pass', text: '/x:sec', ...over })] }, ...more }), ctx({ ins: null }))
+  assert.ok(marker({}).includes(`${shield}</span><div class="step-body"`))
+  assert.ok(marker({ state: 'run' }).includes(shield))
+  assert.ok(!marker({ state: 'done' }).includes(shield))
+  assert.match(marker({ text: 'My own words' }), /class="marker grip"[^>]*>1<\/span>/)
+  assert.ok(stepsView(state({ steps: [{ name: 'security', description: '', skill: 'x:sec', state: 'stock', ready: true }], mySkills: [] }), ctx({ step: null })).includes(shield))
+})
+
+test('The montage rides with the passes: a card of its own, and its icon in the line', () => {
+  const montage = { id: 'montage', label: 'Create montage', text: '/trellis:montage', command: '/trellis:montage', blanks: [] }
+  const kits = [{ ...kit, moves: [...kit.moves, montage] }]
+  const line = { ...state().line, steps: [step({ id: 'm', label: 'Create montage', text: '/trellis:montage' }), step({ id: 'o', label: 'Mine', text: 'My own words' })] }
+  const html = checksView(state({ kits, line }), ctx({ ins: { key: ':end', before: null, piece: null, kit: null, q: '', active: 0 } }))
+  assert.match(html, /class="ins-sug ins-card[^"]*"[^>]*aria-label="Add Create montage, check, Ran above".*<span class="ins-label">Montage</)
+  assert.match(html, /data-step="m"[^>]*><span class="marker grip"[^>]*><svg/)
+  assert.match(html, /data-step="o"[^>]*><span class="marker grip"[^>]*>2</)
+})
+
+test('A toolkit names its own icon for a step, and every step Trellis ships has one', () => {
+  for (const id of ['code', 'docs', 'plan', 'research']) {
+    const file = JSON.parse(readFileSync(new URL(`../toolkits/${id}.json`, import.meta.url), 'utf8'))
+    for (const m of file.moves) if (m.id !== 'suggested') assert.match(stepIcon(m), /<svg/, `${id} ${m.id}`)
+  }
+  const icons = ['star', '🧪 lab', '<b>', 'not-a-thing', undefined].map(icon => ({ id: 'mine', run: 'Do it', icon }))
+  const made = kitFromJson({ id: 'k', moves: icons }, 'mine', null).moves
+  assert.deepEqual(made.map(m => m.icon), ['star', '🧪', '', 'not-a-thing', ''])
+  assert.deepEqual(made.map(m => stepIcon(m) && (/<svg/.test(stepIcon(m)) ? 'drawn' : 'emoji')), ['drawn', 'emoji', '', '', ''])
+  // It wins over the one Trellis ships, and shows in the line in place of the number
+  assert.equal(stepIcon({ id: 'security', icon: 'star' }), iconNamed('star'))
+  const kits = [{ ...kit, moves: [{ ...made[1], id: 'mine' }] }]
+  assert.match(checksView(state({ kits, line: { ...state().line, steps: [step({ text: 'Do it' })] } }), ctx()), /class="marker grip"[^>]*><span class="icon-own" aria-hidden="true">🧪<\/span>/)
+})
+
+test('Nothing in the add sheet shows an empty marker, whatever the toolkit holds', () => {
+  const check = (id, command = null) => ({ id, label: id, text: command || id, command, blanks: [] })
+  const kits = [{ ...kit, moves: [check('gates'), check('montage', '/m'), check('constructor'), check('mine', '/mine'), { ...check('commit'), kind: 'move' }] }]
+  const html = checksView(state({ kits }), ctx({ ins: { key: ':end', before: null, piece: null, kit: 'code', q: '', active: 0 } }))
+  assert.equal(html.match(/class="ins-mark/g).length, 5)
+  assert.equal(html.match(/class="ins-mark[^"]*" aria-hidden="true"><svg[^>]*><(path|rect|circle)/g).length, 5)
 })
 
 test('No spot opens ahead of the work once it is running, and the spots after it stay', () => {
@@ -125,13 +232,115 @@ test('Words the person wrote are marked as theirs and open to change while waiti
 })
 
 test('A move draws square with its checks tied into it, and what a check found blocks it', () => {
-  const found = step({ id: 's1', label: 'Security pass', state: 'done', kind: 'check', stem: 'fail', status: 'Found', verdict: { found: true, note: 'Token in the log', anyway: false } })
+  const found = step({ id: 's1', label: 'Security pass', state: 'done', kind: 'check', stem: 'fail', finding: true, status: 'Found', verdict: { found: true, note: 'Token in the log', anyway: false } })
   const commit = step({ id: 's2', label: 'Commit', text: 'Commit this work', sub: 'Commit this work', kind: 'move', status: 'Blocked', blocked: true })
   const html = checksView(state({ line: { ...state().line, steps: [found, commit] } }), ctx())
   assert.match(html, /class="step is-check in-gate gate-fail"/)
   assert.match(html, /<div class="verdict" data-tone="critical">Token in the log<\/div>/)
   assert.match(html, /class="step is-move"[\s\S]*?<span class="step-state" data-tone="critical">Blocked<\/span>/)
   assert.match(html, /<span class="sr-only">, move<\/span>/)
+})
+
+test('A narrow panel shows the line one row each, with a press only on the row it is about', () => {
+  const steps = [
+    step({ id: 'a', label: 'Housekeeping', state: 'done', kind: 'check', stem: 'pass', status: 'Passed', verdict: { found: false, note: 'Removed 2 logs' } }),
+    step({ id: 'b', label: 'Security <pass>', state: 'done', kind: 'check', stem: 'fail', finding: true, status: 'Found', verdict: { found: true, note: 'Token in the log', anyway: false } }),
+    step({ id: 'c', label: 'Commit', kind: 'move', status: 'Blocked', blocked: true, hold: true }),
+    step({ id: 'd', label: 'Push', kind: 'move', hold: true }),
+  ]
+  const summary = { stage: 'Security found a problem', note: '', tone: 'critical', action: 'fix', pageAction: 'fix', pageLabel: 'Fix and recheck', also: 'anyway', alsoLabel: 'Run anyway' }
+  const line = { ...state().line, waiting: 'found', current: null, work: { label: 'Fix it', state: 'done' }, steps }
+  const draw = (ui = {}, over = {}) => checksView(state({ summary, line, ...over }), ctx({ slim: true, rowOpen: null, ...ui }))
+  const html = draw()
+  const row = id => html.split('<li ').find(r => r.includes(`data-step="${id}"`))
+  assert.doesNotMatch(html, /class="step-sub"|class="step-tools"|id="work-draft"/)
+  assert.match(row('a'), /Removed 2 logs/)
+  assert.match(row('b'), /data-ui="rowOpen"[^>]*aria-expanded="false"><span class="label">Security &lt;pass&gt;/)
+  assert.match(row('b'), /data-tone="critical">Token in the log/)
+  assert.match(row('c'), /&quot;fix&quot;[^>]*>Fix and recheck<[\s\S]*&quot;anyway&quot;[^>]*>Run anyway</)
+  assert.equal(html.match(/Fix and recheck/g).length, 1, 'the press is on its row and nowhere else')
+  assert.match(row('d'), /Pauses before this/)
+  assert.doesNotMatch(row('d'), /<button class="btn/)
+  // A row opens to its full controls, and keeps the presses it had
+  const open = draw({ rowOpen: 'c' })
+  assert.match(open, /aria-expanded="true"/)
+  assert.match(open, /aria-label="Remove Commit"/)
+  assert.match(open, /Fix and recheck/)
+  // A line stopped on a blank opens that row by itself
+  assert.match(draw({}, { line: { ...line, waiting: 'fill', steps: [step({ id: 'f', label: 'Fix', blanks: ['problem'] })] } }), /<label for="fill-f-problem">/)
+  // Before there's work the Work box is there to start from
+  assert.match(draw({}, { line: { ...line, phase: 'work', waiting: null, work: null, steps: [] } }), /id="work-draft"/)
+})
+
+test('In a narrow panel nothing is only on hover, and what came back clean is said in words', () => {
+  const line = { ...state().line, current: null, work: { label: 'A long ask', state: 'done' }, steps: [step({ id: 'a', state: 'done', verdict: { found: false, note: 'Removed 2 logs' } })] }
+  const draw = ui => checksView(state({ line }), ctx({ slim: true, rowOpen: null, ...ui }))
+  assert.match(draw(), /data-ui="rowOpen" data-args='\{&quot;id&quot;:&quot;\*work&quot;\}' aria-expanded="false"><span class="label">A long ask</)
+  assert.match(draw({ rowOpen: '*work' }), /class="step is-work is-open is-slim"/)
+  assert.match(draw(), /<span class="sr-only">Passed\. <\/span>Removed 2 logs/)
+})
+
+test('A due step that was just pressed is gone until its step lands', () => {
+  const pass = { id: 'security', label: 'Security', text: '/x:sec', command: '/x:sec', blanks: [] }
+  const over = { kits: [{ ...kit, moves: [...kit.moves, pass] }], due: [{ id: 'security', why: 'Due' }], line: { ...state().line, work: { label: 'Fix it', state: 'done' } } }
+  assert.match(checksView(state(over), ctx({ ins: null })), /class="due-add"[^>]*aria-label="Add Security/)
+  assert.doesNotMatch(checksView(state(over), ctx({ ins: null, dueTaken: 'security' })), /aria-label="Add Security/)
+})
+
+test('In a narrow panel the next press is never lost, and never lands on a step past the work', () => {
+  const summary = { stage: 'Paused', note: '', tone: 'warning', action: 'continue', pageAction: 'continue', pageLabel: 'Continue' }
+  const draw = (line, over = {}) => checksView(state({ summary: { ...summary, ...over }, line: { ...state().line, ...line } }), ctx({ slim: true, rowOpen: null }))
+  // Paused while a step is still running: its row has Mark done, and Continue stays in the card
+  const running = [step({ id: 'a', label: 'Gates', state: 'run' }), step({ id: 'b', label: 'Security' })]
+  assert.equal(draw({ waiting: 'you', steps: running }).match(/>Continue</g)?.length, 1)
+  // Mark done already is the next press
+  assert.doesNotMatch(draw({ waiting: 'open', steps: running }, { pageAction: 'next', pageLabel: 'Next step' }), /Next step/)
+  // The work never got sent: Retry is about the work, not the check after it
+  const unsent = draw({ waiting: 'failed', work: { label: 'Fix it', state: 'next' }, steps: [step({ id: 'c', label: 'Lint' })] }, { pageAction: 'retry', pageLabel: 'Retry' })
+  assert.equal(unsent.match(/Retry</g)?.length, 1)
+  assert.doesNotMatch(unsent, /class="row-acts"/)
+  // A move ahead of the work still carries its own
+  assert.match(draw({ waiting: 'you', work: { label: 'Fix it', state: 'next' }, steps: [step({ id: 'd', label: 'New branch', kind: 'move', before: true })] }), /class="row-acts"/)
+})
+
+test("Opening a piece's step keeps the piece open, and the piece still closes", () => {
+  const line = { ...state().line, phase: 'work', forking: true, current: null, pieces: [piece()], steps: [step({ id: 'x', label: 'Lint', piece: 'pa' }), step({ id: 'y', label: 'Types', piece: 'pa' })] }
+  const html = checksView(state({ line }), ctx({ slim: true, rowOpen: 'y' }))
+  assert.match(html, /data-step="x"/)
+  assert.match(html, /quot;:&quot;pa&quot;\}' aria-expanded="true"/)
+  assert.match(html, /quot;:&quot;y&quot;\}' aria-expanded="true"/)
+  assert.equal(rowAfterPress(line, null, 'pa'), 'pa')
+  assert.equal(rowAfterPress(line, 'pa', 'y'), 'y')
+  assert.equal(rowAfterPress(line, 'y', 'x'), 'x')
+  assert.equal(rowAfterPress(line, 'y', 'y'), 'pa')
+  assert.equal(rowAfterPress(line, 'y', 'pa'), null)
+  assert.equal(rowAfterPress(line, 'pa', 'pa'), null)
+})
+
+test('A check with a problem still open reads as failed in the bar and its row, with no move after it', () => {
+  const found = step({ id: 's1', label: 'Security', state: 'done', stem: null, finding: true, status: 'Found', verdict: { found: true, note: 'Token in the log', anyway: false } })
+  const html = checksView(state({ line: { ...state().line, steps: [found] } }), ctx())
+  assert.match(html, /<i data-state="failed">/)
+  assert.match(html, /class="step-state" data-tone="critical">Found</)
+})
+
+test('In a narrow panel a piece folds its checks away, and shots of this branch open big', () => {
+  const pieces = [piece(), piece({ id: 'pb', letter: 'B', label: 'Docs', state: 'failed', status: 'Failed', error: 'Agent stopped' })]
+  const line = { ...state().line, phase: 'work', forking: true, current: null, pieces, steps: [step({ id: 'x', label: 'Lint', state: 'done', piece: 'pa' }), step({ id: 'y', label: 'Types', piece: 'pa' })] }
+  const shut = checksView(state({ line }), ctx({ slim: true, rowOpen: null }))
+  assert.match(shut, /Running · 1 of 2/)
+  assert.doesNotMatch(shut, /Types/)
+  assert.match(shut, /aria-label="Retry Piece B"/)
+  assert.match(shut, /Agent stopped/)
+  assert.doesNotMatch(shut, /id="work-draft"/)
+  assert.match(checksView(state({ line: { ...line, forking: false } }), ctx({ slim: true, rowOpen: null })), />Start lanes</)
+  assert.match(checksView(state({ line }), ctx({ slim: true, rowOpen: 'pa' })), /Types/)
+
+  const frames = [{ id: 'f1', kind: 'shot', caption: 'Lands', ok: true, image: '/api/shot/a/01.jpg', cover: [] }, { id: 'f2', kind: 'commit', caption: 'abc', ok: true, image: null }]
+  const picked = { key: 'M', branch: 'fix/login', frames }
+  const strip = p => checksView(state({ line, montage: { list: [], picked: p } }), ctx({ slim: true }))
+  assert.equal(strip(picked).match(/data-ui="shotOpen"/g).length, 1)
+  assert.doesNotMatch(strip({ ...picked, branch: 'other' }), /shotOpen/)
 })
 
 const piece = (over = {}) => ({
@@ -214,7 +423,7 @@ test('The montage deck shows one step with its image, says where it is, and name
   assert.match(html, /2 steps<span class="sep" aria-hidden="true"><\/span>1 flagged/)
   // The head's slots do the same thing whatever state the montage is in, and one that can't apply isn't drawn
   assert.match(html, /data-act="montagePdf"[^>]*aria-label="Open the PDF"/)
-  assert.doesNotMatch(html, /montageAttach|montageScrub|montageGif|montageVideo/)
+  assert.doesNotMatch(html, /montageScrub|montageGif|montageVideo/)
   assert.doesNotMatch(html, /Build PDF|Open PDF|Unscrub/)
   const built = montageView(state({ montage: { list: [{ key: 'M-1' }], picked: { ...picked, pdf: true, gif: true, scrubbed: true, canScrub: true } } }), ctx({ montageStep: null }))
   assert.match(built, /data-act="montagePdf"[^>]*aria-label="Open the PDF"/)
@@ -240,6 +449,32 @@ test('The montage deck shows one step with its image, says where it is, and name
   assert.match(editing, /<label class="label-sm" for="flag-f2">What needs fixing in step 2<\/label>/)
   assert.match(editing, /Query lost<\/textarea>/)
   assert.match(editing, />Save flag<\/button>/)
+})
+
+test('A screenshot opens big, steps from there, and shows its own pixels at actual size', () => {
+  const frame = (id, over = {}) => ({ id, kind: 'shot', kindLabel: 'Screenshot', ref: '', caption: `Page <${id}>`, ok: true, detail: '', url: '', image: `/api/shot/M-1-s/${id}.jpg`, imageGone: false, check: null, flag: { on: false, note: '' }, size: { w: 1200, h: 700 }, cover: [{ x: 0.1, y: 0.2, w: 0.3, h: 0.05 }], ...over })
+  const picked = { key: 'M-1', title: 'deal', branch: 'x', updatedAt: new Date().toISOString(), failed: 0, flagged: 0, pdf: true, scrubbed: true, canScrub: true, unread: 0, frames: [frame('f1'), frame('f2', { kind: 'commit', kindLabel: 'Commit', image: null })] }
+  const draw = ui => montageView(state({ montage: { list: [{ key: 'M-1' }], picked } }), ctx({ montageStep: null, ...ui }))
+
+  const shut = draw({})
+  assert.match(shut, /<button type="button" class="deck-open"[^>]*data-ui="shotOpen"[^>]*aria-label="Enlarge step 1: Page &lt;f1&gt;"/)
+  assert.doesNotMatch(shut, /<dialog/)
+  assert.doesNotMatch(draw({ shotOpen: { key: 'M-2', full: false } }), /<dialog/)
+
+  const big = draw({ shotOpen: { key: 'M-1', full: false } })
+  const dialog = big.slice(big.indexOf('<dialog class="shot-dialog"'))
+  assert.match(dialog, /aria-labelledby="shot-title"/)
+  assert.match(dialog, /Step 1 of 2/)
+  assert.match(dialog, /data-ui="shotFull" aria-pressed="false">Actual size/)
+  assert.match(dialog, /data-keep="shot-prev"[^>]* disabled/)
+  assert.match(dialog, /class="scrub-box" data-box=/, 'a scrubbed montage stays covered in the big view')
+  assert.doesNotMatch(dialog, / data-full| style="/)
+
+  assert.match(draw({ shotOpen: { key: 'M-1', full: true } }), /class="shot-stage"[^>]* data-full tabindex="0"/)
+
+  const proof = draw({ montageStep: { key: 'M-1', i: 1 }, shotOpen: { key: 'M-1', full: true } })
+  assert.doesNotMatch(proof, /class="deck-open"|data-ui="shotFull"| data-full/)
+  assert.match(proof, /data-keep="shot-next"[^>]* disabled/)
 })
 
 test('Scrub boxes are named buttons with their pressed state, placed from data, and Save carries them', () => {
@@ -342,7 +577,7 @@ test('The lanes stay folded until Lanes opens them', () => {
   const work = { ...state().line, phase: 'work', current: null, steps: [], pieces: [] }
   const folded = checksView(state({ lanes, line: work }), ctx({ workLanes: [] }))
   assert.doesNotMatch(folded, /data-ui="workLane"/)
-  assert.match(folded, /data-ui="lanesOpen" aria-expanded="false" aria-controls="work-lanes">.*Lanes<\/button>/)
+  assert.match(folded, /data-ui="lanesOpen" aria-expanded="false">.*Lanes<\/button>/)
   const open = checksView(state({ lanes, line: work }), ctx({ workLanes: [], lanesOpen: true }))
   assert.match(open, /aria-expanded="true"/)
   assert.match(open, /id="work-lanes"[^>]*>.*data-ui="workLane"/)

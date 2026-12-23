@@ -2,7 +2,7 @@
 // own beyond what is being typed, so a reload, a second tab or a reconnect all show the same thing.
 
 import { args, esc, explainOf, grow, icon, named, plural, routeOf } from './dom.js'
-import { checksParts, checksView } from './page-checks.js'
+import { checksParts, checksView, rowAfterPress } from './page-checks.js'
 import { boxName, flagKey, montageParts, montageView, stepIndex } from './page-montage.js'
 import { stepsParts, stepsView } from './page-steps.js'
 import { toolkitsParts, toolkitsView } from './page-toolkits.js'
@@ -22,6 +22,8 @@ var PENDING_MS = 400
 var RETRY_MS = 1500
 var REFOCUS_WAIT_MS = 3000
 var TONE_PICK_KEY = 'trellis-tone'
+var NOT_NOW_KEY = 'trellis-not-now'
+var NOT_NOW_MAX = 40
 var TONE_STITCH_KEY = 'trellis-tone-stitch'
 
 var state = null
@@ -30,9 +32,15 @@ var drafts = {}
 var ui = {
   kit: null, piece: null, filter: '', lane: null, workLanes: [], lanesOpen: false, confirm: null, refocus: null, kitFile: null, step: null, montageStep: null, moreOpen: false, flagEdit: null,
   tone: null, toneHelp: null, tonePick: stored(TONE_PICK_KEY), toneStitch: stored(TONE_STITCH_KEY) === 'on', refocusUntil: 0,
-  scrubEdit: null, toneCatches: null, dialogFresh: false,
-  // The add row open in the line: { key, before, piece, ahead, all, kit, q, active, write, back }
+  scrubEdit: null, shotOpen: null, slim: false, rowOpen: null, toneCatches: null, dialogFresh: false,
+  // The add sheet and the spot it's for: { key, before, piece, ahead, kit, q, active, write, back }
   ins: null,
+  // The sheet just opened on a spot, which the paint then scrolls to
+  insFresh: false,
+  // Due steps turned away with Not now, newest last
+  notNow: (stored(NOT_NOW_KEY) || '').split('\n').filter(Boolean),
+  // The due step just pressed, by its move, hidden until its step lands
+  dueTaken: null,
   // A set blank reopened to change it: { id, blank }
   fillEdit: null,
   // A waiting step's words opened to change them: { id }
@@ -45,8 +53,19 @@ var lastBody = ''
 var lastSpoken = ''
 // The filter's pending word count for the screen reader
 var insSaid = null
+// Puts a due step back when the add it was pressed for never landed
+var dueBack = null
 var mac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 var page = document.getElementById('page')
+
+// Below this width the Work page is the slim view. It's where a wide row runs out of room for its
+// name beside the status and tools
+var narrow = window.matchMedia('(max-width: 560px)')
+ui.slim = narrow.matches
+narrow.addEventListener('change', function () {
+  ui.slim = narrow.matches
+  render()
+})
 
 // A pick that outlives the page; private windows and blocked storage just forget it
 function stored(key, value) {
@@ -162,7 +181,7 @@ function poll() {
 
 // What each page draws from, so a push that changes nothing on this page repaints nothing
 function bodyOf() {
-  return JSON.stringify({ route: route, ui: { kit: ui.kit, piece: livePiece(), filter: ui.filter, lane: ui.lane, workLanes: ui.workLanes, lanesOpen: ui.lanesOpen, confirm: ui.confirm, kitFile: ui.kitFile, step: stepShown(), montageStep: ui.montageStep, moreOpen: ui.moreOpen, flagEdit: ui.flagEdit, scrubEdit: ui.scrubEdit, tone: ui.tone, toneHelp: ui.toneHelp, toneCatches: ui.toneCatches, tonePick: ui.tonePick, toneStitch: ui.toneStitch, ins: ui.ins, fillEdit: ui.fillEdit, textEdit: ui.textEdit }, parts: PAGES[route].parts(state) })
+  return JSON.stringify({ route: route, ui: { kit: ui.kit, piece: livePiece(), filter: ui.filter, lane: ui.lane, workLanes: ui.workLanes, lanesOpen: ui.lanesOpen, confirm: ui.confirm, kitFile: ui.kitFile, step: stepShown(), montageStep: ui.montageStep, moreOpen: ui.moreOpen, flagEdit: ui.flagEdit, scrubEdit: ui.scrubEdit, shotOpen: ui.shotOpen, slim: ui.slim, rowOpen: ui.rowOpen, tone: ui.tone, toneHelp: ui.toneHelp, toneCatches: ui.toneCatches, tonePick: ui.tonePick, toneStitch: ui.toneStitch, ins: ui.ins, notNow: ui.notNow, dueTaken: ui.dueTaken, fillEdit: ui.fillEdit, textEdit: ui.textEdit }, parts: PAGES[route].parts(state) })
 }
 
 // A control's name across repaints: the same press, field or link finds itself again
@@ -182,9 +201,47 @@ function findKey(key) {
   return null
 }
 
+function paint() {
+  page.innerHTML = PAGES[route].view(state, { ui: ui, drafts: drafts, mac: mac })
+}
+
+// Lists that keep their place through a repaint, for as long as they show the same thing
+function keptScrolls() {
+  return [].slice.call(page.querySelectorAll('[data-shows]')).map(function (el) {
+    return { shows: el.getAttribute('data-shows'), left: el.scrollLeft, top: el.scrollTop }
+  })
+}
+
+function putScrolls(kept) {
+  page.querySelectorAll('[data-shows]').forEach(function (el) {
+    var was = kept.filter(function (k) { return k.shows === el.getAttribute('data-shows') })[0]
+    if (!was) return
+    el.scrollLeft = was.left
+    el.scrollTop = was.top
+  })
+}
+
+// Puts right what the last paint had nowhere to draw. True when it needs drawing again
+function mendOpen() {
+  // A big view whose montage or strip is gone is shut, or it would open by itself when they're back
+  if (ui.shotOpen && !page.querySelector('[data-shot-dialog]')) ui.shotOpen = null
+  if (route !== 'checks' || !ui.ins || page.querySelector('.ins-open')) return false
+  // When the step below the open spot has started or gone, the sheet moves to the end of that group
+  // with everything typed in it. With no such group left it closes
+  var end = (ui.ins.piece || '') + ':end'
+  if (ui.ins.key === end) {
+    ui.ins = null
+    return true
+  }
+  Object.assign(ui.ins, { key: end, before: null, ahead: false })
+  saidFirst = 'That step has started, so this adds at the end'
+  return true
+}
+
 function render() {
-  // A box or a check mid-drag keeps the element it's moving; the page catches up when it lets go
-  if (!state || drag || stepDrag) return
+  // A box or a check mid-drag keeps the element it's moving; the page catches up when it lets go.
+  // An open toolkit menu keeps the button it hangs from the same way
+  if (!state || drag || stepDrag || kitMenu) return
   renderTop()
   renderJobs()
   var body = bodyOf()
@@ -200,10 +257,18 @@ function render() {
   var scroll = page.querySelector('.scroll-list')
   var listTop = scroll ? scroll.scrollTop : 0
 
-  page.innerHTML = PAGES[route].view(state, { ui: ui, drafts: drafts, mac: mac })
+  var scrolled = keptScrolls()
+
+  paint()
+  // What a view was open on can go while it's open: a step runs, a montage is rebuilt
+  if (mendOpen()) {
+    paint()
+    lastBody = bodyOf()
+  }
 
   var again = page.querySelector('.scroll-list')
   if (again) again.scrollTop = listTop
+  putScrolls(scrolled)
   page.querySelectorAll('textarea.field').forEach(grow)
   afterPaint()
   explainRepaint()
@@ -397,12 +462,17 @@ function renderJobs() {
 }
 
 // One sentence for the screen reader when the stage moves, and never a repeat
+// Something a repaint has to say, spoken with the status after it
+var saidFirst = ''
 function speak() {
   var s = state.summary
   var line = s.stage + '. ' + s.note
+  // What a repaint just had to say goes with it, since one line would talk over the other
+  if (saidFirst) lastSpoken = ''
   if (line === lastSpoken) return
   lastSpoken = line
-  document.getElementById('live').textContent = line
+  document.getElementById('live').textContent = [saidFirst, line].filter(Boolean).join('. ')
+  saidFirst = ''
 }
 
 // ---------- toasts ----------
@@ -551,7 +621,7 @@ document.addEventListener('click', function (event) {
   }
   // A pick in the menu closes it too
   if (ui.moreOpen && event.target.closest('.menu-list [data-act], .menu-list [data-ui]')) ui.moreOpen = false
-  // A click anywhere off the open add row closes it, adding nothing
+  // A click anywhere off the add sheet closes it, adding nothing. A + moves it to that spot
   if (ui.ins && !event.target.closest('.ins-open, .ins-plus')) {
     ui.ins = null
     render()
@@ -565,7 +635,8 @@ document.addEventListener('click', function (event) {
     if (kind === 'insClose') closeIns()
     if (kind === 'insWrite' && ui.ins) {
       ui.ins.write = true
-      drafts['ins-write'] = ui.ins.q || ''
+      // Words from the filter come along; with none, anything written before is still there
+      if (ui.ins.q || !drafts['ins-write']) drafts['ins-write'] = ui.ins.q || ''
       ui.refocus = 'keep:ins-write'
     }
     if (kind === 'insPick' && ui.ins) {
@@ -595,14 +666,14 @@ document.addEventListener('click', function (event) {
       delete drafts['fill-' + ui.fillEdit.id + '-' + ui.fillEdit.blank]
       ui.fillEdit = null
     }
-    if (kind === 'insAll' && ui.ins) {
-      ui.ins.all = !ui.ins.all
-      ui.ins.active = 0
-      ui.refocus = 'keep:ins-q'
+    if (kind === 'notNow') {
+      ui.notNow = ui.notNow.concat(a.key).slice(-NOT_NOW_MAX)
+      stored(NOT_NOW_KEY, ui.notNow.join('\n'))
+      ui.refocus = endKey(null)
+      document.getElementById('live').textContent = uiEl.getAttribute('aria-label')
     }
     if (kind === 'insKit' && ui.ins) {
-      ui.ins.kit = a.kit
-      ui.ins.active = 0
+      showKit(a.kit)
     }
     if (kind === 'lane') ui.lane = a.lane || null
     if (kind === 'workLane') {
@@ -626,6 +697,15 @@ document.addEventListener('click', function (event) {
       ui.montageStep = { key: a.key, i: a.i }
       ui.scrubEdit = null
     }
+    // The deck opens the step it's on; the strip names one
+    if (kind === 'shotOpen') {
+      if (a.i !== undefined) ui.montageStep = { key: a.key, i: a.i }
+      ui.shotOpen = { key: a.key, full: false }
+      ui.dialogFresh = true
+    }
+    if (kind === 'rowOpen') ui.rowOpen = rowAfterPress(state.line, ui.rowOpen, a.id)
+    if (kind === 'shotFull' && ui.shotOpen) ui.shotOpen.full = !ui.shotOpen.full
+    if (kind === 'shotClose') shotDone()
     if (kind === 'scrubEdit') {
       var shown = state.montage.picked.frames.find(function (f) { return f.id === a.frame })
       ui.scrubEdit = { frame: a.frame, boxes: shown ? shown.cover.map(function (b) { return { x: b.x, y: b.y, w: b.w, h: b.h } }) : [], sel: null }
@@ -681,11 +761,22 @@ document.addEventListener('click', function (event) {
   var act = readArgs(el)
   act.type = el.getAttribute('data-act')
   if ((act.type === 'addMove' || act.type === 'lineUp') && act.piece === undefined) act.piece = livePiece()
-  // A pick from the add row adds it, closes the row, and puts focus back where it was opened from
+  // The second press of a double click would land on the due step that slid into its place
+  if (el.closest('.is-due') && event.detail > 1) return
+  // A due row goes when its step lands, and focus goes on to the line's Add
+  if (el.closest('.is-due')) {
+    ui.refocus = endKey(null)
+    ui.refocusUntil = Date.now() + REFOCUS_WAIT_MS
+    // It goes at once, before a second press can add it twice. If the add never lands it comes back
+    takeDue(act.move)
+  }
+  // A pick from the add sheet adds it, closes the sheet, and puts focus back where it was opened from
   if (el.closest('.ins-open') && ui.ins) {
     ui.refocus = insBack()
     ui.refocusUntil = Date.now() + REFOCUS_WAIT_MS
     ui.ins = null
+    // The sheet goes at once, without waiting for the step to land
+    render()
   }
   // A tone check runs on what the Text box names, or on the work's own prose when it's empty
   if (act.type === 'toneCheck') {
@@ -786,7 +877,7 @@ document.addEventListener('submit', function (event) {
   })
 })
 
-// Writing your own in the add row: it goes in as a check at that spot, and the row closes
+// Writing your own in the add sheet: it goes in as a check at that spot, and the sheet closes
 function submitWrite(form, act) {
   var box = form.querySelector('textarea')
   var value = box.value.trim()
@@ -798,9 +889,12 @@ function submitWrite(form, act) {
     ui.refocus = insBack()
     ui.refocusUntil = Date.now() + REFOCUS_WAIT_MS
   }
+  var was = ui.ins
   submitOnce(form, form.querySelector('[type="submit"]'), act).then(function (ok) {
     if (!ok) return
-    delete drafts['ins-write']
+    // Only what was sent is cleared: the sheet may be open somewhere else by now
+    if (drafts['ins-write'] === undefined || (drafts['ins-write'] || '').trim() === value) delete drafts['ins-write']
+    if (ui.ins !== was) return
     delete drafts['ins-q']
     ui.ins = null
     render()
@@ -819,7 +913,8 @@ function submitWork(form, act, submitter) {
   act.draft = 'work-draft'
   submitOnce(form, submitter, act).then(function (ok) {
     if (!ok) return
-    drafts['work-draft'] = ''
+    // Words typed while it was saving are the next piece of work
+    if ((drafts['work-draft'] || '').trim() === value) drafts['work-draft'] = ''
     var current = page.querySelector('[data-keep="work-draft"]')
     if (current && current.value.trim() === value) {
       current.value = ''
@@ -1013,6 +1108,13 @@ page.addEventListener('dragend', function () {
   render()
 })
 
+// Tabbing out of the add sheet closes it before focus lands on something the sheet covers
+document.addEventListener('focusin', function (event) {
+  if (!ui.ins || event.target.contains(page.querySelector('.ins-open')) || event.target.closest('.ins-open, .ins-plus')) return
+  ui.ins = null
+  render()
+})
+
 // Tabbing out of the open menu closes it
 document.addEventListener('focusin', function (event) {
   if (!ui.moreOpen || (event.target.closest && event.target.closest('.case-more'))) return
@@ -1041,7 +1143,7 @@ document.addEventListener('input', function (event) {
     ui.ins.active = 0
     render()
     // What the filter left, said once it settles, since the list changes without moving focus
-    var found = page.querySelectorAll('#ins-list [role="option"]:not([data-ui="insWrite"])').length
+    var found = page.querySelectorAll('#ins-list [role="option"]').length
     clearTimeout(insSaid)
     insSaid = setTimeout(function () {
       document.getElementById('live').textContent = el.value.trim() ? (found ? found + (found === 1 ? ' match' : ' matches') : 'Nothing matches') : ''
@@ -1052,6 +1154,14 @@ document.addEventListener('input', function (event) {
 document.addEventListener('change', function (event) {
   var el = event.target
   var kind = el.getAttribute && el.getAttribute('data-change')
+  if (kind === 'insKit' && ui.ins) {
+    // Picked with the keyboard, focus stays so the arrows can go on through the menu
+    var byKey = !kitMenu
+    kitMenu = false
+    showKit(el.value)
+    if (byKey) ui.refocus = 'keep:ins-more'
+    render()
+  }
   if (kind === 'montagePick') post({ type: 'montagePick', key: el.value }).catch(function (err) { toast(err.message, 'critical') })
   if (kind === 'tonePick') {
     ui.tonePick = stored(TONE_PICK_KEY, el.value)
@@ -1063,20 +1173,89 @@ document.addEventListener('change', function (event) {
   }
 })
 
-// Opens the add row at a spot. `back` is the control to return to when it closes: the one the A key
+// Opens the add sheet for a spot. `back` is the control to return to when it closes: the one the A key
 // was pressed on, else the Add at the end of the spot's group
 function openIns(a, back) {
-  ui.ins = { key: a.key, before: a.before || null, piece: a.piece || null, ahead: !!a.ahead, all: false, kit: null, q: '', active: 0, back: back }
+  ui.ins = { key: a.key, before: a.before || null, piece: a.piece || null, ahead: !!a.ahead, kit: null, q: '', active: 0, back: back }
+  drafts['ins-q'] = ''
+  ui.insFresh = true
+  ui.refocus = 'keep:ins-q'
+}
+
+// A tab, or a pick from the menu, is a fresh look at its own list, and the arrows and Enter go on
+// working from the filter
+function showKit(id) {
+  ui.ins.kit = id
+  ui.ins.active = 0
+  ui.ins.q = ''
   drafts['ins-q'] = ''
   ui.refocus = 'keep:ins-q'
 }
 
-function insBack() {
-  if (ui.ins.back) return ui.ins.back
-  return 'ui:ins' + JSON.stringify({ key: (ui.ins.piece || '') + ':end', before: null, piece: ui.ins.piece || null })
+// The tabs that don't fit go in the menu at the end of the row; with room for all there's no menu.
+// The menu's fixed width holds the row still when its label changes
+var KIT_MENU_ROOM = 100
+function fitKits() {
+  var row = page.querySelector('.ins-kits')
+  var more = row && row.querySelector('.ins-more')
+  if (!more) return
+  var on = more.value
+  more.remove()
+  if (row.scrollWidth <= row.clientWidth) return
+  var room = row.getBoundingClientRect().left + row.clientWidth - KIT_MENU_ROOM
+  var spare = [].slice.call(row.querySelectorAll('[data-kit]')).filter(function (tab, i) { return i > 0 && tab.getBoundingClientRect().right > room })
+  var ids = spare.map(function (tab) { return tab.getAttribute('data-kit') })
+  spare.forEach(function (tab) { tab.remove() })
+  ;[].slice.call(more.options).forEach(function (o) { if (o.value && ids.indexOf(o.value) < 0) o.remove() })
+  // Set again, since taking the picked option out makes the browser pick the next one
+  more.value = ids.indexOf(on) >= 0 ? on : ''
+  more.classList.toggle('is-on', !!more.value)
+  row.appendChild(more)
 }
 
-// The add row closes with nothing added, and focus goes back where it was opened from
+// The browser draws an open menu itself and says nothing when it shuts without a pick, so the first
+// sign of the page being used again counts as shut
+var kitMenu = false
+function kitMenuShut() {
+  if (!kitMenu) return
+  kitMenu = false
+  render()
+}
+document.addEventListener('pointerdown', function (event) {
+  if (event.target.matches && event.target.matches('.ins-more')) kitMenu = true
+  else kitMenuShut()
+})
+document.addEventListener('pointermove', kitMenuShut, { passive: true })
+document.addEventListener('focusout', function (event) {
+  if (event.target.matches && event.target.matches('.ins-more')) kitMenuShut()
+})
+window.addEventListener('resize', function () {
+  if (!ui.ins) return
+  lastBody = ''
+  render()
+})
+
+// The Add at the end of a group: where focus lands when the control it was on is gone
+function endKey(piece) {
+  return 'ui:ins' + JSON.stringify({ key: (piece || '') + ':end', before: null, piece: piece || null })
+}
+
+function takeDue(move) {
+  ui.dueTaken = move
+  render()
+  clearTimeout(dueBack)
+  dueBack = setTimeout(function () {
+    ui.dueTaken = null
+    render()
+  }, REFOCUS_WAIT_MS)
+}
+
+function insBack() {
+  if (ui.ins.back) return ui.ins.back
+  return endKey(ui.ins.piece)
+}
+
+// The add sheet closes with nothing added, and focus goes back where it was opened from
 function closeIns() {
   clearTimeout(insSaid)
   if (!ui.ins) return
@@ -1093,7 +1272,7 @@ document.addEventListener('keydown', function (event) {
   t.click()
 })
 
-// A on any control in a waiting row opens the add row right above that row
+// A on any control in a waiting row opens the add sheet for the spot right above it
 document.addEventListener('keydown', function (event) {
   if (route !== 'checks' || ui.ins || event.key.toLowerCase() !== 'a' || event.metaKey || event.ctrlKey || event.altKey) return
   var t = event.target
@@ -1105,27 +1284,48 @@ document.addEventListener('keydown', function (event) {
   render()
 })
 
-// In the add row's field: the arrows walk the picks, Enter adds the one lit, Escape cancels
+// Where an arrow takes the lit pick, or null when the key isn't one that moves it. A list wraps. The
+// cards sit two across, so up and down go by the row and stop at the edge, and left and right go by the
+// card while the filter has no words for them to move through
+function nextPick(key, picks) {
+  if (!picks.length) return null
+  var at = ui.ins.active || 0
+  var cards = picks[0].matches('.ins-card')
+  var sideways = key === 'ArrowLeft' || key === 'ArrowRight'
+  if (!sideways && key !== 'ArrowUp' && key !== 'ArrowDown') return null
+  if (sideways && (!cards || ui.ins.q)) return null
+  var by = (cards && !sideways ? 2 : 1) * (key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1)
+  var to = at + by
+  if (cards && !sideways) return to >= 0 && to < picks.length ? to : at
+  return (to + picks.length) % picks.length
+}
+
+// In the add sheet's field: the arrows walk the picks, Enter adds the one lit, Escape cancels
 document.addEventListener('keydown', function (event) {
   if (!ui.ins || !event.target.closest || !event.target.closest('.ins-open')) return
+  // The toolkit menu's keys are its own, but for Escape while it's shut
+  if (event.target.matches('.ins-more') && event.key !== 'Escape') return
   var picks = page.querySelectorAll('.ins-open .ins-sug')
   if (event.key === 'Escape') {
     event.preventDefault()
-    // Writing goes back to the list first; from the list, Escape closes the row
+    // Writing goes back to the list first; from the list, Escape closes the sheet
     if (ui.ins.write) {
       ui.ins.write = false
       ui.refocus = 'keep:ins-q'
     } else closeIns()
     render()
-  } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && picks.length) {
+  } else if (nextPick(event.key, picks) !== null) {
     event.preventDefault()
-    ui.ins.active = ((ui.ins.active || 0) + (event.key === 'ArrowDown' ? 1 : -1) + picks.length) % picks.length
+    ui.ins.active = nextPick(event.key, picks)
     lastBody = ''
     render()
+    var lit = page.querySelector('.ins-sug.active')
+    if (lit) lit.scrollIntoView({ block: 'nearest' })
   } else if (event.key === 'Enter' && event.target.getAttribute('data-ui-input') === 'ins') {
     event.preventDefault()
-    var lit = picks[ui.ins.active || 0]
-    if (lit) lit.click()
+    // With nothing matching, Enter takes the words on to Write your own
+    var chosen = picks[ui.ins.active || 0] || page.querySelector('[data-ui="insWrite"]')
+    if (chosen) chosen.click()
   }
 })
 
@@ -1180,14 +1380,17 @@ document.addEventListener('keydown', function (event) {
   }
   // Left and right step through a montage while focus is in it, and not in its note
   var deck = event.target.closest && event.target.closest('[data-deck]')
-  if (deck && !ui.scrubEdit && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !/^(TEXTAREA|INPUT)$/.test(event.target.tagName)) {
+  // At actual size the arrows scroll the screenshot while it has focus
+  var scrolls = ui.shotOpen && ui.shotOpen.full && event.target.closest && event.target.closest('.shot-stage')
+  if (deck && !ui.scrubEdit && !scrolls && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !/^(TEXTAREA|INPUT)$/.test(event.target.tagName)) {
     var picked = state.montage.picked
     var at = stepIndex(ui, picked) + (event.key === 'ArrowLeft' ? -1 : 1)
     if (at >= 0 && at < picked.frames.length) {
       event.preventDefault()
       ui.montageStep = { key: picked.key, i: at }
       ui.scrubEdit = null
-      ui.refocus = 'keep:thumb-' + at
+      // In the big view, focus stays on the control it's on
+      if (!ui.shotOpen) ui.refocus = 'keep:thumb-' + at
       render()
     }
   }
@@ -1253,7 +1456,7 @@ function fracAt(layer, event) {
 // After each paint: dialogs open modal, and what the markup carries as data and the page's policy
 // won't take as a style attribute is applied
 function afterPaint() {
-  page.querySelectorAll('dialog[data-scrub-dialog], dialog[data-tone-dialog]').forEach(function (d) {
+  page.querySelectorAll('dialog[data-scrub-dialog], dialog[data-tone-dialog], dialog[data-shot-dialog]').forEach(function (d) {
     if (d.open) return
     d.showModal()
     // A dialog just opened starts at its heading, above what it's there to show
@@ -1261,6 +1464,13 @@ function afterPaint() {
     if (start) start.focus()
   })
   ui.dialogFresh = false
+  fitKits()
+  // The spot being added to stays in sight above the sheet
+  var here = ui.insFresh && page.querySelector('.ins-here')
+  if (here) here.scrollIntoView({ block: 'nearest' })
+  ui.insFresh = false
+  // Behind the sheet only the spots it can move to are live, to a reader as much as to the eye
+  if (ui.ins) page.querySelectorAll('.standing, .section:not(:has(.is-adding)), .section-head, .queue-acts, .is-adding > :not(.ins-gap)').forEach(function (el) { el.inert = true })
   page.querySelectorAll('[data-ratio]').forEach(function (el) { el.style.setProperty('--ratio', el.getAttribute('data-ratio')) })
   page.querySelectorAll('[data-box]').forEach(function (el) {
     var n = el.getAttribute('data-box').split(',').map(Number)
@@ -1344,11 +1554,20 @@ function letGo() {
 document.addEventListener('cancel', function (event) {
   if (!event.target.matches) return
   if (event.target.matches('[data-scrub-dialog]') && ui.scrubEdit) scrubDone(ui.scrubEdit.frame)
+  else if (event.target.matches('[data-shot-dialog]') && ui.shotOpen) shotDone()
   else if (event.target.matches('[data-tone-dialog]') && ui.toneCatches) catchesDone(ui.toneCatches)
   else return
   event.preventDefault()
   render()
 }, true)
+
+function shotDone() {
+  ui.shotOpen = null
+  // A step with no screenshot has nothing to press in the deck, so focus goes to its thumbnail. The
+  // strip has none for it either, so there focus goes to the first
+  var thumb = 'keep:thumb-' + stepIndex(ui, state.montage.picked)
+  ui.refocus = page.querySelector('.deck-open') ? 'keep:deck-open' : findKey(thumb) ? thumb : keyOf(page.querySelector('.thumb'))
+}
 
 function catchesDone(id) {
   ui.toneCatches = null

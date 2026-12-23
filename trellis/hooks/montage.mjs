@@ -1,9 +1,10 @@
 // Montages as the app and Claude use them: the montage tool (with Trellis capturing screenshots
-// itself), the Montage page's presses, the PDF, and the cleanup at
+// itself), the Montage page's presses, the PDF, attaching it to the pull request, and the cleanup at
 // session start. Records on disk are montage-files.mjs, scratch images scratch.mjs.
 
 import { BROWSER_NAMES, checkShot, imageSize, pageUrl, screenshot, scrubUrl } from './capture.mjs'
-import { closeJob, openJob, runningJob, stepJob } from './jobs.mjs'
+import { NoWayIn, SEEN_BY, attach, findRequest } from './attach.mjs'
+import { closeJob, isRunning, openJob, runningJob, stepJob } from './jobs.mjs'
 import {
   FRAMES_MAX, KINDS, addFrames, asMarkdown, changeMontage, dropMontage, flagFrame, gifPath, kindLabel, loadMontages, montageDir,
   pdfPath, setCover, tidyMontages, videoPath, where,
@@ -375,6 +376,13 @@ export async function afterMontage($, step) {
 }
 
 // Jobs, so the page shows progress and nothing waits on a press. One at a time per montage
+// The montage's PDF, built when it isn't there yet
+async function readyPdf($, m) {
+  const pdf = await pdfPath($, m.key)
+  if (!m.pdf || !(await $.fs.exists(pdf))) await buildPdf($, m.key)
+  return pdf
+}
+
 async function startPdf($, key, open = false) {
   if (await busy($, key)) return notice($, 'Already working on that montage')
   const id = await openJob($, { kind: 'montage', ref: key, label: 'Building the montage PDF', total: 1 })
@@ -385,13 +393,76 @@ function runPdf($, id, key, open) {
   return runJob($, id, async () => {
     await stepJob($, id, { done: 0, note: 'Building the PDF' })
     await publish($)
-    let m = (await loadMontages($)).find(x => x.key === key)
+    const m = (await loadMontages($)).find(x => x.key === key)
     if (!m) throw new Error('That montage is gone')
-    const pdf = await pdfPath($, key)
-    if (!m.pdf || !(await $.fs.exists(pdf))) m = await buildPdf($, key)
+    const pdf = await readyPdf($, m)
     await closeJob($, id, { note: 'PDF ready' })
     if (open) await openFile($, pdf)
   })
+}
+
+// Attaching: the PDF built if it isn't yet, then posted. A public repo shows the screenshots to anyone,
+// for good. The first press on one stops and says that, and the next goes ahead
+async function startAttach($, key) {
+  if (await busy($, key)) return notice($, 'Already working on that montage')
+  const id = await openJob($, { kind: 'montage', ref: key, label: 'Attaching the montage', total: 3 })
+  $.clock.after(0, () => void track($, key, () => runAttach($, id, key)))
+}
+
+function runAttach($, id, key) {
+  return runJob($, id, async () => {
+    const step = async (done, note) => {
+      await stepJob($, id, { done, note })
+      await publish($)
+    }
+    const stillOn = async () => {
+      if (!(await isRunning($, id))) throw new Error('Cancelled')
+    }
+    await step(0, 'Finding the pull request')
+    let m = (await loadMontages($)).find(x => x.key === key)
+    if (!m) throw new Error('That montage is gone')
+    const root = m.root && (await $.fs.exists(m.root)) ? m.root : (await where($)).root
+    let to
+    try {
+      to = await findRequest($, root, m.branch)
+    } catch (err) {
+      if (!(err instanceof NoWayIn)) throw err
+      await step(1, 'Building the PDF')
+      const pdf = await readyPdf($, m)
+      await stillOn()
+      await revealFile($, pdf)
+      return closeJob($, id, { note: `${err.message}. The PDF is showing in its folder so you can add it yourself` })
+    }
+    if (to.seenBy !== SEEN_BY.PRIVATE && !m.scrubbed && (await readView($)).attachPublic !== key) {
+      await updateView($, v => ({ ...v, attachPublic: key }))
+      throw new Error(`${to.label} ${to.seenBy === SEEN_BY.PUBLIC ? 'is' : 'might be'} public, so anyone could see these screenshots. Scrub them, or attach again to post them as they are`)
+    }
+    await step(1, 'Building the files')
+    const pdf = await readyPdf($, m)
+    m = (await loadMontages($)).find(x => x.key === key) || m
+    const file = async (made, path, ext, type) => (made && (await $.fs.exists(path)) ? { path, name: `${key}-montage.${ext}`, type } : null)
+    let moving = (await file(m.video, await videoPath($, key), 'mp4', 'video/mp4')) || (await file(m.gif, await gifPath($, key), 'gif', 'image/gif'))
+    // A montage of pictures alone goes to GitHub as a slideshow, since it takes no PDF
+    if (!moving && to.tool === 'gh') {
+      m = await buildGif($, m, await shotsFor($, m))
+      moving = await file(m.gif, await gifPath($, key), 'gif', 'image/gif')
+    }
+    await stillOn()
+    await step(2, `Posting to ${to.label}`)
+    const attached = await attach($, m, to, { pdf: { path: pdf, name: `${key}-montage.pdf`, type: 'application/pdf' }, moving }, `${await montageDir($)}/${key}`, root, stillOn)
+    await changeMontage($, key, x => ({ ...x, attached }))
+    await updateView($, v => ({ ...v, attachPublic: null }))
+    await closeJob($, id, { note: `Attached to ${to.label}` })
+  })
+}
+
+// `/trellis attach`: this branch's montage
+export async function attachCurrent($) {
+  const at = await where($)
+  const m = (await loadMontages($)).find(x => x.repo === at.repo && x.branch === at.branch)
+  if (!m) return 'No montage on this branch yet. Make one first: /trellis:montage'
+  await startAttach($, m.key)
+  return `Attaching ${m.title}`
 }
 
 // The broom: the PDF, GIF and video built again with the people and credentials painted over, or
@@ -427,13 +498,18 @@ function runScrub($, id, key, had) {
     if (had.pdf) await buildPdf($, key)
     const m = (await loadMontages($)).find(x => x.key === key)
     const done = m?.scrubbed ? 'Scrubbed' : 'Unscrubbed'
-    await closeJob($, id, { note: done })
+    await closeJob($, id, { note: m?.attached ? `${done}. Attach it again to swap it on ${m.attached.label}` : done })
   }, err => `${err.message}. Press the PDF to build it again`)
 }
 
 async function openFile($, path) {
   const windows = await isWindows($)
   await $.process.run(windows ? ['rundll32', 'url.dll,FileProtocolHandler', path] : ['open', path])
+}
+
+// Shows a file in its folder, picked out
+async function revealFile($, path) {
+  await $.process.run((await isWindows($)) ? ['explorer', `/select,${path.replace(/\//g, '\\')}`] : ['open', '-R', path])
 }
 
 // The flagged steps as one prompt for Claude to work through
@@ -491,6 +567,7 @@ export async function montagePress($, a) {
       if (!video || !(await $.fs.exists(video))) return notice($, 'No video for this montage', 'critical')
       return openFile($, video)
     }
+    case 'montageAttach': return startAttach($, String(a.key || ''))
     case 'montageScrub': return startScrub($, String(a.key || ''))
     case 'montageCover': {
       const m = await setCover($, String(a.key || ''), String(a.frame || ''), a.boxes)
@@ -543,6 +620,7 @@ export async function montageSlice($) {
         unread: picked.frames.filter(f => f.image && !Array.isArray(f.spots)).length,
         canGif: Boolean(held && picked.frames.some(f => f.image)),
         qa: Boolean(picked.qa),
+        attached: picked.attached?.label || null,
         frames: picked.frames.map(f => ({
           id: f.id,
           kind: f.kind,

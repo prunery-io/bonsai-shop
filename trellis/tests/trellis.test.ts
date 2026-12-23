@@ -479,6 +479,12 @@ test('A finding inside a piece holds that piece before its next move, and Contin
   await settled(clock)
   expect(f.sends[f.sends.length - 1].text).toContain('Commit this work.')
   expect(app.last().line.steps[0].verdict.anyway).toBe(true)
+
+  // The piece stops on a commit that doesn't go through rather than finishing
+  expect(JSON.stringify(await $.tool.call({ tool: 'mcp__trellis__done', agentId: 'ag-A', piece: pieceId(app, 'A'), verdict: 'found', note: 'A hook refused' }))).toContain('Stop here')
+  await settled(clock)
+  expect(app.last().line.pieces[0]).toMatchObject({ status: 'Waiting on you', report: "Commit didn't go through: A hook refused" })
+  expect(app.last().line.steps.find(s => s.label === 'Commit').state).toBe('next')
   app.close()
 })
 
@@ -877,9 +883,9 @@ test('Names that would leave Trellis\'s folder, and plugin skills, are refused',
 
 const LANES = JSON.stringify({
   lanes: {
-    frontend: { label: 'Frontend', about: 'Client code', paths: ['**/*.tsx'] },
-    backend: { label: 'Backend', about: 'Server code', paths: ['**/*.cs', '**/api/**'] },
-    infra: { label: 'Infra/DevOps', about: 'Deploy config', paths: ['**/*.tf'] },
+    frontend: { label: 'Frontend', about: 'Client code', types: ['.tsx'] },
+    backend: { label: 'Backend', about: 'Server code', types: ['.cs'], folders: ['api'] },
+    infra: { label: 'Infra/DevOps', about: 'Deploy config', types: ['.tf'] },
   },
   anyLane: ['**/package-lock.json'],
   projects: { portal: { frontend: ['apps/web/**'] } },
@@ -1185,6 +1191,244 @@ test('The PDF takes the images and the scratch stays for a scrub; and the GIF is
   app.close()
 })
 
+// A repo with one montage ready, and a pull request its tool knows about
+function requests(on, { remote = 'git@github.com:shop/portal.git', gh = '2.101.0', visibility = 'PRIVATE', comments = [], refuse = null, found = 'feat/x' } = {}) {
+  const ran = []
+  const posted = []
+  engine(on, [], [], {
+    disk: true,
+    repo: { root: '/repo', remote: null, internal: false, name: 'repo' }, branch: 'feat/x',
+    run: argv => {
+      const line = argv.join(' ')
+      if (argv[0] === 'git') return { exitCode: argv[1] === 'config' ? 1 : 0, stdout: argv[1] === 'remote' ? `${remote}\n` : 'feat/x\n' }
+      if (argv[0] === 'gh' || argv[0] === 'glab') {
+        ran.push(argv)
+        if (refuse?.(line)) return { exitCode: 1, stderr: 'server said no' }
+        if (argv[1] === '--version') return { exitCode: 0, stdout: `gh version ${gh} (2026-11-01)` }
+        if (line.startsWith('gh pr view')) return { exitCode: 0, stdout: JSON.stringify({ number: 12, url: 'https://github.com/shop/portal/pull/12', headRefName: found }) }
+        if (line.startsWith('gh repo view')) return { exitCode: 0, stdout: JSON.stringify({ visibility }) }
+        if (argv[1] === 'api' && argv[2] === 'user') return { exitCode: 0, stdout: JSON.stringify(argv[0] === 'gh' ? { login: 'me' } : { username: 'me' }) }
+        if (line.startsWith('gh api --paginate')) return { exitCode: 0, stdout: JSON.stringify([comments]) }
+        if (line.startsWith('gh pr comment')) {
+          const body = String(files.get(argv[argv.indexOf('--body-file') + 1]))
+          posted.push(body)
+          comments.push({ id: 700 + posted.length, body, user: { login: 'me' } })
+          return { exitCode: 0, stdout: `https://github.com/shop/portal/pull/12#issuecomment-${700 + posted.length}\n` }
+        }
+        if (argv[1] === 'mr') return { exitCode: 0, stdout: JSON.stringify({ iid: 9, project_id: 7, source_branch: found, web_url: 'https://git.shop.test/x/-/merge_requests/9' }) }
+        if (argv[2] === 'projects/7') return { exitCode: 0, stdout: JSON.stringify({ visibility: visibility.toLowerCase() }) }
+        if (argv.some(a => a.endsWith('/uploads'))) return { exitCode: 0, stdout: JSON.stringify({ markdown: '[file](/uploads/a)' }) }
+        if (line.includes('/notes?')) return { exitCode: 0, stdout: JSON.stringify(comments) }
+        const body = argv.find(a => a.startsWith('body='))
+        if (body) posted.push(body.slice(5))
+        if (body && line.includes('POST')) comments.push({ id: 555, body: body.slice(5), author: { username: 'me' } })
+        return { exitCode: 0, stdout: JSON.stringify({ id: 555 }) }
+      }
+      if (String(argv[1]).endsWith('/ui/multipart.mjs')) files.set(argv[3], { base64: 'Ym9keQ==' })
+      if (argv[0] === 'open') ran.push(argv)
+      const target = argv.find(a => a.startsWith('--print-to-pdf='))?.slice('--print-to-pdf='.length)
+      if (target) files.set(target, { base64: 'JVBERi0=' })
+      return { exitCode: 0, stdout: '' }
+    },
+  })
+  mock.store(on)
+  const files = bytesDisk(on, new Map([
+    ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'bin'],
+    ['/repo', 'dir'],
+    ['/home/test/.claude/trellis/montages/M-1.json', JSON.stringify({ key: 'M-1', title: 'Deep links', repo: 'repo', root: '/repo', branch: 'feat/x', at: 5, updatedAt: '2026-01-01T00:00:00Z', qa: '/merge this', frames: [{ id: 'f1', kind: 'shot', ref: '', caption: 'Hi @sam', ok: true, detail: '', image: '01.jpg', check: null, flag: { on: false, note: '' } }], scratch: 'M-1-s1', pdf: null, attached: null })],
+    ['/home/test/.claude/trellis/scratch/M-1-s1/01.jpg', { base64: JPEG }],
+    ['/home/test/.claude/trellis/scratch/M-1-s1/lock.json', JSON.stringify({ session: 's1', at: Date.now() })],
+  ]))
+  return { ran, posted, files, comments }
+}
+async function attaching($, on, r) {
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await settled(clock)
+  return { app, press: async () => {
+    app.send({ type: 'montageAttach', key: 'M-1' })
+    await settled(clock)
+    expect([...r.files.keys()].some(k => /\.(upload|comment\.md)$/.test(k))).toBe(false)
+    return app.last().jobs.filter(j => j.kind === 'montage').at(-1)
+  } }
+}
+
+test('On GitHub a montage goes up as one comment with its GIF, and attaching again replaces it', { options: { alwaysOn: true } }, async ($, on) => {
+  const r = requests(on)
+  const { app, press } = await attaching($, on, r)
+  expect(await press()).toMatchObject({ state: 'done', note: 'Attached to PR #12' })
+  const post = r.ran.find(a => a[1] === 'pr' && a[2] === 'comment')
+  expect(post[3]).toBe('https://github.com/shop/portal/pull/12')
+  expect(post[post.indexOf('--attach') + 1]).toBe('/home/test/.claude/trellis/montages/M-1.gif')
+  // Nobody is pinged and nothing runs as a quick action
+  expect(r.posted[0]).toContain('**Montage: Deep links** · 1 step')
+  expect(r.posted[0]).not.toContain('@sam')
+  expect(r.posted[0]).not.toMatch(/^\/merge/m)
+  expect(app.last().montage.picked.attached).toBe('PR #12')
+  expect(r.ran.some(a => a.includes('DELETE'))).toBe(false)
+
+  await press()
+  expect(r.ran.filter(a => a.includes('DELETE')).map(a => a.at(-1))).toEqual(['repos/shop/portal/issues/comments/701'])
+  app.close()
+})
+
+test('A comment whose answer was lost is found by its tag, and a quote, a copy or another montage is left alone', { options: { alwaysOn: true } }, async ($, on) => {
+  const ours = '**Montage: Deep links**'
+  const r = requests(on, { comments: [{ id: 41, body: 'Looks good' }, { id: 42, body: `${ours} <!-- trellis-montage M-1 5 -->`, user: { login: 'me' } }, { id: 43, body: `${ours} <!-- trellis-montage M-1 6 -->`, user: { login: 'me' } }, { id: 44, body: `${ours} <!-- trellis-montage M-1 5 -->`, user: { login: 'sam' } }, { id: 45, body: `> ${ours} <!-- trellis-montage M-1 5 -->`, user: { login: 'me' } }] })
+  const { app, press } = await attaching($, on, r)
+  await press()
+  expect(r.ran.filter(a => a.includes('DELETE')).map(a => a.at(-1))).toEqual(['repos/shop/portal/issues/comments/42'])
+  app.close()
+})
+
+test('On a public repo the first attach stops and says who could see it, and the next goes ahead', { options: { alwaysOn: true } }, async ($, on) => {
+  const r = requests(on, { visibility: 'PUBLIC' })
+  const { app, press } = await attaching($, on, r)
+  const first = await press()
+  expect(first.state).toBe('failed')
+  expect(first.note).toContain('is public, so anyone could see these screenshots')
+  expect(r.posted.length).toBe(0)
+  expect(await press()).toMatchObject({ state: 'done' })
+  expect(r.posted.length).toBe(1)
+  app.close()
+})
+
+test("When the host won't say who's signed in, only the comment kept from last time is replaced", { options: { alwaysOn: true } }, async ($, on) => {
+  const r = requests(on, { refuse: line => line === 'gh api user', comments: [{ id: 42, body: '**Montage: Deep links** <!-- trellis-montage M-1 5 -->', user: { login: 'me' } }] })
+  const { app, press } = await attaching($, on, r)
+  await press()
+  expect(r.ran.some(a => a.includes('DELETE'))).toBe(false)
+  await press()
+  expect(r.ran.filter(a => a.includes('DELETE')).map(a => a.at(-1))).toEqual(['repos/shop/portal/issues/comments/701'])
+  app.close()
+})
+
+test('A repo that does not say who can see it stops the first attach too', { options: { alwaysOn: true } }, async ($, on) => {
+  const r = requests(on, { visibility: '' })
+  const { app, press } = await attaching($, on, r)
+  expect((await press()).note).toContain('might be public')
+  expect(r.posted.length).toBe(0)
+  app.close()
+})
+
+for (const [host, remote] of [['GitHub', 'git@github.com:shop/portal.git'], ['GitLab', 'https://git.shop.test/x/y.git']]) {
+  test(`A request on ${host} that belongs to another branch is never posted to`, { options: { alwaysOn: true } }, async ($, on) => {
+    const r = requests(on, { remote, found: 'feat/other' })
+    const { app, press } = await attaching($, on, r)
+    expect((await press()).note).toContain('is for another branch')
+    expect(r.posted.length).toBe(0)
+    app.close()
+  })
+}
+
+test('On GitLab the PDF goes with the GIF, and attaching again updates the same comment', { options: { alwaysOn: true } }, async ($, on) => {
+  const r = requests(on, { remote: 'https://git.shop.test/x/y.git' })
+  const { app, press } = await attaching($, on, r)
+  expect(await press()).toMatchObject({ state: 'done', note: 'Attached to MR !9' })
+  expect(r.ran.filter(a => a.some(x => x.endsWith('/uploads'))).length).toBe(2)
+  await press()
+  expect(r.ran.filter(a => a.includes('PUT')).map(a => a[4])).toEqual(['projects/7/merge_requests/9/notes/555'])
+  app.close()
+})
+
+test('An old gh says which version it takes, and nothing is kept as attached', { options: { alwaysOn: true } }, async ($, on) => {
+  const r = requests(on, { gh: '2.96.0' })
+  const { app, press } = await attaching($, on, r)
+  expect((await press()).note).toBe('Attaching needs gh 2.99 or later, and this is 2.96')
+  expect(app.last().montage.picked.attached).toBe(null)
+  app.close()
+})
+
+test('A post the host refuses says why, and the next try starts clean', { options: { alwaysOn: true } }, async ($, on) => {
+  let down = true
+  const r = requests(on, { refuse: line => down && line.startsWith('gh pr comment') })
+  const { app, press } = await attaching($, on, r)
+  expect(await press()).toMatchObject({ state: 'failed', note: 'server said no' })
+  expect(app.last().montage.picked.attached).toBe(null)
+  down = false
+  expect(await press()).toMatchObject({ state: 'done' })
+  app.close()
+})
+
+test('On Bitbucket the PDF is shown in its folder instead', { options: { alwaysOn: true } }, async ($, on) => {
+  const r = requests(on, { remote: 'git@bitbucket.org:shop/portal.git' })
+  const { app, press } = await attaching($, on, r)
+  const job = await press()
+  expect(job.note).toContain("can't attach on bitbucket.org")
+  expect(r.ran).toEqual([['open', '-R', '/home/test/.claude/trellis/montages/M-1.pdf']])
+  app.close()
+})
+
+test("A commit that didn't go through stops the line in front of what follows, and one run by hand mid-work marks nothing", { options: { alwaysOn: true } }, async ($, on) => {
+  const sent = []
+  engine(on, sent, [], { kit: true })
+  on('turn.complete', () => ({ text: '' }))
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  app.send({ type: 'addMove', kit: 'code', move: 'commit', piece: null })
+  await settled(clock)
+  await $.command.run({ command: 'trellis', args: 'add Run lint' })
+  await settled(clock)
+  const nothing = { tool: 'mcp__trellis__done', verdict: 'found', note: 'Nothing to commit' }
+  expect(JSON.stringify(await $.tool.call(nothing))).toContain('still open')
+  await settled(clock)
+  expect(app.last().line.phase).toBe('work')
+
+  app.send({ type: 'act', action: 'done', lineKey: app.last().line.key })
+  await settled(clock)
+  if (app.last().line.waiting) {
+    app.send({ type: 'act', action: 'continue', lineKey: app.last().line.key })
+    await settled(clock)
+  }
+  const before = sent.length
+  await $.tool.call(nothing)
+  await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
+  await settled(clock)
+  const { line, summary } = app.last()
+  expect(line.steps.map(x => x.state)).toEqual(['failed', 'next'])
+  expect(`${summary.stage}: ${summary.note}`).toBe('Commit failed: Nothing to commit')
+  expect(summary.pageLabel).toBe('Retry')
+  expect(sent.length).toBe(before)
+  app.close()
+})
+
+test('A commit that ends without saying how it went waits for the person, and goes on once Claude says it passed', { options: { alwaysOn: true } }, async ($, on) => {
+  const sent = []
+  const ran = []
+  engine(on, sent, ran, { kit: true })
+  on('turn.complete', () => ({ text: '' }))
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await $.command.run({ command: 'trellis', args: 'add /trellis:commit' })
+  await settled(clock)
+  await $.command.run({ command: 'trellis', args: 'add Run lint' })
+  await settled(clock)
+  app.send({ type: 'act', action: 'done', lineKey: app.last().line.key })
+  await settled(clock)
+  if (app.last().line.waiting) {
+    app.send({ type: 'act', action: 'continue', lineKey: app.last().line.key })
+    await settled(clock)
+  }
+  expect(ran).toEqual(['/trellis:commit --step'])
+  expect(app.last().line.steps[0].kind).toBe('move')
+  const before = sent.length
+  const end = { turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false }
+  await $.turn.complete(end)
+  await settled(clock)
+  expect(app.last().line.steps.map(x => x.state)).toEqual(['run', 'next'])
+  expect(app.last().line.waiting).toBe('open')
+  expect(sent.length).toBe(before)
+
+  await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'pass' })
+  await $.turn.complete({ ...end, turnId: 't2' })
+  await settled(clock)
+  expect(app.last().line.steps.map(x => x.state)).toEqual(['done', 'run'])
+  app.close()
+})
+
 test('A QA checklist sent to the montage tool is kept on the montage, and the page says so', { options: { alwaysOn: true } }, async ($, on) => {
   engine(on, [], [], { disk: true, repo: { root: '/repo', remote: null, internal: false, name: 'repo' }, branch: 'feat/x' })
   mock.store(on)
@@ -1355,13 +1599,13 @@ const MARK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
 
 const SUGGEST_LANES = JSON.stringify({
   lanes: {
-    frontend: { label: 'Frontend', about: 'Client code', suggests: ['review', 'gates'], paths: ['**/*.tsx'] },
-    backend: { label: 'Backend', about: 'Server code', suggests: ['gates'], paths: ['**/*.cs'] },
+    frontend: { label: 'Frontend', about: 'Client code', suggests: ['review', 'gates'], types: ['.tsx'] },
+    backend: { label: 'Backend', about: 'Server code', suggests: ['gates'], types: ['.cs'] },
   },
 })
 
 // A repo on a disk in a Map: the commands loaded, the lanes, the Code toolkit, and what git says changed
-function modal(on, { files = {}, dirty = [], commands = [] } = {}) {
+function modal(on, { files = {}, dirty = [], commands = [], git = { exitCode: 0 } } = {}) {
   const sent = []
   const ran = []
   const asked = []
@@ -1385,7 +1629,7 @@ function modal(on, { files = {}, dirty = [], commands = [] } = {}) {
     commands,
     run: argv =>
       argv[0] === 'git' && argv.includes('get-url') ? { exitCode: 0, stdout: 'git@github.com:prunery/portal.git\n' }
-      : argv[1] === 'status' ? { exitCode: 0, stdout: dirty.map(p => ` M ${p}\0`).join('') } : { exitCode: 0, stdout: 'main\n' },
+      : argv.includes('status') ? { exitCode: git.exitCode, stdout: git.exitCode ? '' : dirty.map(p => ` M ${p}\0`).join('') } : { exitCode: 0, stdout: 'main\n' },
   })
   on('fs.exists', (_, e) => {
     const p = key(e.path)
@@ -1461,8 +1705,43 @@ test('A Passes check turns into the checks the touched lanes suggest, waits befo
   app.close()
 })
 
+test("The repo's own file places its files, follows an edit to it, and survives git or a read failing", { options: { alwaysOn: true } }, async ($, on) => {
+  const lanes = JSON.stringify({ lanes: { frontend: { label: 'Frontend', suggests: ['accessibility'], types: ['.tsx'] }, backend: { label: 'Backend', suggests: ['security'], types: ['.cs'] } } })
+  const git = { exitCode: 0 }
+  const own = '/repo/.trellis.json'
+  const m = modal(on, { dirty: ['bff/Cart.tsx'], git, files: { LANES: lanes, [own]: '{ "lanes": { "backend": ["bff/"] } }' } })
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => {
+    toasts.push(JSON.stringify(e))
+    return { value: undefined }
+  })
+  on('turn.complete', () => ({ text: '' }))
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  const due = async () => {
+    await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
+    await settled(clock)
+    return app.last().due.map(d => `${d.id} ${d.why}`)
+  }
+  expect(await due()).toEqual(['security Due · Backend changed'])
+  // Git saying nothing isn't a clean tree
+  git.exitCode = 128
+  expect(await due()).toEqual(['security Due · Backend changed'])
+  git.exitCode = 0
+  // An edit to the file counts from the next look, for both what it says
+  m.disk.set(own, '{ "lanes": { "frontend": ["bff/"] }, "suggests": { "frontend": ["durability"] } }')
+  expect(await due()).toEqual(['durability Due · Frontend changed'])
+  // A mistake is said, and the generics stand
+  m.disk.set(own, '{ "lanes": ')
+  expect(await due()).toEqual(['accessibility Due · Frontend changed'])
+  await due()
+  expect(toasts.filter(t => t.includes('valid JSON')).length).toBe(1)
+  app.close()
+})
+
 test('The Passes check and the bar take the passes from the same list, so one already run stays off', { options: { alwaysOn: true } }, async ($, on) => {
-  const lanes = JSON.stringify({ lanes: { frontend: { label: 'Frontend', about: 'Client code', suggests: ['accessibility', 'review'], paths: ['**/*.tsx'] } } })
+  const lanes = JSON.stringify({ lanes: { frontend: { label: 'Frontend', about: 'Client code', suggests: ['accessibility', 'review'], types: ['.tsx'] } } })
   const library = JSON.stringify({ skills: [
     { name: 'shears:helen-keller', id: 'accessibility', kind: 'skill', what: 'an accessibility pass', pass: true, aliases: ['a11y'] },
     { name: 'shears:housekeeping', id: 'housekeeping', kind: 'skill', what: 'a housekeeping pass', files: ['**'], pass: true },

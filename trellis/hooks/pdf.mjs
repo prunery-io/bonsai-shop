@@ -65,15 +65,28 @@ const esc = value =>
     .replace(/"/g, '&quot;')
 
 
-// The report as one self-contained page: images inline, print styles, no scripts
+// An address with its query and fragment left off
+function pageOnly(text) {
+  try {
+    const url = new URL(text)
+    return url.origin + url.pathname
+  } catch {
+    return ''
+  }
+}
+
+// The report as one self-contained page: images inline, print styles, no scripts.
+// A scrubbed one leaves out the image check's note and the page's query, which can say what was covered
 export function reportHtml(m, images) {
   const steps = m.frames.map((f, i) => {
     const img = images[f.id]
-    const check = f.check ? `<p class="check ${f.check.ok ? 'ok' : 'bad'}">Image check: ${f.check.ok ? 'matches' : "doesn't match"}${f.check.note ? `. ${esc(f.check.note)}` : ''}</p>` : ''
+    const url = m.scrubbed ? pageOnly(f.url) : f.url
+    const note = m.scrubbed ? '' : f.check?.note
+    const check = f.check ? `<p class="check ${f.check.ok ? 'ok' : 'bad'}">Image check: ${f.check.ok ? 'matches' : "doesn't match"}${note ? `. ${esc(note)}` : ''}</p>` : ''
     const flag = f.flag?.on ? `<p class="flag">Flagged${f.flag.note ? `: ${esc(f.flag.note)}` : ''}</p>` : ''
     const proof = [f.ok ? 'Passed' : 'Failed', kindLabel(f.kind), f.ref].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')
     return `<section class="step"><h2>Step ${i + 1} of ${m.frames.length}</h2><p class="caption">${esc(f.caption)}</p>` +
-      `<p class="proof">${proof}</p>${f.url ? `<p class="url">${esc(f.url)}</p>` : ''}${f.detail && f.detail !== f.ref ? `<p class="detail">${esc(f.detail)}</p>` : ''}${check}${flag}` +
+      `<p class="proof">${proof}</p>${url ? `<p class="url">${esc(url)}</p>` : ''}${f.detail && f.detail !== f.ref ? `<p class="detail">${esc(f.detail)}</p>` : ''}${check}${flag}` +
       `${img ? `<img src="data:image/jpeg;base64,${img}" alt="${esc(f.caption)}">` : ''}</section>`
   })
   const failed = m.frames.filter(f => !f.ok).length

@@ -5,7 +5,7 @@
 // `claude -p`) does none of this work.
 
 import { FOR_THIS_MAX, available, forFile, forPrompt, libraryMoves, mayRunPasses, parseLibrary, passName, passesAsk, passesForLanes, passesIn, ranked, suggestLine } from './library-match.mjs'
-import { rootOf, rulesOf } from './repo.mjs'
+import { policyOf, rootOf, rulesOf } from './repo.mjs'
 import { lanesOf, relPath } from './lanes.mjs'
 import { TRELLIS_DIR, homeOf, kitFromJson, switchOf } from './kit-files.mjs'
 import { readWork } from './state.mjs'
@@ -84,7 +84,8 @@ export async function noteFile($, file) {
   const list = await tools($)
   const passes = new Set(list.filter(s => s.pass).map(s => s.name))
   const rules = await rulesOf($)
-  const called = [...new Set([...forFile(list, rel), ...passesForLanes(list, lanesOf(rules, rel, at.project).lanes, await suggestsOf($, rules))])]
+  const { own } = await policyOf($, at.root)
+  const called = [...new Set([...forFile(list, rel), ...passesForLanes(list, lanesOf(rules, rel, at.project, own).lanes, await suggestsOf($, rules))])]
   const freshTools = called.filter(n => !passes.has(n) && !touched.has(n))
   const freshPasses = inPass ? [] : called.filter(n => passes.has(n) && !due.has(n))
   for (const n of freshTools) touched.add(n)

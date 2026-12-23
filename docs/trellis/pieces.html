@@ -14,7 +14,8 @@
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
-<a class="item" href="checks">Work and Checks</a>
+<a class="item" href="checks">Work, Moves and Checks</a>
+<a class="item" href="adding">Adding Steps</a>
 <a class="item active" aria-current="page" href="pieces">Pieces</a>
 <a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
@@ -24,7 +25,7 @@
 <div class="lab">Reference</div>
 <a class="item" href="reference">Commands and Files</a>
 </aside>
-  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#how-pieces-work">How Pieces Work</a><a href="#splitting-the-work">Splitting the Work</a><a href="#reading-the-queue">Reading the Queue</a><a href="#sending-checks-to-a-piece">Sending Checks to a Piece</a><a href="#questions">Questions</a></nav>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#how-pieces-work">How Pieces Work</a><a href="#splitting-the-work">Splitting the Work</a><a href="#reading-the-queue">Reading the Queue</a><a href="#giving-a-piece-its-own-steps">Giving a Piece Its Own Steps</a><a href="#questions">Questions</a></nav>
   <main class="wrap">
     <div class="dochead">
       <h1>Pieces</h1>
@@ -32,37 +33,39 @@
     </div>
 <div class="kicker">The idea</div>
 <h2 class="head" id="how-pieces-work">How Pieces Work</h2>
-<p class="body">Each piece is its own background agent with its own prompt. It's told which <b>lanes</b> belong to it, like Backend or UX, keeping it out of the files the other pieces own. A piece does its part, runs its own checks, and reports back.</p>
-<p class="body">Pieces that share a lane take turns, keeping two agents from editing the same part of the repo together. The checks under <b>Then</b> wait until every piece is in, then run once on the combined work.</p>
-<p class="body">You can also just ask. When you give Claude several things at once, it can split them into pieces itself with its <code>split</code> tool.</p>
+<p class="body">Each piece is its own background agent with its own prompt. It's told which <b>lanes</b> belong to it, like Backend or UX, keeping it out of the files the other pieces own. A piece does its part, runs its own moves and checks, and reports back.</p>
+<p class="body">Pieces that share a lane take turns, keeping two agents from editing the same part of the repo together. The steps under <b>Then</b> wait until every piece is in, then run once on the combined work.</p>
+<p class="body">You can also just ask: when you give Claude several things at once, it can split them into pieces itself with its <code>split</code> tool.</p>
 <div class="kicker">Setting it up</div>
 <h2 class="head" id="splitting-the-work">Splitting the Work</h2>
 <p class="body">In the <b>Work</b> box, write the first part, then press <b>Lanes</b> to pick which lanes it touches. Press <b>Add lane</b> to line it up as a piece, and repeat for each part. When they're all lined up, press <b>Start lanes</b>.</p>
-<figure class="shot"><img src="../assets/trellis/lanes@2x.png" width="704" alt="The Work box with Lanes open and Backend picked"></figure>
+<figure class="shot"><img src="../assets/trellis/lanes@2x.png" width="700" alt="The Work box with Lanes open and Backend picked"></figure>
 <div class="tablewrap"><table><thead><tr><th>Lane</th><th>Usually covers</th></tr></thead><tbody><tr><td>Define</td><td>Tickets, specs and decisions</td></tr><tr><td>UX</td><td>Design tokens, styles, copy and icons</td></tr><tr><td>Frontend</td><td>Components, pages and client code</td></tr><tr><td>Backend</td><td>Services, APIs and jobs</td></tr><tr><td>Data</td><td>Schema, migrations and queries</td></tr><tr><td>Infra/DevOps</td><td>CI, containers and deploy config</td></tr><tr><td>Tests/QA</td><td>Tests, fixtures and QA plans</td></tr><tr><td>Docs</td><td>READMEs, guides and reference docs</td></tr></tbody></table></div>
-<p class="body">Trellis places a file in its lanes from the paths in <code>lanes/lanes.json</code>, and a repo can tune that. See <a href="reference#lanes">Commands and Files</a>.</p>
+<p class="body">Trellis places each file in one lane by its path, and a repo can set its own. See <a href="reference#lanes">Commands and Files</a>.</p>
 <div class="kicker">While they run</div>
 <h2 class="head" id="reading-the-queue">Reading the Queue</h2>
-<p class="body">With pieces running, the top card reads <b>Pieces</b> and counts what each is doing. Each piece gets a lettered row in the queue, with its lanes and prompt under the name and its own checks tucked in beneath it. The main-line checks sit at the bottom under <b>Then</b>.</p>
-<figure class="shot"><img src="../assets/trellis/pieces-queue@2x.png" width="704" alt="The queue with pieces A, B and C, each with its own check under it"></figure>
+<p class="body">With pieces running, the top card reads <b>Pieces</b> and counts what each is doing. Each piece gets a lettered row in the queue, with its lanes and prompt under the name and its own steps tucked in beneath it. The main line sits at the bottom under <b>Then</b>.</p>
+<figure class="shot"><img src="../assets/trellis/pieces-queue@2x.png" width="704" alt="The queue with pieces A, B and C, each with its own check and an Add under it, then the gates and Commit under Then"></figure>
 <p class="body">A piece's status says why it's in the state it's in:</p>
 <ul><li><span class="pill">Running</span> Its agent is working.</li><li><span class="pill">Waits on A</span> It starts once A is in because they share a lane.</li><li><span class="pill">Waiting on you</span> It stopped where you told it to, and its report says how far it got. Press <b>Continue</b> on the row, or on the top card to continue every held piece at once.</li><li><span class="pill">Failed</span> Its agent hit an error. Press <b>Retry</b>.</li></ul>
-<p class="body">The hand button on a piece that hasn't started is <b>Pause before</b>, the same as on a check: the piece waits for you before its agent starts. The trash button removes a waiting piece along with its checks.</p>
+<p class="body">The hand button on a piece that hasn't started is <b>Pause before</b>, the same as on a step: the piece waits for you before its agent starts. The trash button removes a waiting piece along with its steps.</p>
 <figure class="shot"><img src="../assets/trellis/pieces-standing@2x.png" width="704" alt="The top card in the Pieces stage, with Continue"></figure>
-<div class="kicker">Moving checks around</div>
-<h2 class="head" id="sending-checks-to-a-piece">Sending Checks to a Piece</h2>
-<p class="body">New checks go to <b>Then</b> unless you pick a piece. When you click a piece's name, it says <b>New checks go here</b>, and the Add a check heading shows that piece's letter. Anything you add, typed or from a toolkit, joins that piece's own checks. Click the name again to go back to Then.</p>
-<figure class="shot"><img src="../assets/trellis/piece-picked@2x.png" width="702" alt="Piece B picked, saying New checks go here"></figure>
-<p class="body">Dragging does the same for a check that's already lined up. Drag it by its number onto a piece to send it there, or onto <b>Then</b> to run it after the pieces. A piece that's finished stops taking checks.</p>
+<p class="body">When a piece's check finds something it can't fix, the piece stops in front of its next move and shows <b>Waiting on you</b>, with the finding in its report. <b>Continue</b> on a piece runs that move anyway. To have the finding fixed first, add a <b>Fix</b> above that move and the check again under it, then press Continue.</p>
+<div class="kicker">Moving steps around</div>
+<h2 class="head" id="giving-a-piece-its-own-steps">Giving a Piece Its Own Steps</h2>
+<p class="body">Each piece ends with its own <b>Add</b>, which puts a move or check on that piece. The <b>Add</b> under <b>Then</b> puts one after all of them. It's the same sheet as anywhere else in the queue, covered in <a href="adding#adding-a-step">Adding Steps</a>.</p>
+<p class="body"><b>Add defaults</b> goes to Then unless you pick a piece. Click a piece's name and it says <b>Defaults go here</b>. Click it again to go back to Then.</p>
+<figure class="shot"><img src="../assets/trellis/piece-picked@2x.png" width="704" alt="Piece B picked, saying Defaults go here"></figure>
+<p class="body">To move a step that's already lined up, drag it by its marker onto a piece, or onto <b>Then</b> to run it after the pieces. A piece that's finished stops taking steps.</p>
 <div class="qa">
 </div>
 <h2 class="head" id="questions">Questions</h2>
 <p class="body"><b>How many pieces can I run?</b></p>
 <p class="body">Four at most. Pieces that share a lane run one after another: four Backend pieces take turns.</p>
 <p class="body"><b>Where do the pieces' reports go?</b></p>
-<p class="body">Each piece's report shows on its row. Once every piece is in, the first check under Then gets every piece's report.</p>
-<p class="body"><b>Can I add a check to a piece that's already running?</b></p>
-<p class="body">Yes. A check added mid-run still gets picked up because a piece's agent asks for its next check when it finishes the last one.</p>
+<p class="body">Each piece's report shows on its row. Once every piece is in, the first step under Then gets every piece's report.</p>
+<p class="body"><b>Can I add a step to a piece that's already running?</b></p>
+<p class="body">Yes. A step added mid-run still gets picked up because a piece's agent asks for its next one when it finishes the last.</p>
     <footer>Bonsai Shop &middot; by Prunery</footer>
   </main>
   <script src="../assets/anchors.js" defer></script>

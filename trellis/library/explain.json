@@ -136,9 +136,9 @@
       "does": "Pulls in what landed on the base branch since you started, and stops on conflicts instead of guessing.",
       "for": "Before a review, a push, or a long break."
     },
-    "code:commit": {
+    "/trellis:commit": {
       "what": "Saves the work as a commit.",
-      "does": "Stages only this work's files and writes a short message that says what changed and why, in the repo's voice.",
+      "does": "Stages only this work's files and writes a short message in your voice, or the repo's when it has rules of its own.",
       "for": "The end of a piece of work, once the checks pass."
     },
     "code:push": {
@@ -146,12 +146,12 @@
       "does": "Pushes the commits, setting up tracking the first time, and never force-pushes.",
       "for": "Backing the work up or getting it ready for a pull request."
     },
-    "code:pr": {
+    "/trellis:open-pr": {
       "what": "A pull request for the branch.",
-      "does": "Opens one on GitHub with a title and a body written from the change, as a draft when the work isn't done.",
+      "does": "Opens one on GitHub or GitLab, in your voice, as a draft when the work isn't done. Anywhere else it gives you the link and the words.",
       "for": "Asking for review."
     },
-    "code:pr-status": {
+    "/trellis:pr-status": {
       "what": "Where the pull request stands.",
       "does": "Reports the checks, the reviews, and whether it can merge, naming anything that failed.",
       "for": "Checking in without opening the browser."
