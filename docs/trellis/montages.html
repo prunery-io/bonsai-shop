@@ -57,7 +57,7 @@
 <div class="kicker">Before you share it</div>
 <h2 class="head" id="scrubbing">Scrubbing</h2>
 <p class="body">When Trellis takes a screenshot, it also records where the sensitive things on the page sit: names, emails, phone numbers, logins, tokens and other secrets. It reads them from the live page, by field type, label and column header, and by spotting what an email or a key looks like. The screenshot itself is kept as it was.</p>
-<p class="body">Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. A box drawn over an image in a PDF still has the real image underneath. A baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back. Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first.</p>
+<p class="body">Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. The PDF also drops what the image check said it saw and everything after the path in each address. A box drawn over an image in a PDF still has the real image underneath. A baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back. Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first.</p>
 <figure class="shot"><img src="../assets/trellis/scrubbed@2x.png" width="704" alt="The montage scrubbed: the email field and the return path are blurred out"></figure>
 <p class="body">When it missed something or caught too much, press <b>Edit scrub boxes</b> under the step. The step opens big, with the boxes Trellis found to start from.</p>
 <figure class="shot"><img src="../assets/trellis/scrub-edit@2x.png" width="852" alt="The scrub box editor, with one box picked and its corner handles showing"></figure>
@@ -66,7 +66,7 @@
 <h2 class="head" id="attaching-it">Attaching It</h2>
 <p class="body">Press the attach icon, or run <code>/trellis attach</code>, and the montage goes up as one comment on its branch's pull request, with the steps and the QA checklist under it. Attach again after a change and the new one takes its place.</p>
 <div class="tablewrap"><table><thead><tr><th>Host</th><th>What goes up</th></tr></thead><tbody><tr><td>GitLab</td><td>The PDF, and the video or GIF. Needs <code>glab</code>, signed in</td></tr><tr><td>GitHub</td><td>The video or GIF, since <code>gh</code> can't upload a PDF. Needs <code>gh</code> 2.99 or later, signed in</td></tr><tr><td>Anywhere else</td><td>Nothing. The PDF shows in its folder so you can add it yourself</td></tr></tbody></table></div>
-<p class="body">On a public repo, anyone can open what you attach, so the first press stops and says so. Scrub the montage, or press again to post it as it is.</p>
+<p class="body">On a public repo, or one whose host won't say, anyone may be able to open what you attach, so the first press stops and says so. Scrub the montage, or press again to post it as it is.</p>
 <div class="kicker">Formats</div>
 <h2 class="head" id="gif-video-or-pictures">GIF, Video or Pictures</h2>
 <p class="body">A Create montage check in the queue has a format button that cycles through three settings. Pick before the montage runs.</p>

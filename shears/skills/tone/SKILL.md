@@ -2,7 +2,7 @@
 name: tone
 description: "Rewrite text in a tone, or write something new in one, and strip what reads machine-made. Takes pasted text, a file, or a request"
 argument-hint: "[tone] [stitch] then the text, a file path, or what to write"
-allowed-tools: Read, Bash(node *tone/stitch.mjs*)
+allowed-tools: Read, Bash(node "${CLAUDE_SKILL_DIR}/stitch.mjs" *)
 ---
 
 # Tone
@@ -52,10 +52,10 @@ Without a stitch, the `stitching` control still guides the write and every scrub
 
 Stitching sends the text to OpenAI through the person's own `codex` login, so it only runs when asked.
 
-1. Run `node "<this skill's folder>/stitch.mjs"` as one command with the job on stdin through a quoted heredoc, and a six-minute timeout. Pick a delimiter the text doesn't contain:
+1. Run `node "${CLAUDE_SKILL_DIR}/stitch.mjs"` as one command with the job on stdin through a quoted heredoc, and a six-minute timeout. Pick a delimiter the text doesn't contain:
 
    ```
-   node "<this skill's folder>/stitch.mjs" <<'STITCH_END'
+   node "${CLAUDE_SKILL_DIR}/stitch.mjs" <<'STITCH_END'
    directive: <the tone's stitching control, or nothing>
    rule: <one line per tone rule>
    ---
@@ -63,7 +63,7 @@ Stitching sends the text to OpenAI through the person's own `codex` login, so it
    STITCH_END
    ```
 
-   When the shell is PowerShell, pipe a single-quoted here-string instead: `@'` on its own line, the same job, `'@` on its own line, then `| node "<this skill's folder>/stitch.mjs"`.
+   When the shell is PowerShell, pipe a single-quoted here-string instead: `@'` on its own line, the same job, `'@` on its own line, then `| node "${CLAUDE_SKILL_DIR}/stitch.mjs"`.
 
 2. Exit 0 printed the stitched text. Undo any change it made to a fact, name, number, code span or step, and any detail it added.
 3. Exit 3 means `codex` isn't installed, and any other exit failed with a reason. Either way, stitch it yourself under `stitch.md` beside this file and add one line at the end saying why GPT didn't.

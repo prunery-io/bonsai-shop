@@ -223,7 +223,7 @@ async function nextFor($, id) {
   const waved = new Set(found.map(f => f.id))
   await updateLine($, l => patchPiece(patchStep({ ...l, steps: l.steps.map(x => (waved.has(x.id) ? { ...x, verdict: { ...x.verdict, anyway: true } } : x)) }, step.id, { state: 'run', sentAt: Date.now() }), id, { item: step.id, go: false }))
   await motionFor($, step)
-  const verdict = kindOf(step) === 'check' ? ', with verdict "pass" when it came back clean or you fixed what it found, or "found" and one line in note on what is still wrong' : ''
+  const verdict = kindOf(step) === 'check' ? ', with verdict "pass" when it came back clean or you fixed what it found, or "found" and one line in note on what is still wrong' : ', with verdict "found" and the reason in note if it did not go through,'
   return `Next check for this piece: ${await instructionOf($, step)}\nCall ${DONE_TOOL} with piece "${id}"${verdict} when it's finished.`
 }
 

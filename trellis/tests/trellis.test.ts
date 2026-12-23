@@ -1192,7 +1192,7 @@ test('The PDF takes the images and the scratch stays for a scrub; and the GIF is
 })
 
 // A repo with one montage ready, and a pull request its tool knows about
-function requests(on, { remote = 'git@github.com:shop/portal.git', gh = '2.101.0', visibility = 'PRIVATE', comments = [], refuse = null } = {}) {
+function requests(on, { remote = 'git@github.com:shop/portal.git', gh = '2.101.0', visibility = 'PRIVATE', comments = [], refuse = null, found = 'feat/x' } = {}) {
   const ran = []
   const posted = []
   engine(on, [], [], {
@@ -1205,22 +1205,23 @@ function requests(on, { remote = 'git@github.com:shop/portal.git', gh = '2.101.0
         ran.push(argv)
         if (refuse?.(line)) return { exitCode: 1, stderr: 'server said no' }
         if (argv[1] === '--version') return { exitCode: 0, stdout: `gh version ${gh} (2026-11-01)` }
-        if (line.startsWith('gh pr view')) return { exitCode: 0, stdout: JSON.stringify({ number: 12, url: 'https://github.com/shop/portal/pull/12' }) }
+        if (line.startsWith('gh pr view')) return { exitCode: 0, stdout: JSON.stringify({ number: 12, url: 'https://github.com/shop/portal/pull/12', headRefName: found }) }
         if (line.startsWith('gh repo view')) return { exitCode: 0, stdout: JSON.stringify({ visibility }) }
+        if (argv[1] === 'api' && argv[2] === 'user') return { exitCode: 0, stdout: JSON.stringify(argv[0] === 'gh' ? { login: 'me' } : { username: 'me' }) }
         if (line.startsWith('gh api --paginate')) return { exitCode: 0, stdout: JSON.stringify([comments]) }
         if (line.startsWith('gh pr comment')) {
           const body = String(files.get(argv[argv.indexOf('--body-file') + 1]))
           posted.push(body)
-          comments.push({ id: 700 + posted.length, body })
+          comments.push({ id: 700 + posted.length, body, user: { login: 'me' } })
           return { exitCode: 0, stdout: `https://github.com/shop/portal/pull/12#issuecomment-${700 + posted.length}\n` }
         }
-        if (argv[1] === 'mr') return { exitCode: 0, stdout: JSON.stringify({ iid: 9, project_id: 7, web_url: 'https://git.shop.test/x/-/merge_requests/9' }) }
+        if (argv[1] === 'mr') return { exitCode: 0, stdout: JSON.stringify({ iid: 9, project_id: 7, source_branch: found, web_url: 'https://git.shop.test/x/-/merge_requests/9' }) }
         if (argv[2] === 'projects/7') return { exitCode: 0, stdout: JSON.stringify({ visibility: visibility.toLowerCase() }) }
         if (argv.some(a => a.endsWith('/uploads'))) return { exitCode: 0, stdout: JSON.stringify({ markdown: '[file](/uploads/a)' }) }
         if (line.includes('/notes?')) return { exitCode: 0, stdout: JSON.stringify(comments) }
         const body = argv.find(a => a.startsWith('body='))
         if (body) posted.push(body.slice(5))
-        if (body && line.includes('POST')) comments.push({ id: 555, body: body.slice(5) })
+        if (body && line.includes('POST')) comments.push({ id: 555, body: body.slice(5), author: { username: 'me' } })
         return { exitCode: 0, stdout: JSON.stringify({ id: 555 }) }
       }
       if (String(argv[1]).endsWith('/ui/multipart.mjs')) files.set(argv[3], { base64: 'Ym9keQ==' })
@@ -1272,8 +1273,9 @@ test('On GitHub a montage goes up as one comment with its GIF, and attaching aga
   app.close()
 })
 
-test('A comment whose answer was lost is found by its tag, so a retry never leaves two', { options: { alwaysOn: true } }, async ($, on) => {
-  const r = requests(on, { comments: [{ id: 41, body: 'Looks good' }, { id: 42, body: 'x <!-- trellis-montage M-1 5 -->' }, { id: 43, body: 'theirs <!-- trellis-montage M-1 6 -->' }] })
+test('A comment whose answer was lost is found by its tag, and a quote, a copy or another montage is left alone', { options: { alwaysOn: true } }, async ($, on) => {
+  const ours = '**Montage: Deep links**'
+  const r = requests(on, { comments: [{ id: 41, body: 'Looks good' }, { id: 42, body: `${ours} <!-- trellis-montage M-1 5 -->`, user: { login: 'me' } }, { id: 43, body: `${ours} <!-- trellis-montage M-1 6 -->`, user: { login: 'me' } }, { id: 44, body: `${ours} <!-- trellis-montage M-1 5 -->`, user: { login: 'sam' } }, { id: 45, body: `> ${ours} <!-- trellis-montage M-1 5 -->`, user: { login: 'me' } }] })
   const { app, press } = await attaching($, on, r)
   await press()
   expect(r.ran.filter(a => a.includes('DELETE')).map(a => a.at(-1))).toEqual(['repos/shop/portal/issues/comments/42'])
@@ -1291,6 +1293,34 @@ test('On a public repo the first attach stops and says who could see it, and the
   expect(r.posted.length).toBe(1)
   app.close()
 })
+
+test("When the host won't say who's signed in, only the comment kept from last time is replaced", { options: { alwaysOn: true } }, async ($, on) => {
+  const r = requests(on, { refuse: line => line === 'gh api user', comments: [{ id: 42, body: '**Montage: Deep links** <!-- trellis-montage M-1 5 -->', user: { login: 'me' } }] })
+  const { app, press } = await attaching($, on, r)
+  await press()
+  expect(r.ran.some(a => a.includes('DELETE'))).toBe(false)
+  await press()
+  expect(r.ran.filter(a => a.includes('DELETE')).map(a => a.at(-1))).toEqual(['repos/shop/portal/issues/comments/701'])
+  app.close()
+})
+
+test('A repo that does not say who can see it stops the first attach too', { options: { alwaysOn: true } }, async ($, on) => {
+  const r = requests(on, { visibility: '' })
+  const { app, press } = await attaching($, on, r)
+  expect((await press()).note).toContain('might be public')
+  expect(r.posted.length).toBe(0)
+  app.close()
+})
+
+for (const [host, remote] of [['GitHub', 'git@github.com:shop/portal.git'], ['GitLab', 'https://git.shop.test/x/y.git']]) {
+  test(`A request on ${host} that belongs to another branch is never posted to`, { options: { alwaysOn: true } }, async ($, on) => {
+    const r = requests(on, { remote, found: 'feat/other' })
+    const { app, press } = await attaching($, on, r)
+    expect((await press()).note).toContain('is for another branch')
+    expect(r.posted.length).toBe(0)
+    app.close()
+  })
+}
 
 test('On GitLab the PDF goes with the GIF, and attaching again updates the same comment', { options: { alwaysOn: true } }, async ($, on) => {
   const r = requests(on, { remote: 'https://git.shop.test/x/y.git' })
@@ -1361,6 +1391,41 @@ test("A commit that didn't go through stops the line in front of what follows, a
   expect(`${summary.stage}: ${summary.note}`).toBe('Commit failed: Nothing to commit')
   expect(summary.pageLabel).toBe('Retry')
   expect(sent.length).toBe(before)
+  app.close()
+})
+
+test('A commit that ends without saying how it went waits for the person, and goes on once Claude says it passed', { options: { alwaysOn: true } }, async ($, on) => {
+  const sent = []
+  const ran = []
+  engine(on, sent, ran, { kit: true })
+  on('turn.complete', () => ({ text: '' }))
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await $.command.run({ command: 'trellis', args: 'add /trellis:commit' })
+  await settled(clock)
+  await $.command.run({ command: 'trellis', args: 'add Run lint' })
+  await settled(clock)
+  app.send({ type: 'act', action: 'done', lineKey: app.last().line.key })
+  await settled(clock)
+  if (app.last().line.waiting) {
+    app.send({ type: 'act', action: 'continue', lineKey: app.last().line.key })
+    await settled(clock)
+  }
+  expect(ran).toEqual(['/trellis:commit --step'])
+  expect(app.last().line.steps[0].kind).toBe('move')
+  const before = sent.length
+  const end = { turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false }
+  await $.turn.complete(end)
+  await settled(clock)
+  expect(app.last().line.steps.map(x => x.state)).toEqual(['run', 'next'])
+  expect(app.last().line.waiting).toBe('open')
+  expect(sent.length).toBe(before)
+
+  await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'pass' })
+  await $.turn.complete({ ...end, turnId: 't2' })
+  await settled(clock)
+  expect(app.last().line.steps.map(x => x.state)).toEqual(['done', 'run'])
   app.close()
 })
 

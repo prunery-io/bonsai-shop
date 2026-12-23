@@ -64,7 +64,7 @@ Press **Add flag** under a step, write what needs fixing, and save it. The flag 
 
 When Trellis takes a screenshot, it also records where the sensitive things on the page sit: names, emails, phone numbers, logins, tokens and other secrets. It reads them from the live page, by field type, label and column header, and by spotting what an email or a key looks like. The screenshot itself is kept as it was.
 
-Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. A box drawn over an image in a PDF still has the real image underneath. A baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back. Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first.
+Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. The PDF also drops what the image check said it saw and everything after the path in each address. A box drawn over an image in a PDF still has the real image underneath. A baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back. Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first.
 
 ![The montage scrubbed: the email field and the return path are blurred out](../assets/trellis/scrubbed@2x.png)
 
@@ -88,7 +88,7 @@ Press the attach icon, or run `/trellis attach`, and the montage goes up as one 
 | GitHub | The video or GIF, since `gh` can't upload a PDF. Needs `gh` 2.99 or later, signed in |
 | Anywhere else | Nothing. The PDF shows in its folder so you can add it yourself |
 
-On a public repo, anyone can open what you attach, so the first press stops and says so. Scrub the montage, or press again to post it as it is.
+On a public repo, or one whose host won't say, anyone may be able to open what you attach, so the first press stops and says so. Scrub the montage, or press again to post it as it is.
 
 <!-- kicker: Formats -->
 ## GIF, Video or Pictures

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { kitFromJson } from '../hooks/kit-files.mjs'
 import { ROLES } from '../hooks/step-files.mjs'
 import { iconNamed, stepIcon } from '../ui/assets/dom.js'
-import { checksView, dueKey } from '../ui/assets/page-checks.js'
+import { checksView, dueKey, rowAfterPress } from '../ui/assets/page-checks.js'
 import { montageView } from '../ui/assets/page-montage.js'
 import { toolkitsView } from '../ui/assets/page-toolkits.js'
 import { stepsView } from '../ui/assets/page-steps.js'
@@ -232,7 +232,7 @@ test('Words the person wrote are marked as theirs and open to change while waiti
 })
 
 test('A move draws square with its checks tied into it, and what a check found blocks it', () => {
-  const found = step({ id: 's1', label: 'Security pass', state: 'done', kind: 'check', stem: 'fail', status: 'Found', verdict: { found: true, note: 'Token in the log', anyway: false } })
+  const found = step({ id: 's1', label: 'Security pass', state: 'done', kind: 'check', stem: 'fail', finding: true, status: 'Found', verdict: { found: true, note: 'Token in the log', anyway: false } })
   const commit = step({ id: 's2', label: 'Commit', text: 'Commit this work', sub: 'Commit this work', kind: 'move', status: 'Blocked', blocked: true })
   const html = checksView(state({ line: { ...state().line, steps: [found, commit] } }), ctx())
   assert.match(html, /class="step is-check in-gate gate-fail"/)
@@ -244,7 +244,7 @@ test('A move draws square with its checks tied into it, and what a check found b
 test('A narrow panel shows the line one row each, with a press only on the row it is about', () => {
   const steps = [
     step({ id: 'a', label: 'Housekeeping', state: 'done', kind: 'check', stem: 'pass', status: 'Passed', verdict: { found: false, note: 'Removed 2 logs' } }),
-    step({ id: 'b', label: 'Security <pass>', state: 'done', kind: 'check', stem: 'fail', status: 'Found', verdict: { found: true, note: 'Token in the log', anyway: false } }),
+    step({ id: 'b', label: 'Security <pass>', state: 'done', kind: 'check', stem: 'fail', finding: true, status: 'Found', verdict: { found: true, note: 'Token in the log', anyway: false } }),
     step({ id: 'c', label: 'Commit', kind: 'move', status: 'Blocked', blocked: true, hold: true }),
     step({ id: 'd', label: 'Push', kind: 'move', hold: true }),
   ]
@@ -301,6 +301,27 @@ test('In a narrow panel the next press is never lost, and never lands on a step 
   assert.doesNotMatch(unsent, /class="row-acts"/)
   // A move ahead of the work still carries its own
   assert.match(draw({ waiting: 'you', work: { label: 'Fix it', state: 'next' }, steps: [step({ id: 'd', label: 'New branch', kind: 'move', before: true })] }), /class="row-acts"/)
+})
+
+test("Opening a piece's step keeps the piece open, and the piece still closes", () => {
+  const line = { ...state().line, phase: 'work', forking: true, current: null, pieces: [piece()], steps: [step({ id: 'x', label: 'Lint', piece: 'pa' }), step({ id: 'y', label: 'Types', piece: 'pa' })] }
+  const html = checksView(state({ line }), ctx({ slim: true, rowOpen: 'y' }))
+  assert.match(html, /data-step="x"/)
+  assert.match(html, /quot;:&quot;pa&quot;\}' aria-expanded="true"/)
+  assert.match(html, /quot;:&quot;y&quot;\}' aria-expanded="true"/)
+  assert.equal(rowAfterPress(line, null, 'pa'), 'pa')
+  assert.equal(rowAfterPress(line, 'pa', 'y'), 'y')
+  assert.equal(rowAfterPress(line, 'y', 'x'), 'x')
+  assert.equal(rowAfterPress(line, 'y', 'y'), 'pa')
+  assert.equal(rowAfterPress(line, 'y', 'pa'), null)
+  assert.equal(rowAfterPress(line, 'pa', 'pa'), null)
+})
+
+test('A check with a problem still open reads as failed in the bar and its row, with no move after it', () => {
+  const found = step({ id: 's1', label: 'Security', state: 'done', stem: null, finding: true, status: 'Found', verdict: { found: true, note: 'Token in the log', anyway: false } })
+  const html = checksView(state({ line: { ...state().line, steps: [found] } }), ctx())
+  assert.match(html, /<i data-state="failed">/)
+  assert.match(html, /class="step-state" data-tone="critical">Found</)
 })
 
 test('In a narrow panel a piece folds its checks away, and shots of this branch open big', () => {

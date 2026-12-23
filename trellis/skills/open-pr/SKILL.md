@@ -13,6 +13,8 @@ $ARGUMENTS
 3. Write the title and the description in the voice that [voice.md](../commit/voice.md), in the commit skill's folder, picks. The title says what changed. The description says what changed and why, then how to check it. When the repo has a template, fill it in.
 4. Open it against the repo's default branch, or the one this branch was cut from. Make it a draft when the work isn't finished. On a host with no tool here, give the link that opens one for this branch, with the title and description ready to paste.
 
-When it can't be opened, say why. If this ran as a step in a Trellis line, also call `mcp__trellis__done` with verdict `found` and the reason in `note`, so the line stops here.
+When it can't be opened, say why.
+
+`--step` in the arguments means a Trellis line is running this as a step and waits to hear how it went. It's not part of the description. Before your turn ends, call `mcp__trellis__done`: verdict `pass` when a pull request is open, or verdict `found` with the reason in `note` when it isn't, so the line stops here.
 
 Finish with the link. If this branch has a Trellis montage, add that `/trellis attach` puts it on there.

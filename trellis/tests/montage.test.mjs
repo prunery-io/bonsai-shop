@@ -56,6 +56,15 @@ test('The PDF report escapes what it prints, carries flags and checks, and is te
   assert.doesNotMatch(html, /<script(?!>)/)
 })
 
+test("A scrubbed PDF leaves out the image check's note and the address past its path", () => {
+  const frame = { id: 'f1', kind: 'shot', ref: '', caption: 'Lands', ok: true, detail: '', url: 'https://x.test/deals?owner=Pat Lee#Pat', check: { ok: true, note: 'Pat Lee on screen' }, flag: { on: false, note: '' } }
+  const page = scrubbed => reportHtml({ title: 'T', repo: 'r', branch: 'b', updatedAt: '2026-01-01T00:00:00Z', scrubbed, frames: [frame] }, {})
+  assert.match(page(false), /Pat Lee on screen/)
+  assert.doesNotMatch(page(true), /Pat/)
+  assert.match(page(true), /<p class="url">https:\/\/x\.test\/deals</)
+  assert.match(page(true), /Image check: matches</)
+})
+
 test('A file URL works for a Mac path and a Windows path with spaces', () => {
   assert.equal(fileUrl('/Users/x/a.html'), 'file:///Users/x/a.html')
   assert.equal(fileUrl('C:\\Users\\Pat Lee\\a.html'), 'file:///C:/Users/Pat%20Lee/a.html')

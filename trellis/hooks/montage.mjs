@@ -3,7 +3,7 @@
 // session start. Records on disk are montage-files.mjs, scratch images scratch.mjs.
 
 import { BROWSER_NAMES, checkShot, imageSize, pageUrl, screenshot, scrubUrl } from './capture.mjs'
-import { NoWayIn, attach, findRequest } from './attach.mjs'
+import { NoWayIn, SEEN_BY, attach, findRequest } from './attach.mjs'
 import { closeJob, isRunning, openJob, runningJob, stepJob } from './jobs.mjs'
 import {
   FRAMES_MAX, KINDS, addFrames, asMarkdown, changeMontage, dropMontage, flagFrame, gifPath, kindLabel, loadMontages, montageDir,
@@ -433,9 +433,9 @@ function runAttach($, id, key) {
       await revealFile($, pdf)
       return closeJob($, id, { note: `${err.message}. The PDF is showing in its folder so you can add it yourself` })
     }
-    if (to.isPublic && !m.scrubbed && (await readView($)).attachPublic !== key) {
+    if (to.seenBy !== SEEN_BY.PRIVATE && !m.scrubbed && (await readView($)).attachPublic !== key) {
       await updateView($, v => ({ ...v, attachPublic: key }))
-      throw new Error(`${to.label} is public, so anyone could see these screenshots. Scrub them, or attach again to post them as they are`)
+      throw new Error(`${to.label} ${to.seenBy === SEEN_BY.PUBLIC ? 'is' : 'might be'} public, so anyone could see these screenshots. Scrub them, or attach again to post them as they are`)
     }
     await step(1, 'Building the files')
     const pdf = await readyPdf($, m)

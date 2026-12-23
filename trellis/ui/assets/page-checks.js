@@ -39,7 +39,7 @@ function standing() {
   var done = steps.filter(function (x) { return x.state === 'done' || x.state === 'skipped' }).length
   var phase = stageLabel()
   var segs = '<i data-state="' + (line.phase === 'work' ? 'work' : 'done') + '"></i>' +
-    line.pieces.concat(steps).map(function (x) { return '<i data-state="' + esc(x.state === 'held' ? 'next' : x.stem === 'fail' ? 'failed' : x.state) + '"></i>' }).join('')
+    line.pieces.concat(steps).map(function (x) { return '<i data-state="' + esc(x.state === 'held' ? 'next' : x.finding ? 'failed' : x.state) + '"></i>' }).join('')
   // In the slim view a press sits on the row it's about, so only what has no row stays up here. A
   // running step's row only has Mark done, so any other press, such as Continue after a pause, stays too
   var live = ui.slim ? liveStep() : null
@@ -78,9 +78,23 @@ function liveStep() {
   return first('run') || (line.waiting === 'failed' && first('failed')) || (line.waiting && first('next')) || null
 }
 
-// Open by a press, or because the line is stopped on a blank only its full row can fill
+// The piece a step rides with, or null
+function pieceOfStep(line, id) {
+  var step = line.steps.filter(function (x) { return x.id === id })[0]
+  return (step && step.piece) || null
+}
+
+// The row left open after a press on `id`: a step inside a piece closes back to its piece, and a
+// piece closes along with the step open in it
+export function rowAfterPress(line, open, id) {
+  if (open === id) return pieceOfStep(line, id)
+  return open && pieceOfStep(line, open) === id ? null : id
+}
+
+// Open by a press, or a piece whose step is open, or because the line is stopped on a blank only its
+// full row can fill
 function rowIsOpen(id) {
-  if (ui.rowOpen === id) return true
+  if (ui.rowOpen === id || (ui.rowOpen && pieceOfStep(state.line, ui.rowOpen) === id)) return true
   var live = state.line.waiting === 'fill' ? liveStep() : null
   return !!live && live.id === id
 }
@@ -212,7 +226,7 @@ function holdSlot(act, id, on, label, title) {
 function stepRow(x, n) {
   var move = x.kind === 'move'
   var next = x.state === 'next'
-  var mark = move ? iconInLine(x) : x.state === 'done' && !(x.verdict && x.verdict.found) ? icon('check') : x.state === 'failed' || x.stem === 'fail' ? icon('x') : iconInLine(x, n)
+  var mark = move ? iconInLine(x) : x.state === 'done' && !(x.verdict && x.verdict.found) ? icon('check') : x.state === 'failed' || x.finding ? icon('x') : iconInLine(x, n)
   var tools = featureSlot(x)
   tools += next ? holdSlot('hold', x.id, x.hold, x.label, 'Stop and wait for you before this runs') : SLOT
   if (x.state === 'run') {
@@ -239,7 +253,7 @@ function stepRow(x, n) {
     ? '<div class="verdict"' + (x.verdict.found && !x.fixed && !x.verdict.anyway ? ' data-tone="critical"' : '') + '>' + esc(x.verdict.note) + '</div>'
     : ''
   var status = x.status || STATE_TEXT[x.state] || ''
-  var tone = x.blocked || x.stem === 'fail' ? 'critical' : STATE_TONE[x.state]
+  var tone = x.blocked || x.finding ? 'critical' : STATE_TONE[x.state]
   var kind = move ? 'move' : 'check'
   var cls = 'step is-' + kind + (x.piece ? ' in-piece' : '') + (x.stem ? ' in-gate gate-' + x.stem : '') + (x.fixed ? ' is-fixed' : '')
   var drag = next ? ' draggable="true" data-drag="' + esc(x.id) + '"' : ''

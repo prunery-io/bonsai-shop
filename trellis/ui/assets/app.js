@@ -2,7 +2,7 @@
 // own beyond what is being typed, so a reload, a second tab or a reconnect all show the same thing.
 
 import { args, esc, explainOf, grow, icon, named, plural, routeOf } from './dom.js'
-import { checksParts, checksView } from './page-checks.js'
+import { checksParts, checksView, rowAfterPress } from './page-checks.js'
 import { boxName, flagKey, montageParts, montageView, stepIndex } from './page-montage.js'
 import { stepsParts, stepsView } from './page-steps.js'
 import { toolkitsParts, toolkitsView } from './page-toolkits.js'
@@ -703,7 +703,7 @@ document.addEventListener('click', function (event) {
       ui.shotOpen = { key: a.key, full: false }
       ui.dialogFresh = true
     }
-    if (kind === 'rowOpen') ui.rowOpen = ui.rowOpen === a.id ? null : a.id
+    if (kind === 'rowOpen') ui.rowOpen = rowAfterPress(state.line, ui.rowOpen, a.id)
     if (kind === 'shotFull' && ui.shotOpen) ui.shotOpen.full = !ui.shotOpen.full
     if (kind === 'shotClose') shotDone()
     if (kind === 'scrubEdit') {

@@ -14,6 +14,8 @@ $ARGUMENTS
 
 Don't push, and don't amend a commit that's already pushed.
 
-When there's nothing to commit, or it can't go through, say why. If this ran as a step in a Trellis line, also call `mcp__trellis__done` with verdict `found` and the reason in `note`, so the line stops here.
+When there's nothing to commit, or it can't go through, say why.
+
+`--step` in the arguments means a Trellis line is running this as a step and waits to hear how it went. It's not part of the message. Before your turn ends, call `mcp__trellis__done`: verdict `pass` when it went through, or verdict `found` with the reason in `note` when it didn't, so the line stops here.
 
 Finish with the hash and the subject.

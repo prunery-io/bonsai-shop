@@ -2,7 +2,7 @@
 // person's presses on the line, and what the Work page draws of it.
 
 import {
-  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isSuggested, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, noteOf, outgoing, patchStep, pause, piecesIn, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
+  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, callsDone, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isSuggested, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, noteOf, outgoing, patchStep, pause, piecesIn, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
 } from './line.mjs'
 import { isBusy, notice, readLine, updateLine, updateView } from './state.mjs'
 import { publish } from './app.mjs'
@@ -127,8 +127,8 @@ async function advanceOnce($, ended) {
         await endMotion($, step)
         return publish($)
       }
-      // A slash command can't be told to call done, so a clean end is its done, and a check's pass
-      if (step.command) {
+      // A command that isn't told to call done is done at a clean end, and a check passes there
+      if (!callsDone(step)) {
         step.ended = true
         if (kindOf(step) === 'check' && !step.verdict) step.verdict = { found: false, note: '', anyway: false }
       }
