@@ -3,7 +3,7 @@
 
 The Markdown is the source. A few HTML comments steer the styled page and stay invisible on GitHub:
 
-  <!-- kicker: text -->   the small label above the next ## heading
+  <!-- kicker: text -->   a note about the next ## heading. It isn't shown
   <!-- demo: name -->     an animated Claude session from demos/<name>.json. The fenced block that
                           follows it is rewritten from the same JSON, so the Markdown shows the
                           session as a transcript and the two can't drift
@@ -198,7 +198,6 @@ def render(md_path):
             continue
         m = re.match(r"<!-- kicker: (.+?) -->", ln)
         if m:
-            out.append(f'<div class="kicker">{inline(m.group(1))}</div>')
             i += 1
             continue
         if ln.strip() == "<!-- qa -->":
@@ -257,7 +256,7 @@ def render(md_path):
             for it in items:
                 pm = re.match(r"\*\*(.+?)\*\* (.*)", it)
                 if pm and tag == "ul":
-                    lis.append(f'<li><span class="pill">{inline(pm.group(1))}</span> {inline(pm.group(2))}</li>')
+                    lis.append(f'<li class="named"><b>{inline(pm.group(1))}</b> {inline(pm.group(2))}</li>')
                 else:
                     lis.append(f"<li>{inline(it)}</li>")
             out.append(f"<{tag}>" + "".join(lis) + f"</{tag}>")
