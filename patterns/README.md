@@ -1,6 +1,6 @@
 # Patterns
 
-Ways of working with Claude Code that you copy and make your own. Each folder has the idea in its README and the files to start from. Docs: [prunery-io.github.io/bonsai-shop/patterns](https://prunery-io.github.io/bonsai-shop/patterns/).
+Ways of working with Claude Code that you copy and make your own. Each folder has the idea in its README and the files to start from. Docs: [shop.prunery.io/patterns](https://shop.prunery.io/patterns/).
 
 | Pattern | What it is |
 |---|---|

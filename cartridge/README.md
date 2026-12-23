@@ -2,11 +2,11 @@
 
 **Make and mod Nintendo DS, PlayStation, PSP and PlayStation 2 games by talking to Claude.**
 
-[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+[![License: MIT with Commons Clause](https://img.shields.io/badge/license-MIT%20with%20Commons%20Clause-blue.svg)](LICENSE)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)
 
-Full docs: [prunery-io.github.io/bonsai-shop/cartridge](https://prunery-io.github.io/bonsai-shop/cartridge/).
+Full docs: [shop.prunery.io/cartridge](https://shop.prunery.io/cartridge/).
 
 Tell Claude the jump feels floaty, and it changes the code, rebuilds the game, plays it in an emulator
 and looks at the screen to check. Hand it a copy of a game you own and ask for infinite lives, a new
@@ -257,4 +257,6 @@ with agents inside emulators inspired the memory search, frame-exact input and g
 
 ## License
 
-Cartridge is free software under the [GNU General Public License v3.0 or later](LICENSE).
+Copy it, change it and use it anywhere. You can't sell Cartridge, or sell something that's mostly
+Cartridge. The games you make with it are yours. The full terms are in [`LICENSE`](LICENSE): MIT
+with the Commons Clause.

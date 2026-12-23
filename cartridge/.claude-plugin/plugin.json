@@ -7,7 +7,7 @@
   },
   "homepage": "https://github.com/prunery-io/bonsai-shop/tree/main/cartridge",
   "repository": "https://github.com/prunery-io/bonsai-shop",
-  "license": "GPL-3.0-or-later",
+  "license": "MIT with Commons Clause",
   "keywords": [
     "nintendo-ds",
     "playstation",
