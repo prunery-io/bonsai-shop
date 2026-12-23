@@ -9,7 +9,7 @@ Each piece is its own background agent with its own prompt. It's told which **la
 
 Pieces that share a lane take turns, keeping two agents from editing the same part of the repo together. The steps under **Then** wait until every piece is in, then run once on the combined work.
 
-You can also just ask: when you give Claude several things at once, it can split them into pieces itself with its `split` tool.
+You can also just ask: when you give Claude several things at once, it can split them into pieces itself with its `split` tool. It leaves alone any lanes you've already lined up.
 
 <!-- kicker: Setting it up -->
 ## Splitting the Work

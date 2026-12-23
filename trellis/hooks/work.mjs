@@ -39,27 +39,29 @@ export async function barIcon($) {
 let asked = 0
 let answered = 0
 
-// The lanes of the files the work has changed, by their paths alone, read when a turn ends
+// The lanes of the files the work has changed, by their paths alone, read when a turn ends. Answers
+// whether git could say; outside a repo there's nothing to ask
 export async function refreshTouched($) {
   const turn = ++asked
-  const { root, project } = await rootOf($)
+  const { root, project, isRepo } = await rootOf($)
   let files
   try {
     const out = await $.process.run(['git', '--no-optional-locks', 'status', '--porcelain', '-z', '--untracked-files=all'], { cwd: root })
     // Git busy or failing isn't a clean tree: what the work had touched stands until git can say
-    if (out.exitCode !== 0) return
+    if (out.exitCode !== 0) return !isRepo
     files = changedPaths(out.stdout)
   } catch {
-    return
+    return !isRepo
   }
   const r = await rulesOf($)
   const policy = await policyOf($, root)
   const touched = lanesTouched(files, rel => lanesOf(r, rel, project, policy.own).lanes)
   // Two of these can be out at once, and an older answer never lands over a newer one
-  if (turn < answered) return
+  if (turn < answered) return true
   answered = turn
   // What the lanes suggest comes from the same file, and an edit to it counts for both
   await updateWork($, w => ({ ...w, touched, suggests: suggestsFor(r, policy.raw) }))
+  return true
 }
 
 // The lanes this work is in: the lanes of what it has touched
@@ -88,7 +90,7 @@ export async function dueHere($) {
 }
 
 export async function suggestedSteps($) {
-  await refreshTouched($)
+  if (!(await refreshTouched($))) throw new Error("git couldn't say what changed")
   const w = await readWork($)
   const fromLanes = suggested(w.suggests, await workLanes($))
   const passes = await passesNow($)

@@ -2,7 +2,7 @@
 // person's presses on the line, and what the Work page draws of it.
 
 import {
-  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, callsDone, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isSuggested, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, noteOf, outgoing, patchStep, pause, piecesIn, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
+  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, callsDone, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isSuggested, isTurnOf, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, noteOf, outgoing, patchStep, pause, piecesIn, removeStep, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
 } from './line.mjs'
 import { isBusy, notice, readLine, updateLine, updateView } from './state.mjs'
 import { publish } from './app.mjs'
@@ -74,8 +74,20 @@ async function sendNext($) {
   await send($, next)
 }
 
+// Stops the line on a step that couldn't do its part, with nothing after it run
+async function stopAt($, step, why) {
+  await updateLine($, l => pause(patchStep(l, step.id, { state: 'failed' }), 'failed', why))
+}
+
 async function expand($, step) {
-  const made = await suggestedSteps($)
+  let made
+  try {
+    made = await suggestedSteps($)
+  } catch (err) {
+    return stopAt($, step, `Couldn't work out the passes: ${err.message}`)
+  }
+  const room = STEPS_MAX - (await readLine($)).steps.length
+  if (made.length > room) return stopAt($, step, `${made.length} checks are due and the line has room for ${room}. Remove some steps, then retry`)
   const review = optionOf(step) === REVIEW
   await updateLine($, l => ({ ...expandSuggested(l, step.id, made, review), go: false }))
   if (!made.length) $.ui.toast('No passes due for this work')
@@ -115,8 +127,9 @@ async function advanceOnce($, ended) {
   }
   if (line.phase !== 'checks') return publish($)
   const step = current(line)
+  const own = step && ended && isTurnOf(line, step, ended.turnId)
   if (step) {
-    if (ended && !step.ended && (step.turnId === ended.turnId || step.turnId === null)) {
+    if (own && !step.ended) {
       if (ended.reason === 'aborted') {
         await updateLine($, l => pause(patchStep(l, step.id, { state: 'next' }), 'stopped'))
         await endMotion($, step)
@@ -142,6 +155,12 @@ async function advanceOnce($, ended) {
     if (isMontage(step)) await afterMontage($, step)
   }
   line = await readLine($)
+  // Claude marked the step done and the person stopped the turn after it: the line stops too. A step
+  // the person marked done themselves goes on, since stopping Claude is how they move past it
+  if (own && ended.reason === 'aborted' && step.endedBy === 'claude' && upNext(line)) {
+    await updateLine($, l => pause(l, 'you'))
+    return publish($)
+  }
   if (line.waiting && line.waiting !== 'open') return publish($)
   await sendNext($)
   return publish($)
@@ -182,7 +201,7 @@ export async function done($, by, said = {}) {
     const step = current(line)
     const verdict = step && kindOf(step) === 'check' && by === 'claude' ? { found: failed, note, anyway: false } : null
     await updateLine($, l => {
-      let out = step ? patchStep(l, step.id, { ended: true, ...(verdict ? { verdict } : {}) }) : by === 'you' ? { ...l, go: true } : l
+      let out = step ? patchStep(l, step.id, { ended: true, endedBy: by, ...(verdict ? { verdict } : {}) }) : by === 'you' ? { ...l, go: true } : l
       if (l.waiting === 'open' || by === 'you') out = { ...out, waiting: null, error: null }
       return out
     })
@@ -227,8 +246,10 @@ export async function run($) {
     if (!l.steps.length) return l
     let steps = l.steps
     if (l.waiting === 'failed' || l.waiting === 'stopped') steps = steps.map(s => (s.state === 'failed' || s.state === 'run' ? { ...s, state: 'next', ended: false } : s))
-    if (!steps.some(s => !s.piece && (s.state === 'next' || s.state === 'run'))) steps = steps.map(s => (s.piece ? s : { ...s, state: 'next', ended: false, turnId: null }))
-    return startChecks({ ...l, steps })
+    if (l.phase === 'done') steps = steps.map(s => (s.piece ? s : { ...s, state: 'next', ended: false, turnId: null }))
+    const out = startChecks({ ...l, steps })
+    // Work still to be sent goes out even when the moves before it are gone
+    return l.pendingWork ? { ...out, phase: 'checks' } : out
   })
   kick($)
 }
@@ -279,16 +300,23 @@ export async function addMoveStep($, move, piece = null, at = {}) {
 export async function lineUpKit($, kit, piece = null) {
   const have = new Set((await readLine($)).steps.filter(s => (s.piece || null) === (piece || null)).map(s => s.text))
   let added = 0
+  let left = 0
   for (const id of kit.checks) {
     const move = kit.moves.find(m => m.id === id)
     if (!move || have.has(move.text)) continue
     const step = stepFromMove(move)
     if (!step) continue
     step.piece = piece && (await readLine($)).pieces.some(p => p.id === piece) ? piece : null
-    await updateLine($, l => (l.steps.length >= STEPS_MAX ? l : { ...l, steps: placed(l.steps, step) }))
-    added++
+    let fits = true
+    await updateLine($, l => {
+      fits = l.steps.length < STEPS_MAX
+      return fits ? { ...l, steps: placed(l.steps, step) } : l
+    })
+    if (fits) added++
+    else left++
   }
   kick($)
+  if (left) return `Added ${added} from ${kit.label}. ${left} didn't fit: a line holds ${STEPS_MAX} steps at most`
   return added ? `Added ${added} check${added === 1 ? '' : 's'} from ${kit.label}` : `${kit.label}'s defaults are already lined up`
 }
 
@@ -432,7 +460,7 @@ export async function checksPress($, a) {
       if (!next) return notice($, !step?.own ? 'Only words you wrote can be changed' : step.state !== 'next' ? 'That step has already run' : 'That would run Trellis on itself, so it was kept as it was', 'critical', a.draft && a.text ? { key: String(a.draft), text: String(a.text) } : null)
       return updateLine($, l => ({ ...l, steps: l.steps.map(x => (x.id === step.id ? next : x)) }))
     }
-    case 'remove': return updateLine($, l => ({ ...l, steps: l.steps.filter(x => x.id !== a.id || x.state === 'run') }))
+    case 'remove': return updateLine($, l => removeStep(l, a.id))
     case 'move': return moveStep($, a.id, a.by < 0 ? -1 : 1)
     case 'drop': return updateLine($, l => dropStep(l, String(a.id || ''), a.piece ? String(a.piece) : null, a.before ? String(a.before) : null))
     case 'hold': return updateLine($, l => patchStep(l, a.id, { hold: !l.steps.find(x => x.id === a.id)?.hold }))

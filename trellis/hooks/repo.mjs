@@ -30,7 +30,7 @@ export async function rulesOf($) {
 
 export async function rootOf($) {
   const repo = await $.session.repo()
-  return { root: repo?.root || (await $.session.root()), project: repo?.name || '' }
+  return { root: repo?.root || (await $.session.root()), project: repo?.name || '', isRepo: Boolean(repo) }
 }
 
 // The repo's settings: `raw`, the file as parsed or null, and `own`, its placing for lanesOf. With no

@@ -113,10 +113,42 @@ function ask(type, params) {
 
 var rev = 0
 
+// Opens a step's editor again on the words that didn't save, unless the step has run or another is open
+function reopenStep(key) {
+  var opened = false
+  state.line.steps.forEach(function (x) {
+    if (x.state !== 'next') return
+    if (key === 'text-' + x.id && !ui.textEdit) {
+      ui.textEdit = { id: x.id }
+      opened = true
+    }
+    ;(x.parts || []).forEach(function (p) {
+      if (!p.blank || key !== 'fill-' + x.id + '-' + p.blank || ui.fillEdit) return
+      ui.fillEdit = { id: x.id, blank: p.blank }
+      opened = true
+    })
+  })
+  if (opened) render()
+  return opened
+}
+
+// Opens the scrub editor again on the boxes that didn't save
+function reopenBoxes(frame, boxes) {
+  var picked = state.montage && state.montage.picked
+  var at = picked ? picked.frames.findIndex(function (f) { return f.id === frame && f.image }) : -1
+  if (route !== 'montage' || ui.scrubEdit || at < 0) return
+  ui.montageStep = { key: picked.key, i: at }
+  ui.scrubEdit = { frame: frame, boxes: boxes, sel: null }
+  render()
+}
+
 // A failed press hands back what was typed for it, unless the field has something new in it
 function restoreDraft(restore) {
-  if (!restore || !restore.key || (drafts[restore.key] || '').trim()) return
+  if (!restore || !restore.key) return
+  if (restore.boxes) return reopenBoxes(restore.key.slice('scrub-'.length), restore.boxes)
+  if ((drafts[restore.key] || '').trim()) return
   drafts[restore.key] = restore.text
+  if (reopenStep(restore.key)) return
   var field = page.querySelector('[data-keep="' + restore.key + '"]')
   if (!field) return
   field.value = restore.text
@@ -802,7 +834,9 @@ document.addEventListener('click', function (event) {
     ui.refocus = act.type === 'stepUse' ? stepBackKey(act.name) : stepOpenKey(act.name)
     ui.refocusUntil = Date.now() + REFOCUS_WAIT_MS
   }
-  press(el, act)
+  press(el, act).then(function (ok) {
+    if (!ok && act.type === 'montageCover') reopenBoxes(act.frame, act.boxes)
+  })
 })
 
 document.addEventListener('submit', function (event) {
@@ -866,7 +900,7 @@ document.addEventListener('submit', function (event) {
   // What was typed stays until the session takes it, and comes back if the press fails
   act.draft = key
   submitOnce(form, form.querySelector('[type="submit"]'), act).then(function (ok) {
-    if (!ok) return
+    if (!ok) return reopenStep(key)
     var current = page.querySelector('[data-keep="' + key + '"]')
     if (current && current.value.trim() !== value) return
     drafts[key] = ''

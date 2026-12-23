@@ -49,6 +49,8 @@ A repo can change what a lane suggests in its own `.trellis.json`. See [Commands
 Accessibility: the export button now has a name for screen readers. Security: the CSV filename came straight from the query string and gets sanitized now. Lint, tests and build pass.
 ```
 
+If it can't tell what changed, or the queue has no room for every check, the line stops there and says why.
+
 The Passes check has its own toggle: **Run them** lets the suggested passes run straight through. **Review first** stops before the first one so you can look the list over, drop any, and press Continue.
 
 A pass that finds something it can't fix holds the next move in the queue, such as a commit. See [When a Check Finds Something](checks.md#when-a-check-finds-something).

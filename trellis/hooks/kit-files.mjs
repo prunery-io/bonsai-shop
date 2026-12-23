@@ -10,7 +10,7 @@ const clean = (value, max) =>
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, max)
-const slug = value =>
+export const slug = value =>
   clean(value, 40)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -139,6 +139,7 @@ export async function newKit($, label, source = 'mine') {
   const where = await dirs($)
   const id = slug(label)
   const kit = { id, label: clean(label, 32), about: '', source, file: `${where[source]}/${id}.json`, moves: [], checks: [] }
+  if (await $.fs.exists(kit.file)) throw new Error(`There's already a toolkit file called ${id}.json. Pick another name`)
   await saveKit($, kit)
   return kit
 }
@@ -146,6 +147,8 @@ export async function newKit($, label, source = 'mine') {
 export async function shareKit($, kit, to) {
   const where = await dirs($)
   const copy = { ...kit, source: to, file: `${where[to]}/${kit.id}.json` }
+  // A file there that isn't the toolkit shown is one Trellis couldn't read, or one under another id
+  if (await $.fs.exists(copy.file)) throw new Error(`There's already a ${kit.id}.json there. Fix or move it first`)
   await saveKit($, copy)
   return copy
 }
