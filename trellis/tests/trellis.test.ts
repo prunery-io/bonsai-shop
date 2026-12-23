@@ -480,7 +480,7 @@ test('A finding inside a piece holds that piece before its next move, and Contin
   expect(f.sends[f.sends.length - 1].text).toContain('Commit this work.')
   expect(app.last().line.steps[0].verdict.anyway).toBe(true)
 
-  // The commit doesn't go through, so the piece stops on it rather than finishing
+  // The piece stops on a commit that doesn't go through rather than finishing
   expect(JSON.stringify(await $.tool.call({ tool: 'mcp__trellis__done', agentId: 'ag-A', piece: pieceId(app, 'A'), verdict: 'found', note: 'A hook refused' }))).toContain('Stop here')
   await settled(clock)
   expect(app.last().line.pieces[0]).toMatchObject({ status: 'Waiting on you', report: "Commit didn't go through: A hook refused" })

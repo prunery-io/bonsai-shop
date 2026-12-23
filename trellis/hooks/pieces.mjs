@@ -231,7 +231,7 @@ async function nextFor($, id) {
 export async function pieceDone($, piece, said = {}) {
   const line = await readLine($)
   const step = piece.item && piece.item !== 'work' ? line.steps.find(s => s.id === piece.item) : null
-  // A move that didn't happen holds the piece in front of it, so nothing after it runs as if it had
+  // A move that didn't happen holds the piece in front of it, before anything after it runs as if it had
   if (step && kindOf(step) === 'move' && said.verdict === 'found') {
     const report = `${step.label} didn't go through${noteOf(said) ? `: ${noteOf(said)}` : ''}`
     await updateLine($, l => patchPiece(patchStep(l, step.id, { state: 'next' }), piece.id, { item: null, state: 'held', go: false, report }))

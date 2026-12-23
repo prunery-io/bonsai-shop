@@ -15,6 +15,7 @@
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
 <a class="item" href="checks">Work, Moves and Checks</a>
+<a class="item" href="adding">Adding Steps</a>
 <a class="item" href="pieces">Pieces</a>
 <a class="item active" aria-current="page" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
@@ -47,26 +48,29 @@
 <div class="kicker">One step at a time</div>
 <h2 class="head" id="stepping-through">Stepping Through</h2>
 <p class="body">The arrows step through the montage, and the thumbnails along the bottom jump straight to a step. A thumbnail with an X failed, and one with a flag is flagged.</p>
-<p class="body">Press a screenshot to open it as big as the window. The arrows still step from there. Press it again, or press <b>Actual size</b>, to see it at its own size and scroll around it. Escape closes it.</p>
+<p class="body">Press a screenshot to open it as big as the window. The arrows there step through the montage too. If it's still too small to read, press the screenshot again or press <b>Actual size</b> to see it at full size and scroll around. The same press goes back, and Escape closes it.</p>
+<figure class="shot"><img src="../assets/trellis/shot-big@2x.png" width="884" alt="Step 1 opened big, with Actual size, the arrows and Close along the top"></figure>
 <p class="body">Under each step's picture:</p>
 <ul><li><span class="pill">Caption</span> What the step proves.</li><li><span class="pill">Status line</span> Passed or Failed, what kind of proof it is, and its reference, like a commit's short hash.</li><li><span class="pill">Address</span> The page's URL when the screenshot was taken.</li><li><span class="pill">Image check</span> Whether Haiku agrees the screenshot shows what the caption claims, and what it saw.</li></ul>
 <div class="kicker">Something's off</div>
 <h2 class="head" id="flagging-a-step">Flagging a Step</h2>
 <p class="body">Press <b>Add flag</b> under a step, write what needs fixing, and save it. The flag shows as a line you can edit or remove, and the step's thumbnail gets a flag. When you're done reviewing, <b>Fix flagged steps</b> in the menu sends them all to Claude at once.</p>
-<figure class="shot"><img src="../assets/trellis/flag@2x.png" width="684" alt="Step 3 failed, with a flag reading The sort drops after an expired session"></figure>
+<figure class="shot"><img src="../assets/trellis/flag@2x.png" width="704" alt="Step 3 failed, with a flag reading The tab is lost after an expired session"></figure>
 <div class="kicker">Before you share it</div>
 <h2 class="head" id="scrubbing">Scrubbing</h2>
 <p class="body">When Trellis takes a screenshot, it also records where the sensitive things on the page sit: names, emails, phone numbers, logins, tokens and other secrets. It reads them from the live page, by field type, label and column header, and by spotting what an email or a key looks like. The screenshot itself is kept as it was.</p>
-<p class="body">Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. The PDF also drops what the image check said it saw and everything after the path in each address. A box drawn over an image in a PDF still has the real image underneath. A baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back. Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first.</p>
+<p class="body">Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. A box drawn over an image in a PDF still has the real image underneath. A baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back.</p>
+<p class="body">The PDF's text gets the same care. It leaves out what the image check saw and cuts each address off after the path. Captions, flags and the QA checklist print as written. Read those before you share it.</p>
+<p class="body">Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first.</p>
 <figure class="shot"><img src="../assets/trellis/scrubbed@2x.png" width="704" alt="The montage scrubbed: the email field and the return path are blurred out"></figure>
 <p class="body">When it missed something or caught too much, press <b>Edit scrub boxes</b> under the step. The step opens big, with the boxes Trellis found to start from.</p>
-<figure class="shot"><img src="../assets/trellis/scrub-edit@2x.png" width="852" alt="The scrub box editor, with one box picked and its corner handles showing"></figure>
+<figure class="shot"><img src="../assets/trellis/scrub-edit@2x.png" width="860" alt="The scrub box editor, with one box picked and its corner handles showing"></figure>
 <ul><li><span class="pill">Add a box</span> Drag on the screenshot, or press <b>Add box</b>.</li><li><span class="pill">Move or resize</span> Drag a box or its corners. From the keyboard, the arrow keys move the picked box and Shift with the arrows resizes it.</li><li><span class="pill">Remove</span> Press <b>Remove box</b>, or Delete.</li><li><span class="pill">Save boxes</span> Keeps your changes for that step, and rebuilds the outputs if the montage is already scrubbed. Cancel throws them away.</li></ul>
 <div class="kicker">Where reviewers look</div>
 <h2 class="head" id="attaching-it">Attaching It</h2>
-<p class="body">Press the attach icon, or run <code>/trellis attach</code>, and the montage goes up as one comment on its branch's pull request, with the steps and the QA checklist under it. Attach again after a change and the new one takes its place.</p>
+<p class="body">Press the attach icon, or run <code>/trellis attach</code>, and the montage goes up as one comment on its branch's pull request, with the steps and the QA checklist under it. Attach again after a change and the new one takes its place. Only a comment you posted ever gets replaced, and the montage only goes to a pull request for its own branch.</p>
 <div class="tablewrap"><table><thead><tr><th>Host</th><th>What goes up</th></tr></thead><tbody><tr><td>GitLab</td><td>The PDF, and the video or GIF. Needs <code>glab</code>, signed in</td></tr><tr><td>GitHub</td><td>The video or GIF, since <code>gh</code> can't upload a PDF. Needs <code>gh</code> 2.99 or later, signed in</td></tr><tr><td>Anywhere else</td><td>Nothing. The PDF shows in its folder so you can add it yourself</td></tr></tbody></table></div>
-<p class="body">On a public repo, or one whose host won't say, anyone may be able to open what you attach, so the first press stops and says so. Scrub the montage, or press again to post it as it is.</p>
+<p class="body">When the repo is public, or its host won't say, the first press stops and warns you that anyone may be able to open what you attach. Scrub the montage, or press again to post it as it is.</p>
 <div class="kicker">Formats</div>
 <h2 class="head" id="gif-video-or-pictures">GIF, Video or Pictures</h2>
 <p class="body">A Create montage check in the queue has a format button that cycles through three settings. Pick before the montage runs.</p>

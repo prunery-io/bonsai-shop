@@ -225,7 +225,7 @@ export function tonesView(state, ctx) {
   catches = state.catches || []
   if (!tones.length) {
     return '<div class="section-head"><h2>Tones</h2><button class="btn btn-sm btn-quiet" data-act="refresh">' + icon('refresh') + 'Refresh</button></div>' +
-      '<div class="card card-pad"><p class="hint">No tones found. Install the steps plugin, then refresh.</p></div>'
+      '<div class="card card-pad"><p class="hint">No tones found. Install the shears plugin, then refresh.</p></div>'
   }
   var fresh = ui.tone && ui.tone.id == null
   return '<div class="section-head"><h2 id="apply-head">Apply a tone</h2></div>' + applyCard() +

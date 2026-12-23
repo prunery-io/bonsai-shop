@@ -15,6 +15,7 @@
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
 <a class="item" href="checks">Work, Moves and Checks</a>
+<a class="item" href="adding">Adding Steps</a>
 <a class="item" href="pieces">Pieces</a>
 <a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
@@ -36,7 +37,7 @@
 <div class="kicker">One toolkit</div>
 <h2 class="head" id="looking-at-a-toolkit">Looking at a Toolkit</h2>
 <p class="body">Pick a toolkit at the top of the tab. Its card shows where it comes from, what it's for, and the file it lives in. <b>View file</b> shows that file as it sits on disk.</p>
-<figure class="shot"><img src="../assets/trellis/toolkit@2x.png" width="704" alt="The Code toolkit, with Run, Default and remove on each row"></figure>
+<figure class="shot"><img src="../assets/trellis/toolkit@2x.png" width="700" alt="The Code toolkit, with Run, Default and remove on each row"></figure>
 <p class="body">Each row has three controls:</p>
 <ul><li><span class="pill">Run</span> Sends it to Claude right now as work. A row with a <code>{blank}</code> says <b>Fill in</b> instead and drops into your prompt box so you can fill the blank before sending.</li><li><span class="pill">Default</span> A starred row is part of the toolkit's starter set. Press it to add or drop that row.</li><li><span class="pill">Trash</span> Removes it from the toolkit.</li></ul>
 <p class="body"><b>Add defaults</b> on the Work tab lines up the starter set of the toolkit you picked here, or the first one when you haven't picked.</p>
@@ -49,12 +50,12 @@
 <div class="kicker">Everything you have</div>
 <h2 class="head" id="skills-and-commands">Skills and Commands</h2>
 <p class="body">Below the toolkit is every skill and slash command in your session, sorted into groups like <b>Passes and reviews</b>, <b>Tests and QA</b>, <b>Build and ship</b> and <b>Writing and voice</b>. When three or more come from the same plugin, they fold under the plugin's name.</p>
-<figure class="shot"><img src="../assets/trellis/skills@2x.png" width="704" alt="Skills and commands, filtered to All, with the Passes and reviews group open"></figure>
+<figure class="shot"><img src="../assets/trellis/skills@2x.png" width="700" alt="Skills and commands, filtered to All, with the Passes and reviews group open"></figure>
 <ul><li><span class="pill">Search</span> Filters by name and description.</li><li><span class="pill">Lane filter</span> Shows only what fits a lane, like Backend or UX.</li><li><span class="pill">Add</span> Puts that skill into the picked toolkit. <b>In Code</b> means it's already there.</li></ul>
 <p class="body">Trellis sorts a skill by its name and description. Anything the words can't place goes to Haiku once, in the background, and the answer is kept.</p>
 <div class="kicker">Making more</div>
 <h2 class="head" id="create">Create</h2>
-<figure class="shot"><img src="../assets/trellis/create@2x.png" width="704" alt="The Create card, with New toolkit and New skill"></figure>
+<figure class="shot"><img src="../assets/trellis/create@2x.png" width="700" alt="The Create card, with New toolkit and New skill"></figure>
 <ul><li><span class="pill">New toolkit</span> Name it and press <b>Create toolkit</b>. It lands on your Personal shelf, empty and ready to fill.</li><li><span class="pill">New skill</span> Write <code>name: what it should do</code> and press <b>Create skill</b>. Claude writes the skill, using your existing skills as the pattern, and adds it to the picked toolkit.</li></ul>
 <p class="body">You can also ask from the prompt: <code>/trellis tag code-review Code</code> adds a skill to a toolkit, and <code>/trellis skill &lt;name&gt;: &lt;what it does&gt;</code> drafts a new one.</p>
 <div class="kicker">By hand</div>
@@ -68,13 +69,13 @@
     { "id": "gates", "label": "Run the gates", "group": "Review", "run": "Run lint, the tests and the build. Report failures only." },
     { "id": "branch", "label": "New branch", "kind": "move", "at": "before", "group": "Git", "run": "Create a branch for the work and switch to it." },
     { "id": "fix", "label": "Fix", "kind": "move", "group": "Change", "run": "Fix this: {problem}. Find the cause first." },
-    { "id": "commit", "label": "Commit", "kind": "move", "group": "Git", "pause": true, "wants": ["gates"], "run": "Commit this work." }
+    { "id": "commit", "label": "Commit", "kind": "move", "group": "Git", "pause": true, "wants": ["gates"], "run": "/trellis:commit" }
   ],
   "checks": ["gates"],
   "groups": ["Review", "Change", "Git"]
 }</code></pre>
 <p class="body">On each entry:</p>
-<div class="tablewrap"><table><thead><tr><th>Field</th><th>What it does</th></tr></thead><tbody><tr><td><code>run</code></td><td>The prompt or <code>/command</code> it sends. <code>{blanks}</code> get filled in on the row</td></tr><tr><td><code>kind</code></td><td><code>"move"</code> for something that changes the work. Leave it out for a check</td></tr><tr><td><code>at</code></td><td><code>"before"</code> runs a move ahead of the work</td></tr><tr><td><code>wants</code></td><td>The ids of the checks offered in front of this move</td></tr><tr><td><code>group</code></td><td>The heading it sits under in the add sheet</td></tr><tr><td><code>icon</code></td><td>The icon it wears, by name or as one emoji. Leave it out and a check wears its number</td></tr><tr><td><code>pause</code></td><td><code>true</code> puts it in the queue with <b>Pause before</b> already on</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Field</th><th>What it does</th></tr></thead><tbody><tr><td><code>run</code></td><td>The prompt or <code>/command</code> it sends. <code>{blanks}</code> get filled in on the row</td></tr><tr><td><code>kind</code></td><td><code>"move"</code> for something that just does its thing, like a fix or a commit. Leave it out for a check, which ends with a verdict</td></tr><tr><td><code>at</code></td><td><code>"before"</code> runs a move ahead of the work</td></tr><tr><td><code>wants</code></td><td>The ids of the checks offered in front of this move</td></tr><tr><td><code>group</code></td><td>The heading it sits under in the add sheet</td></tr><tr><td><code>icon</code></td><td>The icon it wears, by name or as one emoji. Leave it out and a check wears its number</td></tr><tr><td><code>pause</code></td><td><code>true</code> puts it in the queue with <b>Pause before</b> already on</td></tr></tbody></table></div>
 <p class="body">The steps Trellis ships already have icons. For your own, <code>icon</code> takes an emoji like <code>"🧪"</code> or one of these names: <code>accessibility</code>, <code>security</code>, <code>acceptance</code>, <code>durability</code>, <code>housekeeping</code>, <code>gates</code>, <code>tone</code>, <code>qa</code>, <code>explain</code>, <code>book</code>, <code>film</code>, <code>search</code>, <code>flag</code>, <code>star</code>, <code>file</code>, <code>note</code>, <code>image</code>, <code>ticket</code>, <code>branch</code>, <code>commit</code>, <code>share</code>, <code>broom</code>, <code>pencil</code>.</p>
 <p class="body">On the toolkit itself, <code>checks</code> lists the ids <b>Add defaults</b> lines up, and <code>groups</code> sets the order of the headings.</p>
     <footer>Bonsai Shop &middot; by Prunery</footer>

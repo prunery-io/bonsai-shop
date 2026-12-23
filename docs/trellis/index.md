@@ -11,7 +11,7 @@ Trellis is a small local app that sits beside your Claude Code session. Each tab
 
 | Tab | What it's for | Read more |
 |---|---|---|
-| Work | Where the work stands, what to do, and the line of moves and checks around it | [Work, Moves and Checks](checks.md) |
+| Work | Where the work stands, what to do, and the line of moves and checks around it | [Work, Moves and Checks](checks.md), [Adding Steps](adding.md) |
 | Montage | Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video | [Montages](montages.md) |
 | Toolkits | Ready-made checks and moves, plus every skill and command in your session | [Toolkits](toolkits.md) |
 | Steps | Which skill runs each review pass, Shears' or one of yours | [Passes and Steps](passes.md) |

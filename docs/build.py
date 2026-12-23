@@ -40,6 +40,7 @@ NAV = {
         ("Start Here", [("index", "Overview")]),
         ("Use It", [
             ("checks", "Work, Moves and Checks"),
+            ("adding", "Adding Steps"),
             ("pieces", "Pieces"),
             ("montages", "Montages"),
         ]),

@@ -58,7 +58,7 @@ export async function refreshTouched($) {
   // Two of these can be out at once, and an older answer never lands over a newer one
   if (turn < answered) return
   answered = turn
-  // What the lanes suggest comes from the same file, so an edit to it counts for both
+  // What the lanes suggest comes from the same file, and an edit to it counts for both
   await updateWork($, w => ({ ...w, touched, suggests: suggestsFor(r, policy.raw) }))
 }
 

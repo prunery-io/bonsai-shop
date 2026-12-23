@@ -290,7 +290,7 @@ test('A due step that was just pressed is gone until its step lands', () => {
 test('In a narrow panel the next press is never lost, and never lands on a step past the work', () => {
   const summary = { stage: 'Paused', note: '', tone: 'warning', action: 'continue', pageAction: 'continue', pageLabel: 'Continue' }
   const draw = (line, over = {}) => checksView(state({ summary: { ...summary, ...over }, line: { ...state().line, ...line } }), ctx({ slim: true, rowOpen: null }))
-  // Paused while a step is still running: its row has Mark done, so Continue stays in the card
+  // Paused while a step is still running: its row has Mark done, and Continue stays in the card
   const running = [step({ id: 'a', label: 'Gates', state: 'run' }), step({ id: 'b', label: 'Security' })]
   assert.equal(draw({ waiting: 'you', steps: running }).match(/>Continue</g)?.length, 1)
   // Mark done already is the next press

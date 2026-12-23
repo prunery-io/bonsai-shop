@@ -43,10 +43,10 @@ const MOVE_ID = /^[\w-]{1,32}$/
 const strings = value => (Array.isArray(value) ? value.filter(v => typeof v === 'string' && v.trim()) : [])
 
 // How sure a generic rule is, surest first. A name settles a file wherever it is. A place settles
-// what's inside it, so SQL under tests is a test. Then the type, then a folder of papers, which only
-// speaks for documents, since code under specs or tickets is about something else. Then a folder that
-// only leans one way, then a type any lane could hold. Within a tier the most specific rule wins: the longest name or
-// type, the deepest folder
+// what's inside it: SQL under tests is a test. Then the type, then a folder of papers, which only
+// speaks for documents, since code under specs or tickets is about something else. Then a folder
+// that only leans one way, then a type any lane could hold. Within a tier the most specific rule
+// wins: the longest name or type, the deepest folder
 const TIERS = ['names', 'places', 'types', 'papers', 'folders', 'loose']
 // What counts as a document in a folder of papers
 const PAPER = /\.(?:mdx?|markdown|txt|pdf|html?|png|jpe?g|gif|svg|webp|csv|ya?ml|json)$/
@@ -73,7 +73,7 @@ function tiersOf(entries) {
   for (const [lane, lists] of entries) {
     for (const name of TIERS) for (const rule of strings(lists?.[name])) addRule(tiers[name], rule.trim(), lane, clashes)
   }
-  // Longest first, so the first that matches is the most specific
+  // Longest first, which makes the first match the most specific
   for (const t of Object.values(tiers)) t.wild.sort((a, b) => b.size - a.size)
   return { tiers, clashes }
 }
@@ -320,16 +320,16 @@ export function changedPaths(out) {
   return paths
 }
 
-// The lanes a set of files is in, the one with the most files first, so a changed doc never puts its
-// lane's suggestions ahead of the code's. Lanes with as many keep the order they came in
+// The lanes a set of files is in, the one with the most files first. That keeps a changed doc from
+// putting its lane's suggestions ahead of the code's. Lanes with as many keep the order they came in
 export function lanesTouched(files, laneOf) {
   const counts = new Map()
   for (const file of files) for (const lane of laneOf(file)) counts.set(lane, (counts.get(lane) || 0) + 1)
   return [...counts].sort((a, b) => b[1] - a[1]).map(([lane]) => lane)
 }
 
-// What's due, each with its reason: every touched lane's first suggestion, then every lane's second,
-// and so on, so one lane's list never crowds out what another needs most. Passes due for another
+// What's due, each with its reason: every touched lane's first suggestion, then every lane's
+// second, and so on. No lane's list crowds out what another needs most. Passes due for another
 // reason, such as a file they name, come after
 export function dueList(ids, touched, suggests, label) {
   const out = []

@@ -72,7 +72,7 @@ const ICON_OF = {
 }
 
 // A toolkit step's own icon: the one its toolkit names, by name or as an emoji, else the one Trellis
-// ships for it. Nothing when it has none, so each place says what to show instead
+// ships for it. Nothing when it has none, and each place says what to show instead
 export function stepIcon(m) {
   const own = String(m.icon || '')
   if (own && !/^[a-z]/.test(own)) return '<span class="icon-own" aria-hidden="true">' + esc(own) + '</span>'

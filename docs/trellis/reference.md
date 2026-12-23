@@ -11,7 +11,7 @@ Every command, the settings a repo can change, and where Trellis keeps what it m
 | `/trellis checks`, `montage`, `toolkits`, `steps`, `tones` | Opens that tab. `checks` is the Work tab |
 | `/trellis done` | Finishes the work, or the step that's open |
 | `/trellis run` | Starts the line now, or continues after a pause or a failure |
-| `/trellis add <prompt or /command>` | Adds a check at the end of the line |
+| `/trellis add <prompt or /command>` | Adds a check at the end of the line. `/trellis:commit` and `/trellis:open-pr` go in as moves |
 | `/trellis suggested` | Adds the Passes check |
 | `/trellis suggest on`, `/trellis suggest off` | Shows or hides due passes in the status line |
 | `/trellis skill <name>: <what it does>` | Drafts a new skill |

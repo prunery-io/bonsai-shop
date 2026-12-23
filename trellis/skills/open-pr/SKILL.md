@@ -15,6 +15,6 @@ $ARGUMENTS
 
 When it can't be opened, say why.
 
-`--step` in the arguments means a Trellis line is running this as a step and waits to hear how it went. It's not part of the description. Before your turn ends, call `mcp__trellis__done`: verdict `pass` when a pull request is open, or verdict `found` with the reason in `note` when it isn't, so the line stops here.
+`--step` in the arguments means a Trellis line is running this as a step and waits to hear how it went. It's not part of the description. Before your turn ends, call `mcp__trellis__done`: verdict `pass` when a pull request is open, or verdict `found` with the reason in `note` when it isn't, which stops the line here.
 
 Finish with the link. If this branch has a Trellis montage, add that `/trellis attach` puts it on there.

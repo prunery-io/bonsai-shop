@@ -1372,7 +1372,7 @@ select.field {
 .scrub-grip[data-grip="ne"] { right: -6px; top: -6px; cursor: nesw-resize }
 .scrub-grip[data-grip="sw"] { left: -6px; bottom: -6px; cursor: nesw-resize }
 .scrub-grip[data-grip="se"] { right: -6px; bottom: -6px; cursor: nwse-resize }
-/* The scrub editor and the big view fill the window, so the screenshot is as big as it gets */
+/* The scrub editor and the big view fill the window to show the screenshot as big as it gets */
 .scrub-dialog,
 .shot-dialog {
   width: calc(100vw - 48px);
@@ -2380,8 +2380,8 @@ select.field {
   opacity: 0.55;
 }
 /* Everything behind the sheet dims, and only the spots it can be moved to stay lit. The scrim takes no
-   presses, so a click on the line still closes the sheet. The page's scrollbar fades but keeps its
-   room, so nothing shifts sideways */
+   presses, which leaves a click on the line to close the sheet. The page's scrollbar fades but keeps
+   its room, and nothing shifts sideways */
 body:has(.ins-open) {
   /* Never so short that the list has no room, as in a short window or at 200% zoom */
   --sheet: min(480px, max(56vh, 360px), calc(100vh - 16px));
@@ -2468,8 +2468,8 @@ html:has(.ins-open) {
 .ins-close {
   flex: none;
 }
-/* The list is sunk between the header and the footer, so the tabs and Write your own never read as
-   rows of it */
+/* Sunk between the header and the footer, to keep the tabs and Write your own from reading as rows
+   of the list */
 .ins-list {
   flex: 1;
   min-height: 0;
@@ -2699,7 +2699,7 @@ html:has(.ins-open) {
   font-weight: 500;
   cursor: pointer;
 }
-/* One width whatever it says, so the row holds still */
+/* One width whatever it says, to hold the row still */
 .ins-more {
   width: 92px;
   padding: 0 6px 0 8px;
@@ -2887,7 +2887,7 @@ html:has(.ins-open) {
   width: 12px;
   height: 12px;
 }
-/* Positioned, so the words for a screen reader are cut off with a long name and never widen the page */
+/* Positioned to cut off the words for a screen reader with a long name, before they widen the page */
 .slim-name {
   position: relative;
   display: block;

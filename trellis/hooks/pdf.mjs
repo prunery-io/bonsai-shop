@@ -76,7 +76,7 @@ function pageOnly(text) {
 }
 
 // The report as one self-contained page: images inline, print styles, no scripts.
-// The image check's note and the page's query can say what a scrub covered, so a scrubbed one leaves them out
+// A scrubbed one leaves out the image check's note and the page's query, which can say what was covered
 export function reportHtml(m, images) {
   const steps = m.frames.map((f, i) => {
     const img = images[f.id]

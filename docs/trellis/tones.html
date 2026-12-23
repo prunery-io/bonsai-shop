@@ -15,6 +15,7 @@
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
 <a class="item" href="checks">Work, Moves and Checks</a>
+<a class="item" href="adding">Adding Steps</a>
 <a class="item" href="pieces">Pieces</a>
 <a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
@@ -33,7 +34,7 @@
 <div class="kicker">Quick rewrite</div>
 <h2 class="head" id="apply-a-tone">Apply a Tone</h2>
 <p class="body">Paste text into <b>Text</b>, pick a tone, and press <b>Apply tone</b>. Claude rewrites it in that tone. The line under the buttons says what the picked tone is for.</p>
-<figure class="shot"><img src="../assets/trellis/tone-apply@2x.png" width="704" alt="Apply a tone, with a paragraph pasted in and Deslop picked"></figure>
+<figure class="shot"><img src="../assets/trellis/tone-apply@2x.png" width="700" alt="Apply a tone, with a paragraph pasted in and Deslop picked"></figure>
 <ul><li><span class="pill">Stitch with GPT</span> Sends the rewrite through GPT with your own Codex login, to smooth how the sentences join. Nothing goes to GPT while it's off. The ? next to it explains the same.</li><li><span class="pill">Add as a check</span> Puts a tone pass in the queue instead. When its turn comes, it runs on the prose the work touched.</li></ul>
 <div class="kicker">The list</div>
 <h2 class="head" id="the-tones">The Tones</h2>
@@ -48,7 +49,7 @@
 <div class="kicker">Your own</div>
 <h2 class="head" id="making-a-tone">Making a Tone</h2>
 <p class="body">Press <b>New tone</b>, or press a tone's copy button to start from it. To change a built-in, press <b>Edit</b> on it.</p>
-<figure class="shot"><img src="../assets/trellis/tone-edit@2x.png" width="704" alt="The tone editor for Release notes, which starts from Brief"></figure>
+<figure class="shot"><img src="../assets/trellis/tone-edit@2x.png" width="700" alt="The tone editor for Release notes, which starts from Brief"></figure>
 <p class="body">A tone only keeps what it changes. Any field you leave blank inherits from the tone it starts from, and the greyed text in a blank field shows what it inherits. When the tone underneath gets an update, yours picks it up.</p>
 <div class="tablewrap"><table><thead><tr><th>Field</th><th>What it sets</th></tr></thead><tbody><tr><td>Name and Use it for</td><td>What the tone is called and the one line shown under Apply tone</td></tr><tr><td>Starts from</td><td>The tone it inherits from</td></tr><tr><td>Who's reading</td><td>What the reader already knows. Anything they know gets cut, anything they're missing gets explained</td></tr><tr><td>Who's talking to them</td><td>Who the text speaks as, which sets how direct, warm or formal it sounds</td></tr><tr><td>What it's doing</td><td>The job: answer, report, explain, teach, give steps, or make a case</td></tr><tr><td>How sure it sounds</td><td>How to handle what isn't certain</td></tr><tr><td>What kind of document</td><td>A status update, a how-to, a reference page, a decision or a lesson</td></tr><tr><td>How sentences connect</td><td>Clipped and standalone, or relaxed and joined</td></tr><tr><td>Rules</td><td>Hard lines the tone never crosses, one per line</td></tr><tr><td>Leaves alone</td><td>Patterns this tone lets through, like punctuation tics in a tone for team chat</td></tr><tr><td>Words it keeps</td><td>Words the scrub would otherwise take out, one per line</td></tr><tr><td>Stitch with GPT by default</td><td>Whether the tone always stitches with GPT, here and from <code>/shears:tone</code></td></tr></tbody></table></div>
 <p class="body">The six voice fields, the rules and the word list each have a ? that explains them with an example. Press <b>Save</b>, and the tone lands in <code>~/.claude/tones/</code>, where <code>/shears:tone</code> finds it too.</p>

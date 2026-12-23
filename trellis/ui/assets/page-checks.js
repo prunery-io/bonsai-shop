@@ -40,7 +40,7 @@ function standing() {
   var phase = stageLabel()
   var segs = '<i data-state="' + (line.phase === 'work' ? 'work' : 'done') + '"></i>' +
     line.pieces.concat(steps).map(function (x) { return '<i data-state="' + esc(x.state === 'held' ? 'next' : x.finding ? 'failed' : x.state) + '"></i>' }).join('')
-  // In the slim view a press sits on the row it's about, so only what has no row stays up here. A
+  // In the slim view a press sits on the row it's about, and only what has no row stays up here. A
   // running step's row only has Mark done, so any other press, such as Continue after a pause, stays too
   var live = ui.slim ? liveStep() : null
   var onRow = !!live && (live.state !== 'run' || s.pageAction === 'next')
@@ -490,8 +490,7 @@ function allList(seq, g, at, kit) {
   return '<div class="ins-cols">' + column('check', 'Checks') + column('move', 'Moves') + '</div>'
 }
 
-// The reviewers most work wants, and the montage that proves it, so they open the sheet, every one of
-// them, every time
+// What the sheet opens on every time: the reviewers most work wants, and the montage that proves it
 var PASSES = ['accessibility', 'security', 'acceptance', 'durability', 'housekeeping', 'montage']
 // What each covers, short enough for a card in a narrow panel
 var COVERS = {
@@ -504,8 +503,8 @@ var COVERS = {
 }
 var PASSES_TAB = '*passes'
 
-// A card's name. The tab says Passes, so "Security pass" is Security here, and "Create montage" is
-// Montage
+// A card's name. Under a tab that says Passes, "Security pass" is just Security, and
+// "Create montage" is Montage
 function cardName(label) {
   var name = label.replace(/^create /i, '').replace(/ pass$/i, '')
   return name.charAt(0).toUpperCase() + name.slice(1)
@@ -570,7 +569,7 @@ function spotWords(seq, g, at) {
 }
 
 // The open spot keeps its place in the line as a marker, and the sheet at the foot of the panel holds
-// what can go there, so the line never moves down to make room
+// what can go there. The line never moves down to make room
 function insertOpen(seq, g, at) {
   sheet = addSheet(seq, g, at)
   return '<li class="ins-gap ins-here' + (at.piece ? ' in-piece' : '') + (seq.inGate && seq.inGate(g) ? ' in-gate' : '') + '" role="none" aria-hidden="true"><span>Add here</span></li>'
@@ -595,7 +594,7 @@ function addSheet(seq, g, at) {
   return open + '<div class="ins-find"><span class="ins-filter">' + icon('search') +
     '<input type="text" role="combobox" aria-expanded="' + any + '" aria-autocomplete="list"' + (any ? ' aria-controls="ins-list" aria-activedescendant="ins-opt-' + (ui.ins.active || 0) + '"' : '') + ' data-keep="ins-q" data-ui-input="ins" autocomplete="off" placeholder="Filter" aria-label="Filter moves and checks"' + args(at) + ' value="' + esc(ui.ins.q || '') + '"></span>' +
     kitTabs(!!passes, tab) + '</div>' +
-    // A listbox holds only options, so an empty filter says so in its place
+    // An empty filter says so in the listbox's place, since a listbox holds only options
     (any ? '<div id="ins-list" class="ins-list" data-shows="' + esc('list ' + (q || tab)) + '" role="listbox" aria-label="Moves and checks">' + body + '</div>' : '<p class="ins-list ins-none">Nothing matches</p>') +
     '<div class="ins-foot"><button type="button" class="btn" data-ui="insWrite">' + icon('pencil') + 'Write your own</button></div></section>'
 }

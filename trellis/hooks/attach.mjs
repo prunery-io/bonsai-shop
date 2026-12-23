@@ -12,7 +12,7 @@ const BOUNDARY = 'trellis-montage-boundary'
 // The first gh that takes --attach
 const GH_MIN = [2, 99]
 
-// Thrown when the host has no way to attach, so the caller can offer the file
+// Thrown when the host has no way to attach. The caller offers the file instead
 export class NoWayIn extends Error {}
 
 // The host and path of a git remote, in ssh, scp or https form. Nothing for a path on disk
@@ -21,8 +21,8 @@ export function remoteOf(url) {
   return m ? { host: m[1].toLowerCase(), path: m[2] } : null
 }
 
-// Which tool a host takes. A self-hosted GitLab can have any name, so an unknown host is asked
-// through glab
+// Which tool a host takes. An unknown host is asked through glab, since a self-hosted GitLab
+// can have any name
 export function toolFor(host) {
   if (/(^|\.)github\.com$/.test(host)) return 'gh'
   if (/github|bitbucket|dev\.azure|visualstudio|codecommit/.test(host)) return null
@@ -60,8 +60,8 @@ const quiet = text => String(text || '').replace(/@(?=[\w.-])/g, '@\u200b')
 // A line that opens with a slash runs as a GitLab quick action, such as /merge
 const inert = line => quiet(line).replace(/^(\s*)\//, '$1\u200b/')
 
-// A line nobody sees, so this montage's comment can be found again even when the answer to posting it
-// was lost. Keys count up on each machine, so the time it was made keeps two people's apart
+// A line nobody sees that finds this montage's comment again, even when the answer to posting it was
+// lost. Two people's montages can share a key, and the time it was made tells them apart
 const tagOf = m => `<!-- trellis-montage ${m.key} ${m.at || 0} -->`
 
 const OPENING = '**Montage: '
@@ -168,8 +168,8 @@ function nameIn(answer) {
   }
 }
 
-// gh can only edit the person's last comment, which may not be this one, so the new comment goes up
-// and then the old one comes down
+// The new comment goes up and then the old one comes down. gh can only edit the person's last
+// comment, which may not be this one
 async function postToGithub($, m, to, { moving }, scratch, root, kept, stillOn) {
   const path = `${scratch}.comment.md`
   const comments = `repos/${to.repo}/issues/${to.number}/comments?per_page=100`
@@ -187,7 +187,7 @@ async function postToGithub($, m, to, { moving }, scratch, root, kept, stillOn) 
   }
 }
 
-// Posts the montage and answers what to keep, so the next attach finds this comment. `files` is
+// Posts the montage and answers what the next attach needs to find this comment. `files` is
 // { pdf, moving }, each { path, name, type } or null; `scratch` a path to put temporary files beside;
 // `stillOn` throws when the person cancelled, and is asked right before anything shows on the request
 export async function attach($, m, to, files, scratch, root, stillOn) {

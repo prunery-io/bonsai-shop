@@ -226,8 +226,8 @@ function mendOpen() {
   // A big view whose montage or strip is gone is shut, or it would open by itself when they're back
   if (ui.shotOpen && !page.querySelector('[data-shot-dialog]')) ui.shotOpen = null
   if (route !== 'checks' || !ui.ins || page.querySelector('.ins-open')) return false
-  // The step below the open spot started or went, so the sheet moves to the end of that group with
-  // everything typed in it. With no such group left it closes
+  // When the step below the open spot has started or gone, the sheet moves to the end of that group
+  // with everything typed in it. With no such group left it closes
   var end = (ui.ins.piece || '') + ':end'
   if (ui.ins.key === end) {
     ui.ins = null
@@ -763,11 +763,11 @@ document.addEventListener('click', function (event) {
   if ((act.type === 'addMove' || act.type === 'lineUp') && act.piece === undefined) act.piece = livePiece()
   // The second press of a double click would land on the due step that slid into its place
   if (el.closest('.is-due') && event.detail > 1) return
-  // A due row goes when its step lands, so focus goes on to the line's Add
+  // A due row goes when its step lands, and focus goes on to the line's Add
   if (el.closest('.is-due')) {
     ui.refocus = endKey(null)
     ui.refocusUntil = Date.now() + REFOCUS_WAIT_MS
-    // It goes at once, so pressing again can't add it twice. If the add never lands it comes back
+    // It goes at once, before a second press can add it twice. If the add never lands it comes back
     takeDue(act.move)
   }
   // A pick from the add sheet adds it, closes the sheet, and puts focus back where it was opened from
@@ -1108,7 +1108,7 @@ page.addEventListener('dragend', function () {
   render()
 })
 
-// Tabbing out of the add sheet closes it, so focus never lands on something the sheet covers
+// Tabbing out of the add sheet closes it before focus lands on something the sheet covers
 document.addEventListener('focusin', function (event) {
   if (!ui.ins || event.target.contains(page.querySelector('.ins-open')) || event.target.closest('.ins-open, .ins-plus')) return
   ui.ins = null
@@ -1193,7 +1193,7 @@ function showKit(id) {
 }
 
 // The tabs that don't fit go in the menu at the end of the row; with room for all there's no menu.
-// The menu's width is fixed, so the row holds still when its label changes
+// The menu's fixed width holds the row still when its label changes
 var KIT_MENU_ROOM = 100
 function fitKits() {
   var row = page.querySelector('.ins-kits')

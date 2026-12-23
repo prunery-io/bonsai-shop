@@ -54,7 +54,7 @@ When a piece's check finds something it can't fix, the piece stops in front of i
 <!-- kicker: Moving steps around -->
 ## Giving a Piece Its Own Steps
 
-Each piece ends with its own **Add**, which puts a move or check on that piece. The **Add** under **Then** puts one after all of them. It's the same sheet as anywhere else in the queue, covered in [Work, Moves and Checks](checks.md#adding-a-step).
+Each piece ends with its own **Add**, which puts a move or check on that piece. The **Add** under **Then** puts one after all of them. It's the same sheet as anywhere else in the queue, covered in [Adding Steps](adding.md#adding-a-step).
 
 **Add defaults** goes to Then unless you pick a piece. Click a piece's name and it says **Defaults go here**. Click it again to go back to Then.
 

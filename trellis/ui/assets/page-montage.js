@@ -83,7 +83,7 @@ function lightbox(picked, f, i) {
   var n = i + 1
   var total = picked.frames.length
   var full = !!(open.full && f.image)
-  // Stepping keeps focus where it is, so the control it's on says which step is showing
+  // Stepping keeps focus where it is, and the control it's on says which step is showing
   var says = ' aria-describedby="shot-title"'
   var nav = function (keep, to, off, label, name) {
     return '<button type="button" class="icon-btn" data-keep="' + keep + '" data-ui="montageStep"' + args({ key: picked.key, i: to }) + (off ? ' disabled' : '') + named(label) + says + '>' + icon(name) + '</button>'

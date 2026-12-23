@@ -79,7 +79,7 @@ A toolkit is one JSON file. Its `moves` list holds moves and checks alike, and e
     { "id": "gates", "label": "Run the gates", "group": "Review", "run": "Run lint, the tests and the build. Report failures only." },
     { "id": "branch", "label": "New branch", "kind": "move", "at": "before", "group": "Git", "run": "Create a branch for the work and switch to it." },
     { "id": "fix", "label": "Fix", "kind": "move", "group": "Change", "run": "Fix this: {problem}. Find the cause first." },
-    { "id": "commit", "label": "Commit", "kind": "move", "group": "Git", "pause": true, "wants": ["gates"], "run": "Commit this work." }
+    { "id": "commit", "label": "Commit", "kind": "move", "group": "Git", "pause": true, "wants": ["gates"], "run": "/trellis:commit" }
   ],
   "checks": ["gates"],
   "groups": ["Review", "Change", "Git"]
@@ -91,7 +91,7 @@ On each entry:
 | Field | What it does |
 |---|---|
 | `run` | The prompt or `/command` it sends. `{blanks}` get filled in on the row |
-| `kind` | `"move"` for something that changes the work. Leave it out for a check |
+| `kind` | `"move"` for something that just does its thing, like a fix or a commit. Leave it out for a check, which ends with a verdict |
 | `at` | `"before"` runs a move ahead of the work |
 | `wants` | The ids of the checks offered in front of this move |
 | `group` | The heading it sits under in the add sheet |

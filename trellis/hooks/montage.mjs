@@ -402,7 +402,7 @@ function runPdf($, id, key, open) {
 }
 
 // Attaching: the PDF built if it isn't yet, then posted. A public repo shows the screenshots to anyone,
-// for good, so the first press on one stops and says so, and the next goes ahead
+// for good. The first press on one stops and says that, and the next goes ahead
 async function startAttach($, key) {
   if (await busy($, key)) return notice($, 'Already working on that montage')
   const id = await openJob($, { kind: 'montage', ref: key, label: 'Attaching the montage', total: 3 })
@@ -442,7 +442,7 @@ function runAttach($, id, key) {
     m = (await loadMontages($)).find(x => x.key === key) || m
     const file = async (made, path, ext, type) => (made && (await $.fs.exists(path)) ? { path, name: `${key}-montage.${ext}`, type } : null)
     let moving = (await file(m.video, await videoPath($, key), 'mp4', 'video/mp4')) || (await file(m.gif, await gifPath($, key), 'gif', 'image/gif'))
-    // GitHub takes no PDF, so a montage of pictures alone goes as a slideshow
+    // A montage of pictures alone goes to GitHub as a slideshow, since it takes no PDF
     if (!moving && to.tool === 'gh') {
       m = await buildGif($, m, await shotsFor($, m))
       moving = await file(m.gif, await gifPath($, key), 'gif', 'image/gif')

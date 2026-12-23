@@ -14,7 +14,7 @@ export const STEPS_MAX = 16
 export const PIECES_MAX = 4
 const BLANK = /\{([a-z][a-z0-9 ]*)\}/gi
 export const DONE_TOOL = 'mcp__trellis__done'
-const MOVE_HINT = `This is a Trellis step. Call ${DONE_TOOL} once it is finished, and not before. If it did not go through, call it with verdict "found" and the reason in note, so nothing after it runs.`
+const MOVE_HINT = `This is a Trellis step. Call ${DONE_TOOL} once it is finished, and not before. If it did not go through, call it with verdict "found" and the reason in note, which keeps anything after it from running.`
 const CHECK_HINT = `This is a Trellis check. Call ${DONE_TOOL} once it is finished, and not before: verdict "pass" when it came back clean or you fixed what it found, or "found" with one line in note on what is still wrong.`
 export const blankLine = () => ({
   steps: [],
@@ -43,7 +43,7 @@ const newId = () => `s${Date.now().toString(36)}${(seq++).toString(36)}`
 export const commandOf = text => (text.startsWith('/') ? text.split(/\s/)[0] : null)
 // Trellis's own commands that can fall through. STEP_FLAG tells their skills they run as a step and
 // must call done; any other command can't be told, so its clean end counts as its done.
-// They're moves however they're added, so one that fails stops the line
+// They're moves however they're added, because a check that fails doesn't stop the step after it
 const STEP_FLAG = '--step'
 const REPORTING = new Set(['/trellis:commit', '/trellis:open-pr'])
 

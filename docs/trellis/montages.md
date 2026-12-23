@@ -43,7 +43,9 @@ The icons next to the title do the same thing every time, whatever state the mon
 
 The arrows step through the montage, and the thumbnails along the bottom jump straight to a step. A thumbnail with an X failed, and one with a flag is flagged.
 
-Press a screenshot to open it as big as the window. The arrows still step from there. Press it again, or press **Actual size**, to see it at its own size and scroll around it. Escape closes it.
+Press a screenshot to open it as big as the window. The arrows there step through the montage too. If it's still too small to read, press the screenshot again or press **Actual size** to see it at full size and scroll around. The same press goes back, and Escape closes it.
+
+![Step 1 opened big, with Actual size, the arrows and Close along the top](../assets/trellis/shot-big@2x.png)
 
 Under each step's picture:
 
@@ -57,14 +59,18 @@ Under each step's picture:
 
 Press **Add flag** under a step, write what needs fixing, and save it. The flag shows as a line you can edit or remove, and the step's thumbnail gets a flag. When you're done reviewing, **Fix flagged steps** in the menu sends them all to Claude at once.
 
-![Step 3 failed, with a flag reading The sort drops after an expired session](../assets/trellis/flag@2x.png)
+![Step 3 failed, with a flag reading The tab is lost after an expired session](../assets/trellis/flag@2x.png)
 
 <!-- kicker: Before you share it -->
 ## Scrubbing
 
 When Trellis takes a screenshot, it also records where the sensitive things on the page sit: names, emails, phone numbers, logins, tokens and other secrets. It reads them from the live page, by field type, label and column header, and by spotting what an email or a key looks like. The screenshot itself is kept as it was.
 
-Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. The PDF also drops what the image check said it saw and everything after the path in each address. A box drawn over an image in a PDF still has the real image underneath. A baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back. Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first.
+Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. A box drawn over an image in a PDF still has the real image underneath. A baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back.
+
+The PDF's text gets the same care. It leaves out what the image check saw and cuts each address off after the path. Captions, flags and the QA checklist print as written. Read those before you share it.
+
+Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first.
 
 ![The montage scrubbed: the email field and the return path are blurred out](../assets/trellis/scrubbed@2x.png)
 
@@ -80,7 +86,7 @@ When it missed something or caught too much, press **Edit scrub boxes** under th
 <!-- kicker: Where reviewers look -->
 ## Attaching It
 
-Press the attach icon, or run `/trellis attach`, and the montage goes up as one comment on its branch's pull request, with the steps and the QA checklist under it. Attach again after a change and the new one takes its place.
+Press the attach icon, or run `/trellis attach`, and the montage goes up as one comment on its branch's pull request, with the steps and the QA checklist under it. Attach again after a change and the new one takes its place. Only a comment you posted ever gets replaced, and the montage only goes to a pull request for its own branch.
 
 | Host | What goes up |
 |---|---|
@@ -88,7 +94,7 @@ Press the attach icon, or run `/trellis attach`, and the montage goes up as one 
 | GitHub | The video or GIF, since `gh` can't upload a PDF. Needs `gh` 2.99 or later, signed in |
 | Anywhere else | Nothing. The PDF shows in its folder so you can add it yourself |
 
-On a public repo, or one whose host won't say, anyone may be able to open what you attach, so the first press stops and says so. Scrub the montage, or press again to post it as it is.
+When the repo is public, or its host won't say, the first press stops and warns you that anyone may be able to open what you attach. Scrub the montage, or press again to post it as it is.
 
 <!-- kicker: Formats -->
 ## GIF, Video or Pictures

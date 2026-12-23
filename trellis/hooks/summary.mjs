@@ -1,5 +1,5 @@
 // The words the bar and the Work page show for where the line stands, and the press that moves it on.
-// Pure, so it's tested without a session.
+// Pure, and tested without a session.
 
 import { current, findingsOf, kindOf, mainSteps, plural, upNext } from './line.mjs'
 

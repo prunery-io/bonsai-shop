@@ -32,8 +32,9 @@ Trellis sorts every file you change into a lane, and each lane suggests the pass
 A repo can change what a lane suggests in its own `.trellis.json`. See [Commands and Files](reference.md#lanes).
 
 <!-- kicker: Running them -->
-## Three Ways to Run Them
+## Four Ways to Run Them
 
+- **Add them to the queue** A pass that's due waits in the queue by itself, dashed, at the spot it would run and with the reason, like **Due · Backend changed**. Press it to add it. For any other pass, press **Add** and pick its card. See [Adding a Step](adding.md#adding-a-step).
 - **Run passes on the bar** Shows up as soon as an edit calls for a pass, and runs every pass that's due in one go.
 - **Say it in a prompt** `trellis passes` runs every pass due. `trellis passes a11y and security` runs just the ones you name.
 - **The Passes check** Run `/trellis suggested` to put it in the queue, where it waits while you work. When its turn comes, it turns into the passes the changed files call for, each marked **Suggested**.
@@ -47,8 +48,6 @@ A repo can change what a lane suggests in its own `.trellis.json`. See [Commands
 
 Accessibility: the export button now has a name for screen readers. Security: the CSV filename came straight from the query string and gets sanitized now. Lint, tests and build pass.
 ```
-
-A pass that's due also waits in the queue, dashed, at the spot it would run, with the reason, like **Due · Backend changed**. See [Adding a Step](checks.md#adding-a-step).
 
 The Passes check has its own toggle: **Run them** lets the suggested passes run straight through. **Review first** stops before the first one so you can look the list over, drop any, and press Continue.
 

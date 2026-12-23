@@ -11,7 +11,7 @@ const POLICY_FILE = '.trellis.json'
 const POLICY_MAX = 100000
 
 let rules = null
-// The repo's settings as last read, by their text, so an edit to the file counts from the next look
+// The repo's settings as last read, by their text. An edit to the file counts from the next look
 let policy = null
 // The last problem with that file the person was told about
 let told = ''
@@ -42,7 +42,7 @@ export async function policyOf($, root) {
     if (await $.fs.exists(path)) text = String(await $.fs.read(path))
   } catch (err) {
     $.ui.log(`Trellis: ${POLICY_FILE} could not be read: ${err.message}`, { to: 'debug' })
-    // A read that fails says nothing about the file, so what it last said stands
+    // What the file last said stands when a read fails
     if (policy?.path === path) return policy
   }
   if (policy?.path === path && policy.text === text) return policy

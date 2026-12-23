@@ -169,7 +169,7 @@ export async function done($, by, said = {}) {
   const line = await readLine($)
   const failed = by === 'claude' && said.verdict === 'found'
   const note = noteOf(said)
-  // A move that didn't happen stops the line, so nothing after it runs as if it had
+  // A move that didn't happen stops the line before anything after it runs as if it had
   const stuck = failed && line.phase === 'checks' && current(line)
   if (stuck && kindOf(stuck) === 'move') {
     await updateLine($, l => pause(patchStep(l, stuck.id, { state: 'failed', ended: false }), 'failed', note || `${stuck.label} didn't go through`))
