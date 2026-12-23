@@ -20,7 +20,7 @@
   /* ground: warm near-black, never pure */
   --bg:#120d07;
   --ink:#ece2d4;
-  --mute:#9a8c78;
+  --mute:#9d8f7b;
   --hair:#2a2016;
 
   --primary:var(--green);
@@ -37,6 +37,14 @@
   --warn:var(--amber);
   --bad:#e0705a;
   --info:var(--teal);
+
+  /* text on fills, brand hues as text, and the edge of a field */
+  --primary-fill:var(--green);
+  --on-primary:var(--bg);
+  --primary-ink:color-mix(in srgb, var(--primary) 70%, var(--ink));
+  --accent-ink:color-mix(in srgb, var(--accent) 45%, var(--ink));
+  --control-edge:color-mix(in srgb, var(--mute) 85%, var(--bg));
+  --pink:#e780d3;
 
   --ok-wash:color-mix(in srgb, var(--ok) 14%, transparent);
   --warn-wash:color-mix(in srgb, var(--warn) 18%, transparent);
@@ -64,7 +72,7 @@
   --r-lg:16px;
   --r-pill:999px;
   --shadow:0 1px 2px rgb(0 0 0 / .4), 0 8px 24px -12px rgb(0 0 0 / .6);
-  --focus:0 0 0 3px color-mix(in srgb, var(--interactive) 40%, transparent);
+  --focus:0 0 0 3px var(--interactive);
 }
 
 /* light: cream ground. paste this too if the artifact honours the reader's theme.
@@ -77,11 +85,13 @@
   --ink:#231a10;
   --mute:#6b5d4a;
   --hair:#e4dccd;
-  --bad:#a8341f;
+  --bad:#8e210b;
+  --pink:#be3ca1;
+  --primary-fill:color-mix(in srgb, var(--green) 88%, var(--ink));
   --surface:color-mix(in srgb, white 62%, var(--bg));
   --surface-2:color-mix(in srgb, white 92%, var(--bg));
   --sunk:color-mix(in srgb, var(--ink) 7%, var(--bg));
   --shadow:0 1px 2px rgb(35 26 16 / .04), 0 2px 10px -6px rgb(35 26 16 / .12);
 }
 
-*:focus-visible{ outline:none; box-shadow:var(--focus); border-radius:inherit; }
+*:focus-visible{ outline:2px solid transparent; outline-offset:2px; box-shadow:var(--focus); border-radius:inherit; }

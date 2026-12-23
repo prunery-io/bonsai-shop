@@ -14,4 +14,4 @@ Prunery's shared tools and docs, free for anyone to use.
 ## Also in the Repo
 
 - **Templates** Project doc templates. See its [README](https://github.com/prunery-io/bonsai-shop/tree/main/templates).
-- **Prunery Theme** The Prunery color tokens these pages use. See its [README](https://github.com/prunery-io/bonsai-shop/tree/main/prunery-theme).
+- **Prunery Theme** The Prunery colors and themes these pages use. Pick one in the sidebar. See its [README](https://github.com/prunery-io/bonsai-shop/tree/main/prunery-theme).
