@@ -1,0 +1,126 @@
+[
+  {
+    "id": "prunery",
+    "label": "Prunery",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "frost",
+    "label": "Frost",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "nocturne",
+    "label": "Nocturne",
+    "modes": [
+      "dark"
+    ]
+  },
+  {
+    "id": "sunbleach",
+    "label": "Sunbleach",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "ember",
+    "label": "Ember",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "neon",
+    "label": "Neon",
+    "modes": [
+      "dark"
+    ]
+  },
+  {
+    "id": "cafe",
+    "label": "Latte and Mocha",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "rosewood",
+    "label": "Rosewood",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "sunset",
+    "label": "Sunset",
+    "modes": [
+      "dark"
+    ]
+  },
+  {
+    "id": "tidepool",
+    "label": "Tidepool",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "blossom",
+    "label": "Blossom",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "maple",
+    "label": "Maple",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "citrus",
+    "label": "Citrus",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "drizzle",
+    "label": "Drizzle",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "basalt",
+    "label": "Basalt",
+    "modes": [
+      "light",
+      "dark"
+    ]
+  },
+  {
+    "id": "highContrast",
+    "label": "High contrast",
+    "modes": [
+      "dark"
+    ]
+  }
+]

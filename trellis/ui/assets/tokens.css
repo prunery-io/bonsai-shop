@@ -49,7 +49,7 @@
     --brown:#c6a589;
     --bg:#120d07;
     --ink:#ece2d4;
-    --mute:#9a8c78;
+    --mute:#9d8f7b;
     --hair:#2a2016;
     color-scheme:dark;
   }
@@ -64,7 +64,7 @@
 :root[data-theme=dark],
 .brand-dark{
   --green:#76c26c;--teal:#419cb3;--brown:#c6a589;
-  --bg:#120d07;--ink:#ece2d4;--mute:#9a8c78;--hair:#2a2016;
+  --bg:#120d07;--ink:#ece2d4;--mute:#9d8f7b;--hair:#2a2016;
   color-scheme:dark;
 }
 .brand-dark{
@@ -131,8 +131,9 @@
 
   /* States */
   --ok:var(--green);
+  --ok-ink:color-mix(in srgb, var(--ok) 70%, var(--ink));
   --warn:var(--amber);
-  --bad:#a8341f;
+  --bad:#8e210b;
   --info:var(--teal);
 
   /* Ramp picks outside the brand trio: step 6 on light, a lifted step on dark */
@@ -170,14 +171,15 @@
   --shadow:0 1px 2px rgb(0 0 0 / .05), 0 8px 24px -12px rgb(0 0 0 / .18);
   --focus:0 0 0 3px var(--interactive);
   --open-edge:color-mix(in srgb, var(--brown) 55%, var(--hair));
-  --focus-soft:0 0 0 3px color-mix(in srgb, var(--brown) 22%, transparent);
+  --control-edge:color-mix(in srgb, var(--mute) 85%, var(--bg));
+  --focus-soft:0 0 0 3px color-mix(in srgb, var(--interactive) 80%, var(--bg));
 }
 
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){ --bad:#e0705a; --pink:#e780d3; }
 }
 :root[data-theme=dark], .brand-dark{ --bad:#e0705a; --pink:#e780d3; }
-:root[data-theme=light]{ --bad:#a8341f; --pink:#be3ca1; }
+:root[data-theme=light]{ --bad:#8e210b; --pink:#be3ca1; }
 
 /* Always dark, whatever the page theme: terminals and app chrome. Same tokens, dark values. */
 .brand-dark{ color:var(--ink); }

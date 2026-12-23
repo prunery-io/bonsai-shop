@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+THEMES = json.loads((ROOT / "assets/themes.json").read_text())
 
 NAV = {
     None: [
@@ -293,6 +294,13 @@ def render(md_path):
     return title, sub, "\n".join(out), has_demo, toc
 
 
+def looks():
+    options = "".join(f'<option value="{t["id"]}" data-modes="{" ".join(t["modes"])}">{html.escape(t["label"])}</option>' for t in THEMES)
+    modes = "".join(f'<option value="{value}">{label}</option>' for value, label in (("dark", "Dark"), ("light", "Light"), ("system", "System")))
+    return (f'<div class="looks" hidden><label>Theme<select data-pick-look>{options}</select></label>'
+            f'<label>Light or Dark<select data-pick-mode>{modes}</select></label></div>')
+
+
 def page(md_path):
     rel = md_path.relative_to(ROOT)
     depth = len(rel.parts) - 1
@@ -311,6 +319,7 @@ def page(md_path):
             here = target == name
             active = ' active" aria-current="page' if here else ""
             nav.append(f'<a class="item{active}" href="{pretty(target)}">{text}</a>')
+    nav.append(looks())
     nav.append("</aside>")
     on_page = ""
     if len(toc) > 1:
@@ -332,7 +341,9 @@ def page(md_path):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{inline(page_title)}</title>
 <link rel="icon" href="{mark}">
+<script src="{up}assets/theme.js"></script>
 <link rel="stylesheet" href="{up}assets/prunery-theme.css">
+<link rel="stylesheet" href="{up}assets/themes.css">
 <link rel="stylesheet" href="{up}assets/docs.css">
 </head>
 <body class="withnav{' withtoc' if on_page else ''}">
