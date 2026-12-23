@@ -7,7 +7,7 @@
   },
   "homepage": "https://github.com/prunery-io/bonsai-shop/tree/main/trellis",
   "repository": "https://github.com/prunery-io/bonsai-shop",
-  "license": "MIT",
+  "license": "MIT with Commons Clause",
   "keywords": [
     "checks",
     "workflow",

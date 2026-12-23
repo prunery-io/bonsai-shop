@@ -1,6 +1,6 @@
 # Shears
 
-A Claude Code plugin for writing that doesn't read machine-made, reviews that fix what they find, and docs worth handing to people. Full docs: [prunery-io.github.io/bonsai-shop/shears](https://prunery-io.github.io/bonsai-shop/shears/).
+A Claude Code plugin for writing that doesn't read machine-made, reviews that fix what they find, and docs worth handing to people. Full docs: [shop.prunery.io/shears](https://shop.prunery.io/shears/).
 
 ## Install
 
@@ -37,3 +37,7 @@ Personal tones go in `~/.claude/tones/<id>.json`, and one with a built-in's id o
 ## Adding a Skill
 
 A folder in `skills/` with a `SKILL.md`. The frontmatter `description` is all Claude reads before deciding to load it, so it says what the skill does and when to reach for it. Templates and CSS in `assets/`, on-demand material in `references/`.
+
+## License
+
+Copy it, change it and use it anywhere. You can't sell Shears, or sell something that's mostly Shears. The full terms are in [`LICENSE`](LICENSE): MIT with the Commons Clause.

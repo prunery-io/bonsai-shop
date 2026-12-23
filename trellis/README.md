@@ -189,3 +189,7 @@ npm run app    # The app on a sample session, no Claude needed
 ```
 
 How it's built is in [ARCHITECTURE.md](ARCHITECTURE.md), and the rules for bots working here are in [AGENTS.md](AGENTS.md).
+
+## License
+
+Copy it, change it and use it anywhere. You can't sell Trellis, or sell something that's mostly Trellis. The full terms are in [`LICENSE`](LICENSE): MIT with the Commons Clause.

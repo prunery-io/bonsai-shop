@@ -46,4 +46,4 @@ None of these projects are bundled with Cartridge. Toolchains arrive as Docker i
 
 ## License
 
-Cartridge is free software under the [GNU General Public License v3.0 or later](https://github.com/prunery-io/bonsai-shop/blob/main/cartridge/LICENSE).
+Copy it, change it and use it anywhere. You can't sell Cartridge, or sell something that's mostly Cartridge. The games you make with it are yours. The full terms are in its [LICENSE](https://github.com/prunery-io/bonsai-shop/blob/main/cartridge/LICENSE): MIT with the Commons Clause.
