@@ -13,5 +13,6 @@ Prunery's shared tools and docs, free for anyone to use.
 <!-- kicker: More -->
 ## Also in the Repo
 
+- **Quota** Your Claude plan limits above the prompt, with your pace and when you'd run out, for Claude Code. See its [README](https://github.com/prunery-io/bonsai-shop/tree/main/quota).
 - **Templates** Project doc templates. See its [README](https://github.com/prunery-io/bonsai-shop/tree/main/templates).
 - **Prunery Theme** The Prunery colors and themes these pages use. Pick one in the sidebar. See its [README](https://github.com/prunery-io/bonsai-shop/tree/main/prunery-theme).

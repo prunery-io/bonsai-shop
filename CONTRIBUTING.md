@@ -27,6 +27,7 @@ The marker on the current page had one square corner poking out past the round o
 - **Any plugin** Run `claude plugin validate <folder>`.
 - **Trellis** Run `npm run lint` and `npm test` in `trellis/`. [`AGENTS.md`](trellis/AGENTS.md) has
   its rules.
+- **Quota** Run `claude plugin test quota` too.
 - **Docs** Edit the `.md` files, then run `python3 docs/build.py` and commit the pages it writes.
 
 The [README](README.md#adding-something) covers adding something new, and what
