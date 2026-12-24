@@ -1,13 +1,10 @@
-import type { EngineInterface } from 'claude-code'
-
 import type { Color } from '../types'
 
 import { TOKENS } from './tokens'
 
-export const FONT = "'Figtree',system-ui,sans-serif"
+// Claude Desktop won't draw a picture with a font embedded in it, so the text uses the system's
+export const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif'
 export const MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace'
-
-const FONT_WEIGHTS = [400, 600]
 
 // The neutral grounds Trellis sits on in the app. The brand's own dark ground is near black and
 // disappears against Claude's gray
@@ -37,19 +34,6 @@ const TONES = [
 
 export const TONE_CLASS: Record<Color, string> = { green: 'tone-green', amber: 'tone-amber', red: 'tone-red' }
 
-// Empty until the files are read, and the system font draws until then
-let fontFaces = ''
-
-export async function loadFonts($: EngineInterface) {
-  const faces = await Promise.all(
-    FONT_WEIGHTS.map(async weight => {
-      const { base64 } = await $.fs.read(`${$.plugin.root}/assets/figtree-${weight}.woff2`, { as: 'bytes' })
-      return `@font-face{font-family:'Figtree';font-weight:${weight};src:url(data:font/woff2;base64,${base64}) format('woff2')}`
-    }),
-  )
-  fontFaces = faces.join('')
-}
-
 // A 1px border needs its rectangle a pixel in from every edge to draw whole
 export const drawFrame = (args: { className: string; width: number; height: number; radius: number }): string =>
   `<rect class="${args.className}" x="1" y="1" width="${args.width - 2}" height="${args.height - 2}" rx="${args.radius}"/>`
@@ -57,7 +41,7 @@ export const drawFrame = (args: { className: string; width: number; height: numb
 export const buildSvg = (args: { width: number; height: number; style: string; body: string }): string =>
   [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${args.width} ${args.height}" width="${args.width}" height="${args.height}">`,
-    `<style>${fontFaces}${TOKENS}${APP_GROUNDS}${HIGH_CONTRAST}${TONES}${args.style}</style>`,
+    `<style>${TOKENS}${APP_GROUNDS}${HIGH_CONTRAST}${TONES}${args.style}</style>`,
     args.body,
     '</svg>',
   ].join('')

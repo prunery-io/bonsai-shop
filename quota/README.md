@@ -36,7 +36,7 @@ claude plugin validate .
 claude plugin test .
 ```
 
-The colors in `hooks/tokens.ts` are a copy of the Prunery brand tokens, and `hooks/brand.ts` sets them on the same neutral grounds Trellis uses. Every drawing goes through `buildSvg` there, which adds the font and the colors. A drawing can hold 131,072 characters, and the two Figtree weights take about 31,000 of them.
+The colors in `hooks/tokens.ts` are a copy of the Prunery brand tokens, and `hooks/brand.ts` sets them on the same neutral grounds Trellis uses. Every drawing goes through `buildSvg` there, which adds the colors. Text uses the system font, because Claude Desktop won't draw a picture with a font embedded in it. It shows the picture's description instead.
 
 ## License
 
