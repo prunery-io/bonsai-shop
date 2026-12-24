@@ -125,6 +125,7 @@ test('the pane draws a runway chart on desktop and a pace bar on the terminal', 
 
   const desktop = await $.ui.mount({ plugin: 'quota', surface: 'desktop', ...PANE })
   expect((await desktop.find({ type: 'Svg' }))?.props['alt']).toMatch(/^5-hour limit at 24%, resets .+, \+0% this session, on pace for 56% by reset$/)
+  expect((await desktop.findAll({ type: 'Svg' })).map(card => card.props['width'])).toEqual([360, 360])
   await desktop.unmount()
 
   const terminal = await $.ui.mount({ plugin: 'quota', surface: 'terminal', ...PANE })
@@ -156,9 +157,6 @@ test('the terminal speaks in sentences to a screen reader', async ($, on) => {
   await band.unmount()
 })
 
-// As long as a Figtree file is
-const FONT_FILE = 'A'.repeat(15_400)
-
 const startSession = async (...[$, on]: Parameters<TestBody>): Promise<string[]> => {
   const commands: string[] = []
   mock.clock(on, { now: NOW })
@@ -168,7 +166,7 @@ const startSession = async (...[$, on]: Parameters<TestBody>): Promise<string[]>
   on('session.cwd', () => ({ value: '/code/shop' }))
   on('session.usage', () => ({ value: { startedAt: NOW, context: MEASURE.context, rateLimits: [...MEASURE.rateLimits], cost: MEASURE.cost } }))
   on('command.register', ($, e) => ({ value: { command: e.name } }))
-  on('fs.read', () => ({ value: { base64: FONT_FILE } }))
+  on('fs.read', () => ({ value: '' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('ui.toast', () => ({ value: undefined }))
   on('process.run', ($, e) => {
@@ -179,14 +177,21 @@ const startSession = async (...[$, on]: Parameters<TestBody>): Promise<string[]>
   return commands
 }
 
-test('the band draws in Figtree and stays under the size a drawing can be', async ($, on) => {
+// Claude Desktop shows the alt text in place of a drawing that breaks one of these
+test('every drawing keeps to what Claude Desktop will draw', { options: { fullResetExpires: '2026-10-22' } }, async ($, on) => {
   await startSession($, on)
 
-  const desktop = await $.ui.mount({ plugin: 'quota', surface: 'desktop', ...BAND })
-  const source = String((await desktop.find({ type: 'Svg' }))?.props['source'])
-  expect(source.match(/@font-face/g)).toHaveLength(2)
-  expect(source.length).toBeLessThan(131_072)
-  await desktop.unmount()
+  for (const site of [BAND, PANE]) {
+    const desktop = await $.ui.mount({ plugin: 'quota', surface: 'desktop', ...site })
+    const drawings = await desktop.findAll({ type: 'Svg' })
+    expect(drawings.length).toBeGreaterThan(0)
+    for (const drawing of drawings) {
+      const source = String(drawing.props['source'])
+      expect(source).not.toMatch(/@font-face|@import|data:/)
+      expect(source.length).toBeLessThan(131_072)
+    }
+    await desktop.unmount()
+  }
 })
 
 test('the saved login is left alone until per-model limits are on', async ($, on) => {

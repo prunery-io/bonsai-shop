@@ -43,7 +43,6 @@ import {
   updateBaselines,
 } from './usage'
 import type { UsageFigures } from './usage'
-import { loadFonts } from './brand'
 import { COMPACT_CARD, FULL_CARD, buildRunwayAlt, buildRunwaySvg, canDrawRunway, drawRunwayCard, findCardEmphasis } from './runway'
 import { buildResetCardAlt, drawResetCard } from './reset-card'
 import { buildBandStrip } from './band-strip'
@@ -217,7 +216,6 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     await $.command.register({ name: 'quota', description: 'Show plan usage, forecasts and context in a pane' })
-    await loadFonts($).catch(() => $.ui.log('Figtree did not load, so the system font stands in'))
     await loadStepCosts($)
     if (hasPerModelLimits) {
       await refreshUsageCache($)
@@ -393,7 +391,7 @@ export const register: Register = (on, options) => {
           const card = { row, now, timeZone: LOCAL_TIME_ZONE, layout: FULL_CARD, emphasis: findCardEmphasis(row, model) }
           const runway = buildRunwaySvg(card)
           if (Svg !== null && runway !== null) {
-            return <Svg key={row.key} source={runway} alt={buildRunwayAlt(card)} />
+            return <Svg key={row.key} source={runway} alt={buildRunwayAlt(card)} width={FULL_CARD.width} />
           }
 
           return (
