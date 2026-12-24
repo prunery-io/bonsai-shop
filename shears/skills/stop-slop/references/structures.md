@@ -391,7 +391,7 @@ Still fire on the real tells even in technical docs: throat-clearing, binary con
 
 ## Consequence tail
 
-"X does Y, so Z happens" where Z is what a capable reader would conclude alone. Same shape with ", which means" and ", since". One or two in a page is ordinary; one on most facts reads as talking down, and splitting it into "X does Y. Z happens." Keeps the problem. Cut Z when it is obvious. Keep it as its own sentence or after a colon only when it adds a fact, a condition, or a move.
+"X does Y, so Z happens" where Z is what a capable reader would conclude alone. Same shape with ", which means" and ", since". Newer models put one on nearly every fact, and it reads as talking down. Search every draft for ", so" and count them. The target is zero, and each one left has to add a fact, a condition, or a move. Splitting it into "X does Y. Z happens." keeps the problem. Cut Z when it is obvious. Keep it as its own sentence or after a colon only when it adds a fact, a condition, or a move.
 
 > The extension bundles its own copy of the CLI, so the standalone install is a separate step you haven't done yet.
 

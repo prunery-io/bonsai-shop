@@ -20,7 +20,7 @@ Housekeeping pass on the work in scope.
 - Kill unused and stale code, vars, CSS, imports, files, etc
   - No inline CSS trash or one off styles. Clean CSS structure
   - CSS isn't dead just cuz grep can't find `.btn.small.warn` in one piece. JS glues classes on at runtime, so check each one before you go murdering a button.
-- Dont be a camp counselor... use the word people already look for in app interactions. "make it" is for friendship bracelets, not enterprise software
+- Dont be a camp counselor... use the word people already look for in anything somebody has to read. "make it" is for friendship bracelets, not enterprise software
 - Update the repo docs that apply (architecture, project, progress, README, etc)
 - Tests all pass
 

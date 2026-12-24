@@ -47,7 +47,7 @@ A tone is a small JSON file. Put yours in `~/.claude/tones/<id>.json`. One with 
 ## The Pieces Tone Uses
 
 - **stance** Settles who's reading, who's talking, what the text is doing, how sure it sounds, what kind of document it is and how sentences join. Every rewrite starts here.
-- **stop-slop** The pattern pass: banned phrases, staged contrasts, recap paragraphs, sentences over 30 words and the rest. It fixes hard hits and judges the rest in context.
+- **stop-slop** The pattern pass: banned phrases, staged contrasts, recap paragraphs, sentences over 30 words, a ", so" on every fact and the rest. It fixes hard hits and judges the rest in context.
 - **voice-loop** For copy that has to land. One writer holds the pen while fresh readers check fit, task success and whether it still reads machine-made, round after round.
 
 <!-- kicker: Can't read it -->
