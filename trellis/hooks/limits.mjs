@@ -7,7 +7,8 @@ const PRICED_KIND = 'five_hour'
 const NEARLY_OUT = 2
 // The same reset time is reported a little differently from one reading to the next
 const SAME_RESET_MS = 120_000
-const DAY_MS = 86_400_000
+// A weekday names a reset closer than this. Any further and it could be read as this week's
+const WEEKDAY_SPAN_MS = 6 * 86_400_000
 
 const priceOf = (prices, label) => {
   if (label === null || !prices) return null
@@ -19,7 +20,7 @@ const dayOf = at => new Date(at).toDateString()
 export function resetWords(at, now) {
   const time = new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '').toLowerCase()
   if (dayOf(at) === dayOf(now)) return `at ${time}`
-  const day = at - now < 6 * DAY_MS ? { weekday: 'long' } : { month: 'short', day: 'numeric' }
+  const day = at - now < WEEKDAY_SPAN_MS ? { weekday: 'long' } : { month: 'short', day: 'numeric' }
   return `${new Date(at).toLocaleDateString('en-US', day)} at ${time}`
 }
 
@@ -47,7 +48,12 @@ export function overLimit(budget, { label = null, running = 1, now }) {
 export const pauseAtLimit = (line, limit) => ({ ...line, waiting: 'limit', error: null, limit })
 
 // The person's go past a limit holds until that limit resets, so the steps after it don't each stop
-export const passLimit = (line, limit = line.waiting === 'limit' ? line.limit : null) =>
-  limit ? { ...line, waiting: line.waiting === 'limit' ? null : line.waiting, limit: null, passedLimit: limit.resetsAt } : line
+// `pieceLimit` is the one a held piece stopped at, when it's a piece going ahead
+export function passLimit(line, pieceLimit = null) {
+  const isPaused = line.waiting === 'limit'
+  const passed = pieceLimit ?? (isPaused ? line.limit : null)
+  if (!passed) return line
+  return { ...line, waiting: isPaused ? null : line.waiting, limit: null, passedLimit: passed.resetsAt }
+}
 
 export const isPassed = (line, limit) => line.passedLimit !== null && Math.abs(limit.resetsAt - line.passedLimit) <= SAME_RESET_MS

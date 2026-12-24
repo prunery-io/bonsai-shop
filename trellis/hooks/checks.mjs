@@ -67,8 +67,8 @@ async function sendNext($) {
   const line = await readLine($)
   const next = upNext(line)
   if (line.pendingWork && (!next || !next.before)) {
-    const short = await limitAhead($, line)
-    if (short) return void (await updateLine($, l => pauseAtLimit(l, short)))
+    const over = await limitAhead($, line)
+    if (over) return void (await updateLine($, l => pauseAtLimit(l, over)))
     return sendWork($, line.pendingWork)
   }
   if (!next) {

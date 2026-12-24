@@ -37,7 +37,7 @@ export type Step = {
   own: boolean
 }
 
-// The plan limit a step would run past: why in words, and when it resets
+// The plan limit a step would run past: why in words, and when it resets, 0 when nobody knows
 export type LimitStop = { why: string; resetsAt: number }
 
 // Part of the work, run at the same time as the others by a background agent. `item` is what that

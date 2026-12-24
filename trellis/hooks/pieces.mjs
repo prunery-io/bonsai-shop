@@ -190,8 +190,7 @@ export async function spawnReady($) {
   if (line.waiting === 'limit' || !line.pieces.some(p => canStart(line, p))) return
   const over = await limitAhead($, line)
   if (over) return void (await updateLine($, l => pauseAtLimit(l, over)))
-  const ids = line.pieces.map(p => p.id)
-  for (const id of ids) {
+  for (const { id } of line.pieces) {
     // Claimed as the line stands now: one held or removed while the piece before it was starting stays put
     let claimed = false
     await updateLine($, l => {
