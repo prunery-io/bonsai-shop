@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Reading, Row, Snapshot, StepCost, TrayCache, TrellisLine } from '../types'
+import type { Reading, Row, Snapshot, StepCost, TrellisLine, UsageCache } from '../types'
 import {
   EMPTY_LEDGER,
   appendStepCosts,
@@ -32,9 +32,9 @@ import {
   formatPercent,
   findElapsedFraction,
   formatTokens,
-  isTrayFresh,
+  isCacheFresh,
   parseAlerted,
-  parseTrayCache,
+  parseUsageCache,
   toSnapshot,
   updateBaselines,
 } from './usage'
@@ -49,7 +49,7 @@ import { LOADING_ALT, buildLoadingStrip } from './loading-strip'
 const PANE = 'quota-detail'
 const PANE_TITLE = 'Claude usage'
 const TICK_MS = 30_000
-const TRAY_REFETCH_MS = 4 * 60_000
+const CACHE_REFETCH_MS = 4 * 60_000
 const FETCH_TIMEOUT_MS = 15_000
 const BAND_BAR_CELLS = 10
 const COST_COLUMNS = 9
@@ -61,7 +61,7 @@ const DESKTOP_CELL_PX = 8.4
 const snapshot = atom({ plugin: 'quota', key: 'snapshot' } as const, null)
 const samples = atom({ plugin: 'quota', key: 'samples' } as const, [])
 const baselines = atom({ plugin: 'quota', key: 'baselines' } as const, [])
-const tray = atom({ plugin: 'quota', key: 'tray' } as const, null)
+const usageCache = atom({ plugin: 'quota', key: 'usageCache' } as const, null)
 const place = atom({ plugin: 'quota', key: 'place' } as const, null)
 const tick = atom({ plugin: 'quota', key: 'tick' } as const, 0)
 const hasReplied = atom({ plugin: 'quota', key: 'hasReplied' } as const, false)
@@ -75,7 +75,7 @@ const loadRows = async ($: EngineInterface, current: Snapshot): Promise<Row[]> =
     snapshot: current,
     samples: await read($, samples),
     baselines: await read($, baselines),
-    tray: await read($, tray),
+    usageCache: await read($, usageCache),
     now: await $.clock.now(),
   })
 
@@ -98,7 +98,7 @@ const publishBudget = async ($: EngineInterface) => {
   if (current === null) {
     return
   }
-  const next = buildBudget({ snapshot: current, tray: await read($, tray), history: await read($, stepCosts), now: await $.clock.now() })
+  const next = buildBudget({ snapshot: current, usageCache: await read($, usageCache), history: await read($, stepCosts), now: await $.clock.now() })
   await update($, budget, () => next)
 }
 
@@ -152,23 +152,23 @@ const record = async ($: EngineInterface, usage: UsageFigures) => {
   await raiseAlerts($, current)
 }
 
-const readTrayCache = async ($: EngineInterface, home: string) => {
+const readUsageCache = async ($: EngineInterface, home: string) => {
   const text = await $.fs.read(`${home}/.claude/quota-cache.json`).catch(() => null)
-  return text === null ? null : parseTrayCache(text)
+  return text === null ? null : parseUsageCache(text)
 }
 
-const refreshTray = async ($: EngineInterface) => {
+const refreshUsageCache = async ($: EngineInterface) => {
   const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
   if (home === undefined) {
     return
   }
-  const cached = await readTrayCache($, home)
+  const cached = await readUsageCache($, home)
   const now = await $.clock.now()
-  if (cached === null || now - cached.fetchedAt > TRAY_REFETCH_MS) {
+  if (cached === null || now - cached.fetchedAt > CACHE_REFETCH_MS) {
     await $.process.run(['node', `${$.plugin.root}/scripts/fetch-quota.js`], { timeoutMs: FETCH_TIMEOUT_MS }).catch(() => null)
   }
-  const latest = await readTrayCache($, home)
-  await update($, tray, () => latest)
+  const latest = await readUsageCache($, home)
+  await update($, usageCache, () => latest)
 }
 
 const readBranch = async ($: EngineInterface): Promise<string | null> => {
@@ -192,8 +192,8 @@ const openPane = ($: EngineInterface) => $.ui.open({ id: PANE, title: PANE_TITLE
 
 const findNoteColor = (note: OutlookNote): 'warning' | 'text' => (note.isTight ? 'warning' : 'text')
 
-const describeTray = (cache: TrayCache | null, now: number): string =>
-  isTrayFresh(cache, now)
+const describeUsageCache = (cache: UsageCache | null, now: number): string =>
+  isCacheFresh(cache, now)
     ? `Per-model limits updated ${formatDuration(now - cache.fetchedAt)} ago`
     : 'Per-model limits hidden: no update in 10m'
 
@@ -216,13 +216,13 @@ export const register: Register = (on, options) => {
     await loadFonts($).catch(() => $.ui.log('Figtree did not load, so the system font stands in'))
     await loadStepCosts($)
     if (hasPerModelLimits) {
-      await refreshTray($)
+      await refreshUsageCache($)
     }
     await record($, await $.session.usage())
     await refreshPlace($)
     $.clock.every(TICK_MS, async () => {
       if (hasPerModelLimits) {
-        await refreshTray($)
+        await refreshUsageCache($)
       }
       await followLine($, null)
       await update($, tick, count => count + 1)
@@ -375,8 +375,8 @@ export const register: Register = (on, options) => {
     const identity = await describePlace($, model)
     const lineCosts = await loadLineCosts($)
     const hasTextBars = Svg === null && !(await $.session.info()).isScreenReader
-    const trayCache = await read($, tray)
-    const trayNote = hasPerModelLimits ? describeTray(trayCache, now) : 'Per-model limits are off. Turn them on in the plugin settings.'
+    const cached = await read($, usageCache)
+    const cacheNote = hasPerModelLimits ? describeUsageCache(cached, now) : 'Per-model limits are off. Turn them on in the plugin settings.'
 
     return (
       <Box flexDirection="column" rowGap={1}>
@@ -440,7 +440,7 @@ export const register: Register = (on, options) => {
             {identity.model}
             {identity.folder === null ? '' : ` ${identity.folder}`}
           </Text>
-          <Text dimColor>{trayNote}</Text>
+          <Text dimColor>{cacheNote}</Text>
         </Box>
       </Box>
     )

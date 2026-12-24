@@ -1,6 +1,6 @@
-import type { Budget, Ledger, LedgerEntry, Limit, Prices, Reading, Snapshot, StepCost, TrayCache, TrellisLine } from '../types'
+import type { Budget, Ledger, LedgerEntry, Limit, Prices, Reading, Snapshot, StepCost, TrellisLine, UsageCache } from '../types'
 
-import { SESSION_KIND, findSessionLimit, findTrayBucket, formatClock, formatPercent, isSameWindow } from './usage'
+import { SESSION_KIND, findSessionLimit, findUsageBucket, formatClock, formatPercent, isSameWindow } from './usage'
 
 export type Outlook = { stepCount: number; percent: number; isAtLeast: boolean }
 
@@ -107,19 +107,19 @@ export const buildPrices = (history: readonly StepCost[]): Prices => {
 const findPrice = (prices: Prices, label: string): number | null =>
   Object.hasOwn(prices.byLabel, label) ? prices.byLabel[label] ?? null : prices.typical
 
-const findHighestPercent = ({ limit, tray, now }: { limit: Limit; tray: TrayCache | null; now: number }): number => {
-  const bucket = findTrayBucket({ tray, kind: limit.kind, now })
+const findHighestPercent = ({ limit, usageCache, now }: { limit: Limit; usageCache: UsageCache | null; now: number }): number => {
+  const bucket = findUsageBucket({ usageCache, kind: limit.kind, now })
   if (limit.kind !== SESSION_KIND || limit.resetsAt === null || bucket === undefined || bucket.resetsAt === null) {
     return limit.percent
   }
   return isSameWindow(bucket.resetsAt, limit.resetsAt) ? Math.max(limit.percent, bucket.percent) : limit.percent
 }
 
-export const buildBudget = (args: { snapshot: Snapshot; tray: TrayCache | null; history: readonly StepCost[]; now: number }): Budget => ({
+export const buildBudget = (args: { snapshot: Snapshot; usageCache: UsageCache | null; history: readonly StepCost[]; now: number }): Budget => ({
   limits: args.snapshot.limits.map(limit => ({
     kind: limit.kind,
     label: limit.label,
-    left: Math.max(0, 100 - findHighestPercent({ limit, tray: args.tray, now: args.now })),
+    left: Math.max(0, 100 - findHighestPercent({ limit, usageCache: args.usageCache, now: args.now })),
     resetsAt: limit.resetsAt,
   })),
   prices: buildPrices(args.history),

@@ -1,7 +1,7 @@
 import type { Color } from '../types'
 
-import { FONT, TONE_CLASS } from './brand'
-import { COMPACT_CARD, drawCardHeader } from './runway'
+import { FONT, TONE_CLASS, drawFrame } from './brand'
+import { COMPACT_CARD, drawCardHeader, drawFacts } from './runway'
 import type { CardLayout } from './runway'
 
 const DAY_MS = 86_400_000
@@ -64,12 +64,6 @@ const drawStrip = (layout: CardLayout, card: ResetCard): string => {
   ].join('')
 }
 
-const drawFacts = (layout: CardLayout, expires: string): string =>
-  [
-    `<line class="rule" x1="${layout.pad}" y1="${layout.factsRule}" x2="${layout.width - layout.pad}" y2="${layout.factsRule}"/>`,
-    `<text class="fact" x="${layout.pad}" y="${layout.factsBaseline}">expires ${expires}</text>`,
-  ].join('')
-
 export const buildResetCardAlt = ({ expires, daysLeft }: { expires: string; daysLeft: number }): string =>
   `Full reset expires ${expires}, ${describeDaysLeft(daysLeft)}`
 
@@ -80,10 +74,10 @@ export const drawResetCard = (card: ResetCard): string => {
   const tone: Color = card.daysLeft <= URGENT_DAYS ? 'amber' : 'green'
   return [
     `<g class="${TONE_CLASS[tone]}">`,
-    `<rect class="card" x="1" y="1" width="${layout.width - 2}" height="${layout.height - 2}" rx="${layout.radius}"/>`,
+    drawFrame({ className: 'card', ...layout }),
     drawCardHeader({ layout, label: 'Full reset', figure: formatDaysLeft(card.daysLeft) }),
     drawStrip(layout, card),
-    drawFacts(layout, card.expires),
+    drawFacts(layout, { left: `expires ${card.expires}`, right: null }),
     '</g>',
   ].join('')
 }

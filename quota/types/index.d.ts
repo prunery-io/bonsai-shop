@@ -13,7 +13,7 @@ export type Sample = { resetsAt: number; at: number; percent: number }
 
 export type Baseline = { kind: string; resetsAt: number; percent: number }
 
-export type TrayBucket = {
+export type UsageBucket = {
   kind: string
   label: string
   percent: number
@@ -22,7 +22,7 @@ export type TrayBucket = {
   runOutAt: number | null
 }
 
-export type TrayCache = { fetchedAt: number; buckets: TrayBucket[] }
+export type UsageCache = { fetchedAt: number; buckets: UsageBucket[] }
 
 export type Place = { dir: string; branch: string | null }
 
@@ -77,7 +77,7 @@ declare module 'claude-code' {
       snapshot: Snapshot | null
       samples: Sample[]
       baselines: Baseline[]
-      tray: TrayCache | null
+      usageCache: UsageCache | null
       place: Place | null
       tick: number
       hasReplied: boolean

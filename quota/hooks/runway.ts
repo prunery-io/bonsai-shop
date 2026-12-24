@@ -1,6 +1,6 @@
 import type { Row } from '../types'
 
-import { FONT, TONE_CLASS, buildSvg } from './brand'
+import { FONT, TONE_CLASS, buildSvg, drawFrame } from './brand'
 import { describeRunOut, describeRunOutBriefly, formatClock, formatPercent } from './usage'
 
 type Facts = { left: string; right: string | null }
@@ -132,9 +132,7 @@ export const drawCardHeader = ({ layout, label, figure }: { layout: CardLayout; 
 
 const buildCardLabel = ({ row, emphasis }: Card): string => (emphasis === 'current-model' ? `${row.label} · in use` : row.label)
 
-const drawFacts = (card: Card): string => {
-  const { layout } = card
-  const facts = layout.buildFacts(card)
+export const drawFacts = (layout: CardLayout, facts: Facts): string => {
   const right = facts.right === null
     ? ''
     : `<text class="fact-warn" x="${layout.width - layout.pad}" y="${layout.factsBaseline}" text-anchor="end">${facts.right}</text>`
@@ -190,15 +188,18 @@ export const drawRunwayCard = (card: Card): string => {
 
   return [
     `<g class="${TONE_CLASS[row.color]}">`,
-    `<rect class="${CARD_CLASS[card.emphasis]}" x="1" y="1" width="${layout.width - 2}" height="${layout.height - 2}" rx="${layout.radius}"/>`,
+    drawFrame({ className: CARD_CLASS[card.emphasis], ...layout }),
     drawCardHeader({ layout, label: buildCardLabel(card), figure: formatPercent(row.percent) }),
     drawChart(card, runway),
-    drawFacts(card),
+    drawFacts(layout, layout.buildFacts(card)),
     '</g>',
   ].join('')
 }
 
 export const buildRunwaySvg = (card: Card): string | null => {
+  if (!canDrawRunway(card.row)) {
+    return null
+  }
   const { width, height } = card.layout
-  return canDrawRunway(card.row) ? buildSvg({ width, height, style: buildCardStyle(card.layout), body: drawRunwayCard(card) }) : null
+  return buildSvg({ width, height, style: buildCardStyle(card.layout), body: drawRunwayCard(card) })
 }

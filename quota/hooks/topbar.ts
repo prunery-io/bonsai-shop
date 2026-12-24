@@ -1,21 +1,19 @@
 import type { Place } from '../types'
 
 import { LOGO_HEIGHT, LOGO_TEXT_X, LOGO_X, drawBonsai } from './bonsai'
-import { FONT, MONO, TONE_CLASS } from './brand'
+import { FONT, MONO, TONE_CLASS, drawFrame } from './brand'
 import { escapeText } from './runway'
 import { colorByPercent, formatPercent } from './usage'
 
 export const TOP_BAR_MIN_WIDTH = 448
 
 export const TOP_BAR_HEIGHT = 34
-const PAD = 16
-const BASELINE = 21.5
+export const TOP_BAR_PAD = 16
+export const TOP_BAR_BASELINE = 21.5
 const METER_WIDTH = 56
 const METER_BLOCK = METER_WIDTH + 96
 const FOLDER_MAX = 28
-const MODEL_CHAR_PX = 6.6
-const FOLDER_CHAR_PX = 6.6
-const BRANCH_CHAR_PX = 6.6
+const CHAR_PX = 6.6
 const MIN_BRANCH_CHARS = 6
 const ELLIPSIS = '&#8230;'
 const GAPS_PX = 26
@@ -38,14 +36,14 @@ export const TOP_BAR_STYLE = [
 
 const drawPlace = ({ model, place, width }: TopBar): string => {
   if (place === null) {
-    return `<text x="${LOGO_TEXT_X}" y="${BASELINE}"><tspan class="model">${escapeText(model)}</tspan></text>`
+    return `<text x="${LOGO_TEXT_X}" y="${TOP_BAR_BASELINE}"><tspan class="model">${escapeText(model)}</tspan></text>`
   }
   const folderChars = Math.min(place.dir.length, FOLDER_MAX)
-  const roomPx = width - PAD - LOGO_TEXT_X - METER_BLOCK - GAPS_PX - model.length * MODEL_CHAR_PX - folderChars * FOLDER_CHAR_PX
-  const branchChars = Math.floor(roomPx / BRANCH_CHAR_PX)
+  const roomPx = width - TOP_BAR_PAD - LOGO_TEXT_X - METER_BLOCK - GAPS_PX - (model.length + folderChars) * CHAR_PX
+  const branchChars = Math.floor(roomPx / CHAR_PX)
   const branch = place.branch === null || branchChars < MIN_BRANCH_CHARS ? '' : clipToMarkup(place.branch, branchChars)
   return [
-    `<text x="${LOGO_TEXT_X}" y="${BASELINE}">`,
+    `<text x="${LOGO_TEXT_X}" y="${TOP_BAR_BASELINE}">`,
     `<tspan class="model">${escapeText(model)}</tspan>`,
     `<tspan class="folder" dx="14">${clipToMarkup(place.dir, FOLDER_MAX)}</tspan>`,
     branch === '' ? '' : `<tspan class="branch" dx="10">${branch}</tspan>`,
@@ -54,13 +52,13 @@ const drawPlace = ({ model, place, width }: TopBar): string => {
 }
 
 const drawContext = ({ contextPercent, width }: TopBar): string => {
-  const meterX = width - PAD - METER_WIDTH
+  const meterX = width - TOP_BAR_PAD - METER_WIDTH
   if (contextPercent === null) {
-    return `<text class="muted" x="${width - PAD}" y="${BASELINE}" text-anchor="end">${NOT_MEASURED}</text>`
+    return `<text class="muted" x="${width - TOP_BAR_PAD}" y="${TOP_BAR_BASELINE}" text-anchor="end">${NOT_MEASURED}</text>`
   }
   const filled = Math.round((Math.min(100, contextPercent) / 100) * METER_WIDTH * 10) / 10
   return [
-    `<text x="${meterX - 10}" y="${BASELINE}" text-anchor="end"><tspan class="muted">context </tspan><tspan class="context">${formatPercent(contextPercent)}</tspan></text>`,
+    `<text x="${meterX - 10}" y="${TOP_BAR_BASELINE}" text-anchor="end"><tspan class="muted">context </tspan><tspan class="context">${formatPercent(contextPercent)}</tspan></text>`,
     `<rect class="track" x="${meterX}" y="15" width="${METER_WIDTH}" height="4" rx="2"/>`,
     `<rect class="fill" x="${meterX}" y="15" width="${filled}" height="4" rx="2"/>`,
   ].join('')
@@ -71,10 +69,13 @@ export const buildTopBarAlt = ({ model, place, contextPercent }: Omit<TopBar, 'w
     .filter(part => part !== null && part !== undefined)
     .join(', ')
 
+export const drawTopBarFrame = (width: number): string =>
+  drawFrame({ className: 'bar', width, height: TOP_BAR_HEIGHT, radius: (TOP_BAR_HEIGHT - 2) / 2 })
+
 export const drawTopBar = (bar: TopBar): string =>
   [
     `<g class="${TONE_CLASS[bar.contextPercent === null ? 'green' : colorByPercent(bar.contextPercent)]}">`,
-    `<rect class="bar" x="1" y="1" width="${bar.width - 2}" height="${TOP_BAR_HEIGHT - 2}" rx="${(TOP_BAR_HEIGHT - 2) / 2}"/>`,
+    drawTopBarFrame(bar.width),
     drawBonsai({ x: LOGO_X, y: (TOP_BAR_HEIGHT - LOGO_HEIGHT) / 2, height: LOGO_HEIGHT, isAnimated: false }),
     drawPlace(bar),
     drawContext(bar),

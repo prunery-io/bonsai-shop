@@ -18,7 +18,7 @@ svg{--bg:#faf9f6;--ink:#1f1e1d;--mute:#6b6a66;--hair:#e6e4df;--fill:color-mix(in
 }
 `
 
-// Amber is too light to see as a line on cream, so its lines take the ink its words do
+// Amber is too light to see as a line on a light card, so its lines take the ink its words do
 const TONES = [
   '.tone-green{--tone:var(--green);--tone-ink:var(--ok-ink);--tone-wash:var(--ok-wash)}',
   '.tone-amber{--tone:var(--warn-ink);--tone-ink:var(--warn-ink);--tone-wash:var(--warn-wash)}',
@@ -39,6 +39,10 @@ export async function loadFonts($: EngineInterface) {
   )
   fontFaces = faces.join('')
 }
+
+// A 1px border needs its rectangle a pixel in from every edge to draw whole
+export const drawFrame = (args: { className: string; width: number; height: number; radius: number }): string =>
+  `<rect class="${args.className}" x="1" y="1" width="${args.width - 2}" height="${args.height - 2}" rx="${args.radius}"/>`
 
 export const buildSvg = (args: { width: number; height: number; style: string; body: string }): string =>
   [

@@ -116,17 +116,17 @@ describe('budget', () => {
     contextWindow: 1_000_000,
     contextPercent: null,
   })
-  const tray = (percent: number, fetchedAt: number) => ({
+  const usageCache = (percent: number, fetchedAt: number) => ({
     fetchedAt,
     buckets: [{ kind: 'session', label: 'session', percent, color: 'green' as const, resetsAt: RESETS_AT, runOutAt: null }],
   })
 
   test('takes the higher reading when other sessions moved the limit', () => {
-    expect(buildBudget({ snapshot: snapshot(60), tray: tray(72, NOW), history: [], now: NOW }).limits[0]?.left).toBe(28)
+    expect(buildBudget({ snapshot: snapshot(60), usageCache: usageCache(72, NOW), history: [], now: NOW }).limits[0]?.left).toBe(28)
   })
 
-  test('ignores an old tray reading', () => {
-    expect(buildBudget({ snapshot: snapshot(60), tray: tray(72, NOW - HOUR_MS), history: [], now: NOW }).limits[0]?.left).toBe(40)
+  test('ignores an old cached reading', () => {
+    expect(buildBudget({ snapshot: snapshot(60), usageCache: usageCache(72, NOW - HOUR_MS), history: [], now: NOW }).limits[0]?.left).toBe(40)
   })
 
   test('reads only the 5-hour limit into the ledger', () => {

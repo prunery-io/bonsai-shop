@@ -18,7 +18,7 @@ import {
   formatClock,
   formatDuration,
   formatTokens,
-  parseTrayCache,
+  parseUsageCache,
   toSnapshot,
   updateBaselines,
 } from '../hooks/usage'
@@ -65,26 +65,26 @@ describe('forecast', () => {
 
 describe('rows', () => {
   test('colors amber from 75% and adds the run-out tail', () => {
-    const [row] = buildRows({ snapshot: weeklySnapshot(83, 29.2), samples: [], baselines: [], tray: null, now: NOW })
+    const [row] = buildRows({ snapshot: weeklySnapshot(83, 29.2), samples: [], baselines: [], usageCache: null, now: NOW })
 
     expect(row?.color).toBe('amber')
     expect(row && buildRowText(row, NOW)).toBe('7d 83% (1d 5h) out in 1d 4h')
   })
 
   test('colors red when the projection passes 130%', () => {
-    const [row] = buildRows({ snapshot: weeklySnapshot(60, 120), samples: [], baselines: [], tray: null, now: NOW })
+    const [row] = buildRows({ snapshot: weeklySnapshot(60, 120), samples: [], baselines: [], usageCache: null, now: NOW })
 
     expect(row?.color).toBe('red')
   })
 
-  test('adds per-model rows from a fresh tray cache only', () => {
-    const tray = {
+  test('adds per-model rows from a fresh usage cache only', () => {
+    const usageCache = {
       fetchedAt: NOW - 60_000,
       buckets: [{ kind: 'weekly_scoped', label: 'Fable', percent: 16, color: 'green' as const, resetsAt: null, runOutAt: null }],
     }
 
-    const fresh = buildRows({ snapshot: weeklySnapshot(10, 100), samples: [], baselines: [], tray, now: NOW })
-    const stale = buildRows({ snapshot: weeklySnapshot(10, 100), samples: [], baselines: [], tray, now: NOW + HOUR_MS })
+    const fresh = buildRows({ snapshot: weeklySnapshot(10, 100), samples: [], baselines: [], usageCache, now: NOW })
+    const stale = buildRows({ snapshot: weeklySnapshot(10, 100), samples: [], baselines: [], usageCache, now: NOW + HOUR_MS })
 
     expect(fresh.map(row => row.label)).toEqual(['7d', 'Fable'])
     expect(stale.map(row => row.label)).toEqual(['7d'])
@@ -94,7 +94,7 @@ describe('rows', () => {
     const first = weeklySnapshot(80, 29.2)
     const baselines = updateBaselines([], first.limits)
 
-    const [row] = buildRows({ snapshot: weeklySnapshot(83, 29.2), samples: [], baselines, tray: null, now: NOW })
+    const [row] = buildRows({ snapshot: weeklySnapshot(83, 29.2), samples: [], baselines, usageCache: null, now: NOW })
 
     expect(row?.burn).toBe(3)
   })
@@ -102,7 +102,7 @@ describe('rows', () => {
 
 describe('pace', () => {
   test('places the weekly example about 83% through its window', () => {
-    const [row] = buildRows({ snapshot: weeklySnapshot(83, 29.2), samples: [], baselines: [], tray: null, now: NOW })
+    const [row] = buildRows({ snapshot: weeklySnapshot(83, 29.2), samples: [], baselines: [], usageCache: null, now: NOW })
 
     expect(row && Number(findElapsedFraction(row, NOW)?.toFixed(3))).toBe(0.826)
   })
@@ -128,7 +128,7 @@ describe('pace', () => {
 
 describe('runway', () => {
   test('ends the projection at the ceiling with a dot when the limit runs out', () => {
-    const [row] = buildRows({ snapshot: weeklySnapshot(83, 29.2), samples: [], baselines: [], tray: null, now: NOW })
+    const [row] = buildRows({ snapshot: weeklySnapshot(83, 29.2), samples: [], baselines: [], usageCache: null, now: NOW })
 
     const svg = row ? buildRunwaySvg({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' }) : null
 
@@ -138,21 +138,21 @@ describe('runway', () => {
   })
 
   test('ends the projection at reset when the limit lasts', () => {
-    const [row] = buildRows({ snapshot: weeklySnapshot(40, 30), samples: [], baselines: [], tray: null, now: NOW })
+    const [row] = buildRows({ snapshot: weeklySnapshot(40, 30), samples: [], baselines: [], usageCache: null, now: NOW })
 
     expect(row && buildRunwaySvg({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).not.toContain('<circle class="halo"')
     expect(row && buildRunwayAlt({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).toBe('7d limit at 40%, resets Sat 12:00pm, on pace for 49% by reset')
   })
 
   test('says used up once the limit is gone', () => {
-    const [row] = buildRows({ snapshot: weeklySnapshot(100, 30), samples: [], baselines: [], tray: null, now: NOW })
+    const [row] = buildRows({ snapshot: weeklySnapshot(100, 30), samples: [], baselines: [], usageCache: null, now: NOW })
 
     expect(row && buildRunwayAlt({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).toBe('7d limit at 100%, resets Sat 12:00pm, used up')
     expect(row && buildRunwaySvg({ row, now: NOW, timeZone: ZONE, layout: COMPACT_CARD, emphasis: 'plain' })).toContain('>used up<')
   })
 
   test('shortens the facts on the compact card', () => {
-    const [row] = buildRows({ snapshot: weeklySnapshot(83, 29.2), samples: [], baselines: [], tray: null, now: NOW })
+    const [row] = buildRows({ snapshot: weeklySnapshot(83, 29.2), samples: [], baselines: [], usageCache: null, now: NOW })
 
     const svg = row ? buildRunwaySvg({ row, now: NOW, timeZone: ZONE, layout: COMPACT_CARD, emphasis: 'plain' }) : null
 
@@ -162,11 +162,11 @@ describe('runway', () => {
   })
 
   test('rings and names the card for the model in use', () => {
-    const tray = {
+    const usageCache = {
       fetchedAt: NOW - 60_000,
       buckets: [{ kind: 'weekly_scoped', label: 'Fable', percent: 16, color: 'green' as const, resetsAt: NOW + 50 * HOUR_MS, runOutAt: null }],
     }
-    const [weekly, fable] = buildRows({ snapshot: weeklySnapshot(10, 100), samples: [], baselines: [], tray, now: NOW })
+    const [weekly, fable] = buildRows({ snapshot: weeklySnapshot(10, 100), samples: [], baselines: [], usageCache, now: NOW })
 
     expect(weekly && findCardEmphasis(weekly, 'Fable 5.1')).toBe('plain')
     expect(fable && findCardEmphasis(fable, 'Opus 5.5')).toBe('plain')
@@ -178,11 +178,11 @@ describe('runway', () => {
   })
 
   test('draws nothing without a reset time', () => {
-    const tray = {
+    const usageCache = {
       fetchedAt: NOW - 60_000,
       buckets: [{ kind: 'weekly_scoped', label: 'Fable', percent: 16, color: 'green' as const, resetsAt: null, runOutAt: null }],
     }
-    const rows = buildRows({ snapshot: weeklySnapshot(10, 100), samples: [], baselines: [], tray, now: NOW })
+    const rows = buildRows({ snapshot: weeklySnapshot(10, 100), samples: [], baselines: [], usageCache, now: NOW })
 
     expect(rows[1] && buildRunwaySvg({ row: rows[1], now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).toBeNull()
   })
@@ -303,7 +303,7 @@ describe('loading strip', () => {
 
 describe('alerts', () => {
   test('toasts only the highest new threshold and remembers both', () => {
-    const rows = buildRows({ snapshot: weeklySnapshot(92, 10), samples: [], baselines: [], tray: null, now: NOW })
+    const rows = buildRows({ snapshot: weeklySnapshot(92, 10), samples: [], baselines: [], usageCache: null, now: NOW })
 
     const alerts = buildAlerts({ rows, alerted: [], now: NOW })
 
@@ -323,16 +323,16 @@ describe('inputs', () => {
     expect(result.limits).toEqual([{ kind: 'five_hour', label: '5hr', percent: 23.5, resetsAt: NOW + 2 * HOUR_MS }])
   })
 
-  test('parses the tray cache and rejects junk', () => {
+  test('parses the usage cache and rejects junk', () => {
     const text = JSON.stringify({
       fetchedAt: NOW / 1000,
       buckets: [{ kind: 'weekly_scoped', label: 'Fable', percent: 16, color: 'amber', resetsAt: 1, forecast: { runOutAt: 2 } }],
     })
 
-    expect(parseTrayCache(text)?.buckets[0]).toEqual({
+    expect(parseUsageCache(text)?.buckets[0]).toEqual({
       kind: 'weekly_scoped', label: 'Fable', percent: 16, color: 'amber', resetsAt: 1000, runOutAt: 2000,
     })
-    expect(parseTrayCache('{')).toBeNull()
+    expect(parseUsageCache('{')).toBeNull()
   })
 
   test('keeps an hour of session samples', () => {

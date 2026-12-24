@@ -1,6 +1,6 @@
 import type { SessionUsage } from 'claude-code'
 
-import type { Alerted, Baseline, Color, Limit, Row, Sample, Snapshot, TrayBucket, TrayCache } from '../types'
+import type { Alerted, Baseline, Color, Limit, Row, Sample, Snapshot, UsageBucket, UsageCache } from '../types'
 
 export type UsageFigures = Pick<SessionUsage, 'context' | 'rateLimits'>
 
@@ -28,13 +28,13 @@ const SAME_WINDOW_MS = 120_000
 const RECENT_MS = 30 * MINUTE_MS
 const MIN_RECENT_SPAN_MS = 10 * MINUTE_MS
 const SAMPLE_KEEP_MS = 60 * MINUTE_MS
-const TRAY_MAX_AGE_MS = 10 * MINUTE_MS
+const CACHE_MAX_AGE_MS = 10 * MINUTE_MS
 const ALERT_THRESHOLDS = [75, 90]
 
-const WINDOWS: Record<string, { label: string; hours: number; floorHours: number; trayKind: string }> = {
-  [SESSION_KIND]: { label: SESSION_LABEL, hours: 5, floorHours: 0.5, trayKind: 'session' },
-  seven_day: { label: '7d', hours: 168, floorHours: 12, trayKind: 'weekly_all' },
-  weekly_scoped: { label: '7d', hours: 168, floorHours: 12, trayKind: 'weekly_scoped' },
+const WINDOWS: Record<string, { label: string; hours: number; floorHours: number; cacheKind: string }> = {
+  [SESSION_KIND]: { label: SESSION_LABEL, hours: 5, floorHours: 0.5, cacheKind: 'session' },
+  seven_day: { label: '7d', hours: 168, floorHours: 12, cacheKind: 'weekly_all' },
+  weekly_scoped: { label: '7d', hours: 168, floorHours: 12, cacheKind: 'weekly_scoped' },
 }
 
 const COLOR_RANK: Record<Color, number> = { green: 0, amber: 1, red: 2 }
@@ -155,7 +155,7 @@ const toColor = (value: unknown): Color => (value === 'amber' || value === 'red'
 
 const toEpochMs = (seconds: unknown): number | null => (typeof seconds === 'number' ? seconds * 1000 : null)
 
-const toTrayBucket = (raw: Record<string, unknown>): TrayBucket => {
+const toUsageBucket = (raw: Record<string, unknown>): UsageBucket => {
   const forecastRaw = (raw['forecast'] ?? {}) as Record<string, unknown>
   return {
     kind: String(raw['kind']),
@@ -167,25 +167,25 @@ const toTrayBucket = (raw: Record<string, unknown>): TrayBucket => {
   }
 }
 
-export const parseTrayCache = (text: string): TrayCache | null => {
+export const parseUsageCache = (text: string): UsageCache | null => {
   try {
     const raw = JSON.parse(text) as Record<string, unknown>
     const fetchedAt = toEpochMs(raw['fetchedAt'])
     if (fetchedAt === null || !Array.isArray(raw['buckets'])) {
       return null
     }
-    return { fetchedAt, buckets: (raw['buckets'] as Record<string, unknown>[]).map(toTrayBucket) }
+    return { fetchedAt, buckets: (raw['buckets'] as Record<string, unknown>[]).map(toUsageBucket) }
   } catch {
     return null
   }
 }
 
-export const isTrayFresh = (tray: TrayCache | null, now: number): tray is TrayCache =>
-  tray !== null && now - tray.fetchedAt <= TRAY_MAX_AGE_MS
+export const isCacheFresh = (usageCache: UsageCache | null, now: number): usageCache is UsageCache =>
+  usageCache !== null && now - usageCache.fetchedAt <= CACHE_MAX_AGE_MS
 
-export const findTrayBucket = (args: { tray: TrayCache | null; kind: string; now: number }): TrayBucket | undefined => {
-  const trayKind = WINDOWS[args.kind]?.trayKind
-  return isTrayFresh(args.tray, args.now) ? args.tray.buckets.find(bucket => bucket.kind === trayKind) : undefined
+export const findUsageBucket = (args: { usageCache: UsageCache | null; kind: string; now: number }): UsageBucket | undefined => {
+  const cacheKind = WINDOWS[args.kind]?.cacheKind
+  return isCacheFresh(args.usageCache, args.now) ? args.usageCache.buckets.find(bucket => bucket.kind === cacheKind) : undefined
 }
 
 const findWindowStart = (kind: string, resetsAt: number | null): number | null => {
@@ -196,18 +196,18 @@ const findWindowStart = (kind: string, resetsAt: number | null): number | null =
   return resetsAt - window.hours * HOUR_MS
 }
 
-const buildLimitRow = (args: { limit: Limit; samples: readonly Sample[]; baselines: readonly Baseline[]; tray: TrayCache | null; now: number }): Row => {
+const buildLimitRow = (args: { limit: Limit; samples: readonly Sample[]; baselines: readonly Baseline[]; usageCache: UsageCache | null; now: number }): Row => {
   const { limit, now } = args
   const resetsAt = limit.resetsAt
   const outlook = resetsAt === null ? null : forecast({ kind: limit.kind, percent: limit.percent, resetsAt, now, samples: args.samples })
-  const trayColor = findTrayBucket({ tray: args.tray, kind: limit.kind, now })?.color
+  const cachedColor = findUsageBucket({ usageCache: args.usageCache, kind: limit.kind, now })?.color
   const baseline = args.baselines.find(base => base.kind === limit.kind && resetsAt !== null && isSameWindow(base.resetsAt, resetsAt))
   return {
     key: limit.kind,
     kind: limit.kind,
     label: limit.label,
     percent: limit.percent,
-    color: worstColor([colorByPercent(limit.percent), colorByProjection(outlook?.projectedAtReset ?? null), trayColor ?? 'green']),
+    color: worstColor([colorByPercent(limit.percent), colorByProjection(outlook?.projectedAtReset ?? null), cachedColor ?? 'green']),
     resetsAt,
     windowStartAt: findWindowStart(limit.kind, resetsAt),
     runOutAt: outlook?.runOutAt ?? null,
@@ -216,7 +216,7 @@ const buildLimitRow = (args: { limit: Limit; samples: readonly Sample[]; baselin
   }
 }
 
-const buildScopedRow = (bucket: TrayBucket, now: number): Row => {
+const buildScopedRow = (bucket: UsageBucket, now: number): Row => {
   const resetsAt = bucket.resetsAt
   const outlook = resetsAt === null ? null : forecast({ kind: bucket.kind, percent: bucket.percent, resetsAt, now, samples: [] })
   return {
@@ -233,10 +233,10 @@ const buildScopedRow = (bucket: TrayBucket, now: number): Row => {
   }
 }
 
-export const buildRows = (args: { snapshot: Snapshot; samples: readonly Sample[]; baselines: readonly Baseline[]; tray: TrayCache | null; now: number }): Row[] => {
+export const buildRows = (args: { snapshot: Snapshot; samples: readonly Sample[]; baselines: readonly Baseline[]; usageCache: UsageCache | null; now: number }): Row[] => {
   const limitRows = args.snapshot.limits.map(limit => buildLimitRow({ ...args, limit }))
-  const scopedRows = isTrayFresh(args.tray, args.now)
-    ? args.tray.buckets.filter(bucket => bucket.kind === 'weekly_scoped').map(bucket => buildScopedRow(bucket, args.now))
+  const scopedRows = isCacheFresh(args.usageCache, args.now)
+    ? args.usageCache.buckets.filter(bucket => bucket.kind === 'weekly_scoped').map(bucket => buildScopedRow(bucket, args.now))
     : []
   return [...limitRows, ...scopedRows]
 }
