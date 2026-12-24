@@ -28,7 +28,7 @@ export async function readLine($) {
 export async function updateLine($, fn) {
   return update($, lineAtom, fn)
 }
-// What the quota mod says is left of the plan's limits and what steps cost, or undefined without it.
+// What Quota says is left of the plan's limits and what steps cost, or undefined without it.
 // Only quota writes it
 export async function readBudget($) {
   return (await $.state.get({ plugin: 'quota', key: 'budget' })).value

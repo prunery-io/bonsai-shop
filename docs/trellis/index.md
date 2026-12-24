@@ -39,6 +39,7 @@ Then start a new session. Trellis runs Shears' reviewers as its passes and Shear
 - **Chrome or Edge** Already installed. Trellis uses it to build PDFs, GIFs and video, and to scrub screenshots. Nothing extra gets downloaded.
 - **gh or glab** Only for Open PR, PR status and attaching a montage, signed in with your own login.
 - **Codex CLI** Only for Stitch with GPT on a tone, signed in with your own login.
+- **Quota** Only to pause before a step that would run past your plan's limit. It's a separate plugin: `/plugin install quota@bonsai-shop`. See [Quota](../quota/index.md#with-trellis).
 - **Claude Desktop** For the app and the bar. In a terminal nothing draws, and `/trellis` answers in text.
 
 <!-- kicker: Step 2 -->

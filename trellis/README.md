@@ -51,9 +51,9 @@ A session moves through Work, Checks and Done. Work ends when you press **Done**
 
 ### Pausing Near a Plan Limit
 
-With the quota mod loaded beside it, Trellis pauses before a step that would run past your plan's usage limit. Trellis doesn't ship quota, and without it the line never checks a limit.
+With [Quota](../quota) installed too, Trellis pauses before a step that would run past your plan's usage limit. Quota is a separate plugin in the shop: `/plugin install quota@bonsai-shop`. There's nothing to turn on, and without it the line never checks a limit.
 
-The line stops when the next step usually takes more of the 5-hour limit than you have left, or when any limit is down to its last 2%. The card says how much is left, what the step usually takes and when the limit resets. **Continue** goes ahead, and that limit doesn't stop the line again until it resets. Pieces draw on the limit together, so a piece's next check has to fit with every running piece counted. A piece that stops there reads **Near your limit**.
+The line stops when the next step usually takes more of the 5-hour limit than you have left, or when the 5-hour or weekly limit is down to its last 2%. The card says how much is left, what the step usually takes and when the limit resets. **Continue** goes ahead, and that limit doesn't stop the line again until it resets. Pieces draw on the limit together, so a piece's next check has to fit with every running piece counted. A piece that stops there reads **Near your limit**.
 
 ### The Slim View
 

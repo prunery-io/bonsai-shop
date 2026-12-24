@@ -9,7 +9,7 @@ import { summary } from '../hooks/summary.mjs'
 const NOW = new Date(2026, 9, 16, 12, 0).getTime()
 const HOUR = 3_600_000
 const budget = (left, { typical = null, byLabel = {}, resetsAt = NOW + 2 * HOUR, others = [] } = {}) => ({
-  limits: [{ kind: 'five_hour', label: '5hr', left, resetsAt }, ...others],
+  limits: [{ kind: 'five_hour', label: '5-hour', left, resetsAt }, ...others],
   prices: { typical, byLabel },
 })
 const over = (b, at = {}) => overLimit(b, { label: 'Commit', now: NOW, ...at })
@@ -23,7 +23,7 @@ test('Without quota, or with something else under its name, nothing stops the li
 test('A step that fits goes, and one that costs more than is left stops with both numbers', () => {
   assert.equal(over(budget(5, { typical: 5 })), null)
   assert.deepEqual(over(budget(4, { typical: 5 })), {
-    why: 'Your 5hr limit has 4% left, and Commit usually takes about 5%. It resets at 2:00pm',
+    why: 'Your 5-hour limit has 4% left, and Commit usually takes about 5%. It resets at 2:00pm',
     resetsAt: NOW + 2 * HOUR,
   })
 })
@@ -36,19 +36,19 @@ test("A step's own price comes before the usual one", () => {
 
 test('A limit with 2% left stops anything, a step with no price and the work too', () => {
   assert.equal(over(budget(3)), null)
-  assert.equal(over(budget(2)).why, 'Your 5hr limit has 2% left. It resets at 2:00pm')
+  assert.equal(over(budget(2)).why, 'Your 5-hour limit has 2% left. It resets at 2:00pm')
   assert.ok(over(budget(1.5), { label: null }))
 })
 
 test('The weekly limit stops the line when it is nearly out, and is never priced', () => {
-  const week = left => ({ kind: 'seven_day', label: '7d', left, resetsAt: NOW + 48 * HOUR })
+  const week = left => ({ kind: 'seven_day', label: 'weekly', left, resetsAt: NOW + 48 * HOUR })
   assert.equal(over(budget(50, { typical: 5, others: [week(3)] })), null)
-  assert.equal(over(budget(50, { typical: 5, others: [week(1)] })).why, 'Your 7d limit has 1% left. It resets Sunday at 12:00pm')
+  assert.equal(over(budget(50, { typical: 5, others: [week(1)] })).why, 'Your weekly limit has 1% left. It resets Sunday at 12:00pm')
 })
 
 test('A limit that has reset since the last reading stops nothing', () => {
   assert.equal(over(budget(0, { resetsAt: NOW })), null)
-  assert.equal(over(budget(0, { resetsAt: null })).why, 'Your 5hr limit has 0% left')
+  assert.equal(over(budget(0, { resetsAt: null })).why, 'Your 5-hour limit has 0% left')
 })
 
 test('Pieces running together each need their share', () => {
@@ -77,7 +77,7 @@ test('Going past a limit holds until it resets, and the next one stops the line 
 
 test('The bar says why the line paused, with Continue', () => {
   const line = { ...blankLine(), phase: 'checks', steps: [makeStep({ text: 'Run the gates' })] }
-  assert.deepEqual(summary(pauseAtLimit(line, { why: 'Your 5hr limit has 2% left', resetsAt: NOW })), {
-    stage: 'Paused near your limit', note: 'Your 5hr limit has 2% left', tone: 'warning', action: 'continue', pageAction: 'continue',
+  assert.deepEqual(summary(pauseAtLimit(line, { why: 'Your 5-hour limit has 2% left', resetsAt: NOW })), {
+    stage: 'Paused near your limit', note: 'Your 5-hour limit has 2% left', tone: 'warning', action: 'continue', pageAction: 'continue',
   })
 })

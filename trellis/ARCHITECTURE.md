@@ -33,7 +33,7 @@ Files that outlive a session live under `~/.claude/trellis/`. Modules named `*-f
 
 ### Plan Limits
 
-`limits.mjs` is pure: `overLimit` takes a budget and the next step's name, and answers with the limit that step would run past and why, or null. The budget is the quota mod's `budget` value in `$.state`, which any mod can read and only quota writes:
+`limits.mjs` is pure: `overLimit` takes a budget and the next step's name, and answers with the limit that step would run past and why, or null. The budget is the [Quota](../quota) plugin's `budget` value in `$.state`, which any plugin can read and only Quota writes:
 
 ```ts
 type Budget = {
@@ -42,7 +42,7 @@ type Budget = {
 }
 ```
 
-`left` is in points of that limit and prices are in points of the `five_hour` one, so only that limit is compared with a price. The rest stop the line when they're nearly out. `limitAhead` in `checks.mjs` asks before each main-line step, before work that waited behind its moves, before pieces start, and before a piece's next check. The main line waits on `limit` and a piece is held with its own `limit`. Going past one keeps its reset time in `passedLimit`, which is how the steps after it know not to stop. With no budget to read, every answer is null.
+`label` reads mid-sentence, like `5-hour` or `weekly`. `left` is in points of that limit and prices are in points of the `five_hour` one, so only that limit is compared with a price. The rest stop the line when they're nearly out. `limitAhead` in `checks.mjs` asks before each main-line step, before work that waited behind its moves, before pieces start, and before a piece's next check. The main line waits on `limit` and a piece is held with its own `limit`. Going past one keeps its reset time in `passedLimit`, which is how the steps after it know not to stop. With no budget to read, every answer is null.
 
 ### Lanes
 

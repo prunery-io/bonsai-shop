@@ -2224,12 +2224,12 @@ test('A lane held while the one before it starts stays put', { options: { always
   l.app.close()
 })
 
-// What the quota mod publishes, as Trellis reads it. The test moves `left` as a session would
+// What Quota publishes, as Trellis reads it. The test moves `left` as a session would
 function quota(on, start) {
   const budget = { left: start, price: 5, resetsAt: Date.now() + 3_600_000 }
   on('state.get', { plugin: 'quota', key: 'budget' }, () => ({
     value: {
-      value: { limits: [{ kind: 'five_hour', label: '5hr', left: budget.left, resetsAt: budget.resetsAt }], prices: { typical: budget.price, byLabel: {} } },
+      value: { limits: [{ kind: 'five_hour', label: '5-hour', left: budget.left, resetsAt: budget.resetsAt }], prices: { typical: budget.price, byLabel: {} } },
       version: 1,
     },
   }))
@@ -2255,7 +2255,7 @@ test('The line pauses before a step the limit has no room for, and Continue goes
   expect(sent.length).toBe(1)
   expect(app.last().line.waiting).toBe('limit')
   expect(app.last().summary).toMatchObject({ stage: 'Paused near your limit', pageLabel: 'Continue' })
-  expect(app.last().summary.note).toContain('Your 5hr limit has 3% left, and Read the diff usually takes about 5%')
+  expect(app.last().summary.note).toContain('Your 5-hour limit has 3% left, and Read the diff usually takes about 5%')
 
   // Gone past once, the step after it goes out too
   app.send({ type: 'act', action: 'continue', lineKey: app.last().line.key })
