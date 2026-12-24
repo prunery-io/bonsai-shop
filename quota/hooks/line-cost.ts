@@ -1,6 +1,6 @@
 import type { Budget, Ledger, LedgerEntry, Limit, Prices, Reading, Snapshot, StepCost, TrellisLine, UsageCache } from '../types'
 
-import { SESSION_KIND, findSessionLimit, findUsageBucket, formatClock, formatPercent, isSameWindow } from './usage'
+import { SESSION_KIND, describeLimit, findSessionLimit, findUsageBucket, formatClock, formatPercent, isSameWindow, nameLimit } from './usage'
 
 export type Outlook = { stepCount: number; percent: number; isAtLeast: boolean }
 
@@ -118,7 +118,7 @@ const findHighestPercent = ({ limit, usageCache, now }: { limit: Limit; usageCac
 export const buildBudget = (args: { snapshot: Snapshot; usageCache: UsageCache | null; history: readonly StepCost[]; now: number }): Budget => ({
   limits: args.snapshot.limits.map(limit => ({
     kind: limit.kind,
-    label: limit.label,
+    label: nameLimit(limit).toLowerCase(),
     left: Math.max(0, 100 - findHighestPercent({ limit, usageCache: args.usageCache, now: args.now })),
     resetsAt: limit.resetsAt,
   })),
@@ -158,7 +158,7 @@ export const buildOutlookNote = (args: { outlook: Outlook; budget: Budget; now: 
   const steps = `${outlook.stepCount} ${outlook.stepCount === 1 ? 'step' : 'steps'} left in Trellis`
   const isTight = outlook.percent > session.left
   const fit = isTight ? `You have ${formatPercent(session.left)} until ${resets}` : `Fits before the ${resets} reset`
-  return { text: `${steps}, ${formatOutlookCost(outlook)} of your ${session.label} limit. ${fit}.`, isTight }
+  return { text: `${steps}, ${formatOutlookCost(outlook)} of your ${describeLimit(session)}. ${fit}.`, isTight }
 }
 
 export const listLineCosts = (ledger: Ledger, line: TrellisLine): StepCost[] =>

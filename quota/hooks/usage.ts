@@ -14,11 +14,15 @@ export type ForecastInput = {
   samples: readonly Sample[]
 }
 
+type LimitLabel = Pick<Limit, 'kind' | 'label'>
+
 export type Alert = { key: string; expiresAt: number; text: string | null }
 
 export const BAR_CELLS = 20
 export const SESSION_KIND = 'five_hour'
-export const SESSION_LABEL = '5hr'
+export const SCOPED_KIND = 'weekly_scoped'
+export const SESSION_NAME = '5-hour'
+export const PLAN_LIMIT_COUNT = 2
 
 const HOUR_MS = 3_600_000
 const DAY_MS = 24 * HOUR_MS
@@ -28,13 +32,13 @@ const SAME_WINDOW_MS = 120_000
 const RECENT_MS = 30 * MINUTE_MS
 const MIN_RECENT_SPAN_MS = 10 * MINUTE_MS
 const SAMPLE_KEEP_MS = 60 * MINUTE_MS
-const CACHE_MAX_AGE_MS = 10 * MINUTE_MS
+export const CACHE_MAX_AGE_MS = 10 * MINUTE_MS
 const ALERT_THRESHOLDS = [75, 90]
 
-const WINDOWS: Record<string, { label: string; hours: number; floorHours: number; cacheKind: string }> = {
-  [SESSION_KIND]: { label: SESSION_LABEL, hours: 5, floorHours: 0.5, cacheKind: 'session' },
-  seven_day: { label: '7d', hours: 168, floorHours: 12, cacheKind: 'weekly_all' },
-  weekly_scoped: { label: '7d', hours: 168, floorHours: 12, cacheKind: 'weekly_scoped' },
+const WINDOWS: Record<string, { label: string; hours: number; floorHours: number; cacheKind: string; name?: string }> = {
+  [SESSION_KIND]: { label: '5hr', hours: 5, floorHours: 0.5, cacheKind: 'session', name: SESSION_NAME },
+  seven_day: { label: '7d', hours: 168, floorHours: 12, cacheKind: 'weekly_all', name: 'Weekly' },
+  [SCOPED_KIND]: { label: '7d', hours: 168, floorHours: 12, cacheKind: SCOPED_KIND },
 }
 
 const COLOR_RANK: Record<Color, number> = { green: 0, amber: 1, red: 2 }
@@ -233,12 +237,14 @@ const buildScopedRow = (bucket: UsageBucket, now: number): Row => {
   }
 }
 
+export const buildScopedRows = (usageCache: UsageCache | null, now: number): Row[] =>
+  isCacheFresh(usageCache, now)
+    ? usageCache.buckets.filter(bucket => bucket.kind === SCOPED_KIND).map(bucket => buildScopedRow(bucket, now))
+    : []
+
 export const buildRows = (args: { snapshot: Snapshot; samples: readonly Sample[]; baselines: readonly Baseline[]; usageCache: UsageCache | null; now: number }): Row[] => {
   const limitRows = args.snapshot.limits.map(limit => buildLimitRow({ ...args, limit }))
-  const scopedRows = isCacheFresh(args.usageCache, args.now)
-    ? args.usageCache.buckets.filter(bucket => bucket.kind === 'weekly_scoped').map(bucket => buildScopedRow(bucket, args.now))
-    : []
-  return [...limitRows, ...scopedRows]
+  return [...limitRows, ...buildScopedRows(args.usageCache, args.now)]
 }
 
 export type BarSegment = { text: string; isFilled: boolean }
@@ -284,10 +290,29 @@ export const formatDuration = (ms: number): string => {
   return `${minutes}m`
 }
 
+const countUnits = (count: number, unit: string): string => (count === 0 ? '' : `${count} ${unit}${count === 1 ? '' : 's'}`)
+
+// A screen reader says "1d 4h" as letters
+export const formatDurationInWords = (ms: number): string => {
+  const minutes = Math.floor(ms / MINUTE_MS)
+  const hours = Math.floor(ms / HOUR_MS)
+  if (minutes < 1) {
+    return 'under a minute'
+  }
+  const parts = hours >= 24
+    ? [countUnits(Math.floor(hours / 24), 'day'), countUnits(hours % 24, 'hour')]
+    : [countUnits(hours, 'hour'), countUnits(minutes % 60, 'minute')]
+  return parts.filter(part => part !== '').join(' ')
+}
+
+export const nameLimit = ({ kind, label }: LimitLabel): string => WINDOWS[kind]?.name ?? label
+
+export const describeLimit = (limit: LimitLabel): string => `${nameLimit(limit)} limit`
+
 const USED_UP = 'used up'
 
-export const describeRunOut = (runOutAt: number, now: number): string =>
-  runOutAt <= now ? USED_UP : `runs out in ${formatDuration(runOutAt - now)}`
+export const describeRunOutInWords = (runOutAt: number, now: number): string =>
+  runOutAt <= now ? USED_UP : `runs out in ${formatDurationInWords(runOutAt - now)}`
 
 export const describeRunOutBriefly = (runOutAt: number, now: number): string =>
   runOutAt <= now ? USED_UP : `out in ${formatDuration(runOutAt - now)}`
@@ -379,12 +404,12 @@ const alertKey = (row: Row, threshold: number): string =>
 
 const buildAlertText = (row: Row, threshold: number, now: number): string => {
   if (row.runOutAt !== null) {
-    return `${row.label} limit passed ${threshold}%, ${describeRunOut(row.runOutAt, now)}`
+    return `${describeLimit(row)} passed ${threshold}%, ${describeRunOutInWords(row.runOutAt, now)}`
   }
   if (row.resetsAt !== null) {
-    return `${row.label} limit passed ${threshold}%, resets in ${formatDuration(row.resetsAt - now)}`
+    return `${describeLimit(row)} passed ${threshold}%, resets in ${formatDurationInWords(row.resetsAt - now)}`
   }
-  return `${row.label} limit passed ${threshold}%`
+  return `${describeLimit(row)} passed ${threshold}%`
 }
 
 const buildRowAlerts = (args: { row: Row; alerted: readonly Alerted[]; now: number }): Alert[] => {

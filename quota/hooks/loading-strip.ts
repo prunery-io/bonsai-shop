@@ -5,7 +5,6 @@ import { buildSvg, drawFrame } from './brand'
 import { COMPACT_CARD, buildCardStyle } from './runway'
 import { TOP_BAR_BASELINE, TOP_BAR_HEIGHT, TOP_BAR_PAD, TOP_BAR_STYLE, drawTopBarFrame } from './topbar'
 
-const PLACEHOLDER_CARDS = 3
 const SWEEP_WIDTH = 140
 const SWEEP_PLAYS = 2
 const TITLE = 'Waiting for your first reply'
@@ -49,8 +48,8 @@ const drawPlaceholderCard = (layout: StripLayout, index: number): string => {
   ].join('')
 }
 
-const drawDefs = (layout: StripLayout): string => {
-  const cardClips = Array.from({ length: PLACEHOLDER_CARDS }, (_, index) => {
+const drawDefs = (layout: StripLayout, cardCount: number): string => {
+  const cardClips = Array.from({ length: cardCount }, (_, index) => {
     const { x, y } = findCardCorner(layout, index)
     return `<rect x="${x + 1}" y="${y + 1}" width="${layout.cardWidth - 2}" height="${COMPACT_CARD.height - 2}" rx="${COMPACT_CARD.radius}"/>`
   }).join('')
@@ -65,16 +64,16 @@ const drawDefs = (layout: StripLayout): string => {
   ].join('')
 }
 
-export const buildLoadingStrip = (width: number): string => {
-  const layout = layOutStrip({ width, cardCount: PLACEHOLDER_CARDS })
+export const buildLoadingStrip = (args: { width: number; cardCount: number }): string => {
+  const layout = layOutStrip(args)
   return buildSvg({
     width: layout.width,
     height: layout.height,
     style: buildStyle(layout),
     body: [
-      drawDefs(layout),
+      drawDefs(layout, args.cardCount),
       drawWaitingBar(layout),
-      ...Array.from({ length: PLACEHOLDER_CARDS }, (_, index) => drawPlaceholderCard(layout, index)),
+      ...Array.from({ length: args.cardCount }, (_, index) => drawPlaceholderCard(layout, index)),
       `<g clip-path="url(#cards)"><rect class="sweep" x="0" y="${layout.cardsTop}" width="${SWEEP_WIDTH}" height="${layout.height - layout.cardsTop}" fill="url(#shine)"/></g>`,
     ].join(''),
   })

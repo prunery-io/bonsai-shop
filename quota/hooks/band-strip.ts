@@ -7,7 +7,8 @@ import type { TopBar } from './topbar'
 
 const STRIP_GAP = 8
 
-const MIN_CARD_WIDTH = 200
+// Room for the longest reset date beside the longest run-out
+const MIN_CARD_WIDTH = 216
 
 export type StripCard = { alt: string; draw: (width: number) => string }
 

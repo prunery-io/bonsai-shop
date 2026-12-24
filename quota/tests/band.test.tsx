@@ -64,10 +64,10 @@ test('the band shows a line on the terminal and compact cards on desktop', async
   const desktop = await $.ui.mount({ plugin: 'quota', surface: 'desktop', ...BAND })
   const strips = await desktop.findAll({ type: 'Svg' })
   expect(strips).toHaveLength(1)
-  expect(strips[0]?.props['alt']).toEqual(expect.stringMatching(/^Opus 5\.5, context 24%\. 5hr limit at 24%, resets .+, on pace for 56% by reset\. 7d limit at 83%, resets .+, runs out in 1d 4h$/))
+  expect(strips[0]?.props['alt']).toEqual(expect.stringMatching(/^Opus 5\.5, context 24%\. 5-hour limit at 24%, resets .+, on pace for 56% by reset\. Weekly limit at 83%, resets .+, runs out in 1 day 4 hours$/))
   expect(strips[0]?.props['source']).toContain('viewBox="0 0 1008 134"')
   await desktop.unmount()
-  expect(toasts).toEqual(['7d limit passed 75%, runs out in 1d 4h'])
+  expect(toasts).toEqual(['Weekly limit passed 75%, runs out in 1 day 4 hours'])
 })
 
 test('the desktop band shows a typed full reset date with a link to usage settings', { options: { fullResetExpires: '2026-10-22' } }, async ($, on) => {
@@ -107,6 +107,8 @@ test('the desktop band shows the loading strip until limits arrive', async ($, o
   const desktop = await $.ui.mount({ plugin: 'quota', surface: 'desktop', ...BAND })
   const strips = await desktop.findAll({ type: 'Svg' })
   expect(strips).toHaveLength(1)
+  expect(strips[0]?.props['source']).toContain('viewBox="0 0 1008 134"')
+  expect(String(strips[0]?.props['source']).match(/class="card"/g)).toHaveLength(2)
   expect(strips[0]?.props['alt']).toBe('Waiting for your first reply. Claude Code sends your limits with it.')
   await desktop.unmount()
 })
@@ -122,7 +124,7 @@ test('the pane draws a runway chart on desktop and a pace bar on the terminal', 
   await $.session.measure({ ...MEASURE, rateLimits: [...MEASURE.rateLimits], changed: [...MEASURE.changed] })
 
   const desktop = await $.ui.mount({ plugin: 'quota', surface: 'desktop', ...PANE })
-  expect((await desktop.find({ type: 'Svg' }))?.props['alt']).toMatch(/^5hr limit at 24%, resets .+, \+0% this session, on pace for 56% by reset$/)
+  expect((await desktop.find({ type: 'Svg' }))?.props['alt']).toMatch(/^5-hour limit at 24%, resets .+, \+0% this session, on pace for 56% by reset$/)
   await desktop.unmount()
 
   const terminal = await $.ui.mount({ plugin: 'quota', surface: 'terminal', ...PANE })
@@ -143,13 +145,13 @@ test('the terminal speaks in sentences to a screen reader', async ($, on) => {
 
   for (const site of [BAND, PANE]) {
     const view = await $.ui.mount({ plugin: 'quota', surface: 'terminal', ...site })
-    expect(await view.find({ type: 'Text', text: /5hr/ })).toBeDefined()
+    expect(await view.find({ type: 'Text', text: /5-hour/ })).toBeDefined()
     expect(await view.find({ type: 'Text', text: /[━─┃|]/ })).toBeUndefined()
     await view.unmount()
   }
   const band = await $.ui.mount({ plugin: 'quota', surface: 'terminal', ...BAND })
   expect(await band.find({ type: 'Text', text: 'Opus 5.5, context 24%' })).toBeDefined()
-  expect(await band.find({ type: 'Text', text: /^7d limit at 83%, resets .+, runs out in 1d 4h$/ })).toBeDefined()
+  expect(await band.find({ type: 'Text', text: /^Weekly limit at 83%, resets .+, runs out in 1 day 4 hours$/ })).toBeDefined()
   expect(await band.find({ type: 'Button', text: 'usage details' })).toBeDefined()
   await band.unmount()
 })

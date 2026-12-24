@@ -18,6 +18,16 @@ svg{--bg:#faf9f6;--ink:#1f1e1d;--mute:#6b6a66;--hair:#e6e4df;--fill:color-mix(in
 }
 `
 
+// High contrast takes the person's own colors, and the words carry the state
+const HIGH_CONTRAST = `
+@media (forced-colors:active){
+  svg{
+    --surface:Canvas;--ink:CanvasText;--mute:CanvasText;--hair:CanvasText;--control-edge:CanvasText;
+    --green:CanvasText;--teal:CanvasText;--brown:CanvasText;--bad:CanvasText;--ok-ink:CanvasText;--warn-ink:CanvasText;
+  }
+}
+`
+
 // Amber is too light to see as a line on a light card, so its lines take the ink its words do
 const TONES = [
   '.tone-green{--tone:var(--green);--tone-ink:var(--ok-ink);--tone-wash:var(--ok-wash)}',
@@ -47,7 +57,7 @@ export const drawFrame = (args: { className: string; width: number; height: numb
 export const buildSvg = (args: { width: number; height: number; style: string; body: string }): string =>
   [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${args.width} ${args.height}" width="${args.width}" height="${args.height}">`,
-    `<style>${fontFaces}${TOKENS}${APP_GROUNDS}${TONES}${args.style}</style>`,
+    `<style>${fontFaces}${TOKENS}${APP_GROUNDS}${HIGH_CONTRAST}${TONES}${args.style}</style>`,
     args.body,
     '</svg>',
   ].join('')

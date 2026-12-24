@@ -14,7 +14,7 @@ const METER_WIDTH = 56
 const METER_BLOCK = METER_WIDTH + 96
 const FOLDER_MAX = 28
 const CHAR_PX = 6.6
-const MIN_BRANCH_CHARS = 6
+const MIN_CLIPPED_CHARS = 6
 const ELLIPSIS = '&#8230;'
 const GAPS_PX = 26
 const NOT_MEASURED = 'context not measured yet'
@@ -38,14 +38,15 @@ const drawPlace = ({ model, place, width }: TopBar): string => {
   if (place === null) {
     return `<text x="${LOGO_TEXT_X}" y="${TOP_BAR_BASELINE}"><tspan class="model">${escapeText(model)}</tspan></text>`
   }
-  const folderChars = Math.min(place.dir.length, FOLDER_MAX)
-  const roomPx = width - TOP_BAR_PAD - LOGO_TEXT_X - METER_BLOCK - GAPS_PX - (model.length + folderChars) * CHAR_PX
-  const branchChars = Math.floor(roomPx / CHAR_PX)
-  const branch = place.branch === null || branchChars < MIN_BRANCH_CHARS ? '' : clipToMarkup(place.branch, branchChars)
+  const roomPx = width - TOP_BAR_PAD - LOGO_TEXT_X - METER_BLOCK - GAPS_PX
+  const roomChars = Math.floor(roomPx / CHAR_PX) - model.length
+  const folderChars = Math.max(MIN_CLIPPED_CHARS, Math.min(place.dir.length, FOLDER_MAX, roomChars))
+  const branchChars = roomChars - folderChars
+  const branch = place.branch === null || branchChars < MIN_CLIPPED_CHARS ? '' : clipToMarkup(place.branch, branchChars)
   return [
     `<text x="${LOGO_TEXT_X}" y="${TOP_BAR_BASELINE}">`,
     `<tspan class="model">${escapeText(model)}</tspan>`,
-    `<tspan class="folder" dx="14">${clipToMarkup(place.dir, FOLDER_MAX)}</tspan>`,
+    `<tspan class="folder" dx="14">${clipToMarkup(place.dir, folderChars)}</tspan>`,
     branch === '' ? '' : `<tspan class="branch" dx="10">${branch}</tspan>`,
     '</text>',
   ].join('')

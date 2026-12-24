@@ -17,6 +17,7 @@ import {
   forecast,
   formatClock,
   formatDuration,
+  formatDurationInWords,
   formatTokens,
   parseUsageCache,
   toSnapshot,
@@ -134,20 +135,20 @@ describe('runway', () => {
 
     expect(svg).toContain('<circle class="halo"')
     expect(svg).toContain('class="tone-amber"')
-    expect(row && buildRunwayAlt({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).toBe('7d limit at 83%, resets Sat 11:12am, runs out in 1d 4h')
+    expect(row && buildRunwayAlt({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).toBe('Weekly limit at 83%, resets Sat 11:12am, runs out in 1 day 4 hours')
   })
 
   test('ends the projection at reset when the limit lasts', () => {
     const [row] = buildRows({ snapshot: weeklySnapshot(40, 30), samples: [], baselines: [], usageCache: null, now: NOW })
 
     expect(row && buildRunwaySvg({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).not.toContain('<circle class="halo"')
-    expect(row && buildRunwayAlt({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).toBe('7d limit at 40%, resets Sat 12:00pm, on pace for 49% by reset')
+    expect(row && buildRunwayAlt({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).toBe('Weekly limit at 40%, resets Sat 12:00pm, on pace for 49% by reset')
   })
 
   test('says used up once the limit is gone', () => {
     const [row] = buildRows({ snapshot: weeklySnapshot(100, 30), samples: [], baselines: [], usageCache: null, now: NOW })
 
-    expect(row && buildRunwayAlt({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).toBe('7d limit at 100%, resets Sat 12:00pm, used up')
+    expect(row && buildRunwayAlt({ row, now: NOW, timeZone: ZONE, layout: FULL_CARD, emphasis: 'plain' })).toBe('Weekly limit at 100%, resets Sat 12:00pm, used up')
     expect(row && buildRunwaySvg({ row, now: NOW, timeZone: ZONE, layout: COMPACT_CARD, emphasis: 'plain' })).toContain('>used up<')
   })
 
@@ -243,6 +244,13 @@ describe('top bar', () => {
     expect(svg).toContain('class="tone-red"')
   })
 
+  test('clips the folder when a long model name takes its room', () => {
+    const svg = drawTopBar({ model: 'Opus 5.6 (1M context)', place: { dir: 'a-folder-with-a-long-name', branch: 'main' }, contextPercent: 28, width: 448 })
+
+    expect(svg).toMatch(/class="folder" dx="14">a-folder[a-z-]*&#8230;</)
+    expect(svg).not.toContain('class="branch"')
+  })
+
   test('keeps the bonsai in place without animating it', () => {
     const svg = drawTopBar({ model: 'Fable 5.1', place: null, contextPercent: 28, width: 912 })
 
@@ -287,7 +295,7 @@ describe('band strip', () => {
 
 describe('loading strip', () => {
   test('grows the bonsai, prunes it, and rests on the full tree within five seconds', () => {
-    const svg = buildLoadingStrip(676)
+    const svg = buildLoadingStrip({ width: 676, cardCount: 3 })
 
     expect(svg).toContain('<clipPath id="bonsai-reveal">')
     expect(svg.match(/class="b-part b-leaf /g)).toHaveLength(4)
@@ -308,7 +316,7 @@ describe('alerts', () => {
     const alerts = buildAlerts({ rows, alerted: [], now: NOW })
 
     expect(alerts).toHaveLength(2)
-    expect(alerts.filter(alert => alert.text !== null).map(alert => alert.text)).toEqual(['7d limit passed 90%, resets in 10h 0m'])
+    expect(alerts.filter(alert => alert.text !== null).map(alert => alert.text)).toEqual(['Weekly limit passed 90%, resets in 10 hours'])
     expect(buildAlerts({ rows, alerted: alerts, now: NOW })).toEqual([])
   })
 })
@@ -350,6 +358,13 @@ describe('formatting', () => {
     expect(formatDuration(45 * 60_000)).toBe('45m')
     expect(formatDuration(171 * 60_000)).toBe('2h 51m')
     expect(formatDuration(29 * HOUR_MS)).toBe('1d 5h')
+  })
+
+  test('says durations in words for a screen reader', () => {
+    expect(formatDurationInWords(28 * HOUR_MS)).toBe('1 day 4 hours')
+    expect(formatDurationInWords(HOUR_MS + 60_000)).toBe('1 hour 1 minute')
+    expect(formatDurationInWords(48 * HOUR_MS)).toBe('2 days')
+    expect(formatDurationInWords(30_000)).toBe('under a minute')
   })
 
   test('shows resets as local clock times', () => {

@@ -18,7 +18,9 @@ import {
 import type { OutlookNote } from './line-cost'
 import {
   BAR_CELLS,
-  SESSION_LABEL,
+  CACHE_MAX_AGE_MS,
+  PLAN_LIMIT_COUNT,
+  SESSION_NAME,
   THEME,
   appendSample,
   buildAlerts,
@@ -26,9 +28,11 @@ import {
   buildResetNotice,
   buildRowText,
   buildRows,
-  describeRunOut,
+  buildScopedRows,
+  describeLimit,
+  describeRunOutInWords,
   formatClock,
-  formatDuration,
+  formatDurationInWords,
   formatPercent,
   findElapsedFraction,
   formatTokens,
@@ -194,8 +198,8 @@ const findNoteColor = (note: OutlookNote): 'warning' | 'text' => (note.isTight ?
 
 const describeUsageCache = (cache: UsageCache | null, now: number): string =>
   isCacheFresh(cache, now)
-    ? `Per-model limits updated ${formatDuration(now - cache.fetchedAt)} ago`
-    : 'Per-model limits hidden: no update in 10m'
+    ? `Per-model limits updated ${formatDurationInWords(now - cache.fetchedAt)} ago`
+    : `Per-model limits hidden: no update in ${formatDurationInWords(CACHE_MAX_AGE_MS)}`
 
 const buildRowBar = (row: Row, now: number, cells: number) =>
   buildBar({ percent: row.percent, elapsed: findElapsedFraction(row, now), cells })
@@ -261,17 +265,21 @@ export const register: Register = (on, options) => {
       return next(e)
     }
     const current = await read($, snapshot)
+    const now = await $.clock.now()
+    const notice = buildResetNotice({ text: fullResetText, now, timeZone: LOCAL_TIME_ZONE })
+    const stripWidth = e.props.bodyColumns * DESKTOP_CELL_PX
     const isWaiting = (current === null || current.limits.length === 0) && !(await read($, hasReplied))
     if (e.surface !== 'terminal' && isWaiting) {
       const { Svg } = $.ui.resolve(e)
-      return <Svg source={buildLoadingStrip(e.props.bodyColumns * DESKTOP_CELL_PX)} alt={LOADING_ALT} />
+      const scopedRows = buildScopedRows(await read($, usageCache), now)
+      const cardCount = PLAN_LIMIT_COUNT + scopedRows.length + (notice.kind === 'active' ? 1 : 0)
+      return <Svg source={buildLoadingStrip({ width: stripWidth, cardCount })} alt={LOADING_ALT} />
     }
     if (current === null) {
       return next(e)
     }
     await read($, tick)
     const { Box, Button, Text } = $.ui.resolve(e)
-    const now = await $.clock.now()
     const rows = await loadRows($, current)
     const outlookNote = await loadOutlookNote($, now)
     const model = await $.session.model()
@@ -282,7 +290,6 @@ export const register: Register = (on, options) => {
     const Svg = e.surface === 'terminal' ? null : $.ui.resolve(e).Svg
     if (Svg !== null) {
       const { Link } = $.ui.resolve(e)
-      const notice = buildResetNotice({ text: fullResetText, now, timeZone: LOCAL_TIME_ZONE })
       const limitCards = rows.filter(canDrawRunway).map(row => {
         const card = toCard(row)
         return {
@@ -297,7 +304,7 @@ export const register: Register = (on, options) => {
       const strip = buildBandStrip({
         topBar,
         cards: [...limitCards, ...resetCards],
-        width: e.props.bodyColumns * DESKTOP_CELL_PX,
+        width: stripWidth,
       })
 
       return (
@@ -392,7 +399,7 @@ export const register: Register = (on, options) => {
           return (
             <Box key={row.key} flexDirection="column">
               <Box flexDirection="row" justifyContent="space-between">
-                <Text>{row.label}</Text>
+                <Text>{describeLimit(row)}</Text>
                 <Text bold color={THEME[row.color]}>{formatPercent(row.percent)}</Text>
               </Box>
               {hasTextBars && (
@@ -410,7 +417,7 @@ export const register: Register = (on, options) => {
                   {burn}
                 </Text>
                 {row.runOutAt !== null && (
-                  <Text color={THEME[row.color]}>{describeRunOut(row.runOutAt, now)}</Text>
+                  <Text color={THEME[row.color]}>{describeRunOutInWords(row.runOutAt, now)}</Text>
                 )}
               </Box>
             </Box>
@@ -418,7 +425,7 @@ export const register: Register = (on, options) => {
         })}
         {lineCosts.length > 0 && (
           <Box flexDirection="column">
-            <Text>Trellis steps, share of your {SESSION_LABEL} limit</Text>
+            <Text>Trellis steps, share of your {SESSION_NAME} limit</Text>
             {lineCosts.map(cost => (
               <Box key={cost.id} flexDirection="row" justifyContent="space-between">
                 <Text dimColor>{cost.label}</Text>

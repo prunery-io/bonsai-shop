@@ -1,7 +1,7 @@
 import type { Row } from '../types'
 
 import { FONT, TONE_CLASS, buildSvg, drawFrame } from './brand'
-import { describeRunOut, describeRunOutBriefly, formatClock, formatPercent } from './usage'
+import { SCOPED_KIND, describeLimit, describeRunOutBriefly, describeRunOutInWords, formatClock, formatPercent } from './usage'
 
 type Facts = { left: string; right: string | null }
 
@@ -49,7 +49,7 @@ export const FULL_CARD: CardLayout = {
       row.resetsAt === null ? '' : `resets ${formatClock({ at: row.resetsAt, now, timeZone })}`,
       row.burn === null ? '' : `, +${formatPercent(row.burn)} this session`,
     ].join(''),
-    right: row.runOutAt === null ? null : describeRunOut(row.runOutAt, now),
+    right: row.runOutAt === null ? null : describeRunOutBriefly(row.runOutAt, now),
   }),
 }
 
@@ -160,18 +160,18 @@ const drawChart = (card: Card, runway: Runway): string => {
 }
 
 export const findCardEmphasis = (row: Row, model: string): CardEmphasis =>
-  row.kind === 'weekly_scoped' && model.toLowerCase().includes(row.label.toLowerCase()) ? 'current-model' : 'plain'
+  row.kind === SCOPED_KIND && model.toLowerCase().includes(row.label.toLowerCase()) ? 'current-model' : 'plain'
 
 const describePace = ({ row, now }: Card): string => {
   if (row.runOutAt !== null) {
-    return describeRunOut(row.runOutAt, now)
+    return describeRunOutInWords(row.runOutAt, now)
   }
   return row.projectedAtReset === null ? '' : `on pace for ${formatPercent(row.projectedAtReset)} by reset`
 }
 
 export const buildRunwayAlt = (card: Card): string => {
   const { row, emphasis } = card
-  const name = emphasis === 'current-model' ? `${row.label} limit, for the model in use,` : `${row.label} limit`
+  const name = emphasis === 'current-model' ? `${describeLimit(row)}, for the model in use,` : describeLimit(row)
   return [`${name} at ${formatPercent(row.percent)}`, card.layout.buildFacts(card).left, describePace(card)]
     .filter(part => part !== '')
     .join(', ')

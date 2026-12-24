@@ -1,6 +1,6 @@
 # Quota
 
-A Claude Code plugin that keeps your plan limits above the prompt: how much of the 5-hour and weekly limits you've used, your pace, and when you'd run out before the reset.
+A Claude Code plugin that keeps your plan limits above the prompt: how much of the 5-hour and weekly limits you've used, your pace, and when you'd run out before the reset. Full docs: [shop.prunery.io/quota](https://shop.prunery.io/quota/).
 
 ## Install
 
@@ -9,7 +9,7 @@ A Claude Code plugin that keeps your plan limits above the prompt: how much of t
 /plugin install quota@bonsai-shop
 ```
 
-Start a new session. The cards fill in after the first reply, and `/quota` opens larger ones. Claude Desktop draws the cards, and a terminal gets one line of text. Limits only show on a Claude subscription.
+Start a new session. The cards fill in after the first reply, and `/quota` opens larger ones. Claude Desktop draws the cards, and a terminal gets one line of text. Limits only show on a Claude subscription. A message pops up when a limit passes 75%, and again at 90%.
 
 ## With Trellis
 
@@ -17,7 +17,7 @@ When [Trellis](../trellis) has steps lined up, the band says how many are left, 
 
 Each estimate is the average of what steps took before, so nothing shows until three have finished. A step that has run three times under the same name gets its own estimate. Estimates are rough: your other sessions draw on the same limit, and Claude reports it in whole percents.
 
-Quota shares its limits and estimates with other plugins in the session, so Trellis can pause before a step that won't fit.
+Trellis reads those estimates too, and pauses before a step that won't fit. There's nothing to turn on, and each plugin works without the other.
 
 ## Per-Model Limits
 
@@ -27,7 +27,7 @@ It's off to start with because of what it takes. Every few minutes, a small scri
 
 ## Full Reset
 
-Got a limit reset from Claude? Claude Code can't see them, so put its expiry date in **Full reset expires** in the plugin settings, like `2026-10-22`. The band shows it with a link to Claude's usage settings until that day ends.
+Got a limit reset from Claude? Claude Code can't see them, so put its expiry date in **Full reset expires** in the plugin settings, like `2026-10-22`. On Claude Desktop, the band shows it with a link to Claude's usage settings until that day ends.
 
 ## Development
 

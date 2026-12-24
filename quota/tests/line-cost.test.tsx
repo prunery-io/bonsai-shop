@@ -125,6 +125,14 @@ describe('budget', () => {
     expect(buildBudget({ snapshot: snapshot(60), usageCache: usageCache(72, NOW), history: [], now: NOW }).limits[0]?.left).toBe(28)
   })
 
+  test('names each limit the way Trellis says it in a sentence', () => {
+    const week = { kind: 'seven_day', label: '7d', percent: 10, resetsAt: RESETS_AT }
+    const limits = [...snapshot(60).limits, week]
+    const named = buildBudget({ snapshot: { ...snapshot(60), limits }, usageCache: null, history: [], now: NOW }).limits
+
+    expect(named.map(limit => limit.label)).toEqual(['5-hour', 'weekly'])
+  })
+
   test('ignores an old cached reading', () => {
     expect(buildBudget({ snapshot: snapshot(60), usageCache: usageCache(72, NOW - HOUR_MS), history: [], now: NOW }).limits[0]?.left).toBe(40)
   })
@@ -144,21 +152,21 @@ describe('outlook', () => {
 
   test('says what is left fits', () => {
     expect(note(29, line([step('a', 'done'), step('b', 'next'), step('c', 'next')]))).toEqual({
-      text: '2 steps left in Trellis, about 4% of your 5hr limit. Fits before the 8:00am reset.',
+      text: '2 steps left in Trellis, about 4% of your 5-hour limit. Fits before the 8:00am reset.',
       isTight: false,
     })
   })
 
   test('says what is left does not fit', () => {
     expect(note(3, line([step('b', 'next'), step('c', 'next')]))).toEqual({
-      text: '2 steps left in Trellis, about 4% of your 5hr limit. You have 3% until 8:00am.',
+      text: '2 steps left in Trellis, about 4% of your 5-hour limit. You have 3% until 8:00am.',
       isTight: true,
     })
   })
 
   test('reads as a floor while Passes has yet to open up', () => {
     expect(note(29, line([{ id: 'p', label: 'Passes', text: '/trellis suggested', state: 'next' }]))?.text)
-      .toBe('1 step left in Trellis, 2% or more of your 5hr limit. Fits before the 8:00am reset.')
+      .toBe('1 step left in Trellis, 2% or more of your 5-hour limit. Fits before the 8:00am reset.')
   })
 
   test('stays quiet with nothing left, no prices, or a limit that already reset', () => {
@@ -204,7 +212,7 @@ test('a step on the Trellis line is priced, saved, and shown in the band and the
     component: 'AbovePrompt',
     props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 120, scroll: { offset: 0, bodyRows: 10 }, view: {} },
   })
-  expect(await band.find({ type: 'Text', text: /^1 step left in Trellis, about 2% of your 5hr limit\. Fits before/ })).toBeDefined()
+  expect(await band.find({ type: 'Text', text: /^1 step left in Trellis, about 2% of your 5-hour limit\. Fits before/ })).toBeDefined()
   await band.unmount()
 
   const pane = await $.ui.mount({
