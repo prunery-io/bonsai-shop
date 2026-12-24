@@ -49,6 +49,12 @@ The checks between a move and the move before it are that move's checks, tied in
 
 A session moves through Work, Checks and Done. Work ends when you press **Done** or Claude calls `mcp__trellis__done`, and the line after it runs one step at a time, each as its own turn. A prompt step stays open until Claude marks it done or you press **Next step**. A new prompt after the line finishes reopens the work and resets every step, except the moves that ran before the work.
 
+### Pausing Near a Plan Limit
+
+With the quota mod loaded beside it, Trellis pauses before a step that would run past your plan's usage limit. Trellis doesn't ship quota, and without it the line never checks a limit.
+
+The line stops when the next step usually takes more of the 5-hour limit than you have left, or when any limit is down to its last 2%. The card says how much is left, what the step usually takes and when the limit resets. **Continue** goes ahead, and that limit doesn't stop the line again until it resets. Pieces draw on the limit together, so a piece's next check has to fit with every running piece counted. A piece that stops there reads **Near your limit**.
+
 ### The Slim View
 
 In a panel up to 560 pixels wide, the Work tab is the whole line at a glance: one row per step, with what each check said and the next press on the step it's about. Press a name to open that row's full controls. A wider panel gets the full view.

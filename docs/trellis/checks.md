@@ -55,6 +55,7 @@ When the line stops for you, the card turns amber and says why, with **Continue*
 |---|---|---|
 | Held before a step | That step has **Pause before** on | **Continue** |
 | Paused before a step | You pressed Pause | **Continue** |
+| Paused near your limit | The next step usually takes more of your plan's limit than you have left, or a limit is down to its last 2%. Only with the quota mod loaded, which doesn't come with Trellis | **Continue** to go ahead now, or once the limit resets |
 | A step is waiting to be marked done | Claude's turn ended without saying how a prompt, a commit or a pull request went | **Next step** |
 | A step needs its blanks filled | The step has a `{blank}` nobody filled in yet | Fill it in on the row |
 | A check found a problem | One of the next move's checks found something it couldn't fix | **Fix and recheck** or **Run anyway** |

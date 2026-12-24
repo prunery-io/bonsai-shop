@@ -12,7 +12,7 @@ One plugin in the bonsai shop's marketplace: the mod in `hooks/`, the app in `ui
 
 ### State
 
-Every value the mod keeps between events is an atom declared in `hooks/state.mjs` and read and written only through its functions. Each atom carries a shape tag (`line-4`, `view-8`, `work-4`). A plugin reload runs `register` again with module variables reset and atoms kept, so a changed shape is how new code recognizes and migrates an old value.
+Every value the mod keeps between events is an atom declared in `hooks/state.mjs` and read and written only through its functions. Each atom carries a shape tag (`line-5`, `view-9`, `work-4`). A plugin reload runs `register` again with module variables reset and atoms kept, so a changed shape is how new code recognizes and migrates an old value.
 
 | Atom | Holds |
 |---|---|
@@ -30,6 +30,19 @@ Files that outlive a session live under `~/.claude/trellis/`. Modules named `*-f
 ### Pieces
 
 `pieces.mjs` splits work into up to four background agents through `$.agent.spawn`. Each agent asks the `done` tool for its next item and is handed a check, a stop or the finish, so a check added to a running piece still runs. A piece that shares a lane with an earlier unfinished one waits. When every piece is in, their reports ride on the first main-line check after the merge. A piece's checks end with a verdict through the same `done` tool, and a finding holds the piece in front of its next move until the person continues it, which runs it anyway.
+
+### Plan Limits
+
+`limits.mjs` is pure: `overLimit` takes a budget and the next step's name, and answers with the limit that step would run past and why, or null. The budget is the quota mod's `budget` value in `$.state`, which any mod can read and only quota writes:
+
+```ts
+type Budget = {
+  limits: { kind: string; label: string; left: number; resetsAt: number | null }[]
+  prices: { typical: number | null; byLabel: Record<string, number> }
+}
+```
+
+`left` is in points of that limit and prices are in points of the `five_hour` one, so only that limit is compared with a price. The rest stop the line when they're nearly out. `limitAhead` in `checks.mjs` asks before each main-line step, before work that waited behind its moves, before pieces start, and before a piece's next check. The main line waits on `limit` and a piece is held with its own `limit`. Going past one keeps its reset time in `passedLimit`, which is how the steps after it know not to stop. With no budget to read, every answer is null.
 
 ### Lanes
 
@@ -100,6 +113,7 @@ The outputs are built by the Chrome or Edge already installed:
 | `attach.mjs` | Posting a montage to its pull request, through `gh` or `glab` |
 | `summary.mjs` | The words for where the line stands, on the bar and the Work page |
 | `pieces.mjs` | Pieces and their agents |
+| `limits.mjs` | Whether the next step fits in what's left of the plan's limits |
 | `lanes.mjs`, `repo.mjs` | Lanes, the repo root and its settings file |
 | `toolkits.mjs`, `kit-files.mjs` | Toolkits, their shelves, skills |
 | `skill-files.mjs` | The skill index: kinds, lanes and roles |

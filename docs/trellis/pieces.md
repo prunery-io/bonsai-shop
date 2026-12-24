@@ -43,6 +43,7 @@ A piece's status says why it's in the state it's in:
 - **Running** Its agent is working.
 - **Waits on A** It starts once A is in because they share a lane.
 - **Waiting on you** It stopped where you told it to, and its report says how far it got. Press **Continue** on the row, or on the top card to continue every held piece at once.
+- **Near your limit** Its next check wouldn't fit in what's left of your plan's limit alongside the other pieces. Press **Continue** to run it anyway, or once the limit resets.
 - **Failed** Its agent hit an error. Press **Retry**.
 
 The hand button on a piece that hasn't started is **Pause before**, the same as on a step: the piece waits for you before its agent starts. The trash button removes a waiting piece along with its steps.

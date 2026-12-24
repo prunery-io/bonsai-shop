@@ -1,5 +1,5 @@
 export type StepState = 'next' | 'run' | 'done' | 'failed' | 'skipped'
-export type Wait = 'hold' | 'you' | 'failed' | 'stopped' | 'fill' | 'open' | 'found'
+export type Wait = 'hold' | 'you' | 'failed' | 'stopped' | 'fill' | 'open' | 'found' | 'limit'
 export type Phase = 'work' | 'checks' | 'done'
 
 export type Step = {
@@ -37,6 +37,9 @@ export type Step = {
   own: boolean
 }
 
+// The plan limit a step would run past: why in words, and when it resets
+export type LimitStop = { why: string; resetsAt: number }
+
 // Part of the work, run at the same time as the others by a background agent. `item` is what that
 // agent is on: 'work' or a check's id. `finished` means it was told its last check is done
 export type Piece = {
@@ -52,6 +55,7 @@ export type Piece = {
   finished: boolean
   report: string
   error: string
+  limit: LimitStop | null
 }
 
 export type Line = {
@@ -71,6 +75,9 @@ export type Line = {
   work: { text: string } | null
   // Work started from the Work box, waiting for the moves lined up before it
   pendingWork: string | null
+  limit: LimitStop | null
+  // The reset time of a limit the person went past, which stops nothing more until then
+  passedLimit: number | null
 }
 
 export type Move = {
