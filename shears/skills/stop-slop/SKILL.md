@@ -50,6 +50,7 @@ These fail when they appear in authored prose outside quoted material, code, pat
 - A staged `not X, Y` contrast used as rhetoric
 - A recap paragraph or aphoristic closer that adds no fact
 - A sentence over 30 words
+- A ", so" that hands the reader a conclusion they already had. Newer models put one on nearly every fact. Search the draft for ", so" and keep one only when the sentence breaks or loses a fact without it
 - A writer note about sources in reader-facing text: "the docs don't say", "the docs this lesson draws on", "my call", "my judgment". Give the reader the move ("check X before you rely on it") or cut it
 
 ### Heuristic Patterns
@@ -144,6 +145,8 @@ Keep the clearest instance and recast or cut the rest around the actual claim. D
 - Staged contrast or negative list?
 - Concessive opener staging a foil the source never raised?
 - Sentence ending in a restatement, vibe tag, or slogan?
+- Any ", so" that can go?
+- A title or label that opens with "The" for effect? It's "Map", not "The Map"
 - Three rhetorical beats where one or a list would do?
 - Pronoun or demonstrative pointing at a whole paragraph?
 - Abstract label standing where the real noun belongs?

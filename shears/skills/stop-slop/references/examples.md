@@ -90,7 +90,7 @@
 > "The audit log records every write, so nothing moves without a trail. The record is the source of truth."
 
 **After:**
-> "The audit log records every write, so nothing moves without a trail."
+> "The audit log records every write."
 
 **Changes:** Cut the poster-ready slogan. The mechanism is the point, not the aphorism.
 
