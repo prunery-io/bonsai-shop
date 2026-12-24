@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quota · Bonsai Shop</title>
+<link rel="icon" href="../assets/prunery-mark.png">
+<script src="../assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/themes.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <aside class="sidenav">
+<a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="lab">Start Here</div>
+<a class="item active" aria-current="page" href="./">Overview</a>
+<div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#the-band">The Band</a><a href="#install">Install</a><a href="#what-it-needs">What It Needs</a><a href="#with-trellis">With Trellis</a><a href="#settings">Settings</a><a href="#update-and-uninstall">Update and Uninstall</a></nav>
+  <main class="wrap">
+    <div class="dochead">
+      <img class="docmark" src="../assets/prunery-mark.png" alt="">
+      <h1>Quota</h1>
+      <p class="sub">A Claude Code plugin that shows your plan limits above the prompt, with your pace and when you'd run out.</p>
+    </div>
+<figure class="shot"><img src="../assets/quota/band@2x.png" width="680" alt="The band above the prompt: 24% of the 5-hour limit used, and 83% of the weekly limit, which runs out in 1 day 4 hours"></figure>
+<h2 class="head" id="the-band">The Band</h2>
+<p class="body">On Claude Desktop, a card for each limit sits above the prompt box. They fill in after Claude's first reply.</p>
+<ul><li class="named"><b>Top bar</b> The model, the folder and branch you're in, and how full the context is.</li><li class="named"><b>5hr and 7d</b> The 5-hour and weekly limits. Each card has how much you've used and when it resets. The solid line is your use so far, and the dashed one is where your pace is headed.</li><li class="named"><b>out in</b> How long until you run out. It only shows when that comes before the reset.</li></ul>
+<p class="body">A message pops up when a limit passes 75%, and again at 90%.</p>
+<p class="body"><code>/quota</code> opens larger cards in a side pane, with what this session has added to each limit.</p>
+<h2 class="head" id="install">Install</h2>
+<p class="body">In Claude Code, run these two commands:</p>
+<pre><code class="lang-text">/plugin marketplace add prunery-io/bonsai-shop
+/plugin install quota@bonsai-shop</code></pre>
+<p class="body">Then start a new session.</p>
+<h2 class="head" id="what-it-needs">What It Needs</h2>
+<ul><li class="named"><b>A Claude subscription</b> Claude Code only reports plan limits on one.</li><li class="named"><b>Claude Desktop</b> For the cards. A terminal gets one line of text, with a <b>usage details</b> button that opens the pane.</li><li class="named"><b>Node</b> Version 18 or later on your <code>PATH</code>, only for per-model limits.</li></ul>
+<h2 class="head" id="with-trellis">With Trellis</h2>
+<p class="body"><a href="../trellis/">Trellis</a> is a separate plugin that runs steps around your work. Install both and they find each other, with nothing to turn on.</p>
+<ul><li class="named"><b>What's left</b> The band says how many steps are waiting, about how much of your 5-hour limit they'll take, and whether they fit before the reset.</li><li class="named"><b>What it took</b> <code>/quota</code> lists the share each finished step used.</li><li class="named"><b>Pausing</b> Trellis stops before a step that won't fit in what's left, and <b>Continue</b> goes ahead anyway. See <a href="../trellis/checks#where-it-stands">Where It Stands</a>.</li></ul>
+<p class="body">Each estimate is the average of what steps took before. None show until three have finished, and a step that has run three times under the same name gets its own.</p>
+<div class="callout">Estimates are rough. Your other sessions draw on the same limit, and Claude reports it in whole percents.</div>
+<h2 class="head" id="settings">Settings</h2>
+<p class="body">Both are off until you set them, in the plugin settings under <code>/config</code>.</p>
+<figure class="shot"><img src="../assets/quota/settings@2x.png" width="680" alt="The band with both settings on: a card for Fable&#x27;s weekly limit and one for a full reset that expires Wed Dec 30"></figure>
+<h3 class="sub2" id="per-model-limits">Per-Model Limits</h3>
+<p class="body">Claude Code only tells plugins about the 5-hour and weekly limits. <b>Per-model limits</b> adds a card for each model with a weekly limit of its own, like Fable.</p>
+<p class="body">It's off to start with because it uses your Claude login:</p>
+<ul><li class="named"><b>What it reads</b> The login Claude Code saved in <code>~/.claude/.credentials.json</code>.</li><li class="named"><b>Where it goes</b> Only to <code>api.anthropic.com</code>, every few minutes, to ask for your usage.</li><li class="named"><b>What it keeps</b> The percentages and reset times, in <code>~/.claude/quota-cache.json</code>.</li></ul>
+<div class="callout">On a Mac, Claude Code keeps the login in the keychain, so these cards don't show there.</div>
+<h3 class="sub2" id="full-reset">Full Reset</h3>
+<p class="body">Claude Code can't see a limit reset Claude gave you. Put its expiry date in <b>Full reset expires</b>, like <code>2026-10-22</code>. On Claude Desktop, the band counts down the days with a link to Claude's usage settings, until that day ends.</p>
+<h2 class="head" id="update-and-uninstall">Update and Uninstall</h2>
+<pre><code class="lang-bash">claude plugin marketplace update bonsai-shop
+claude plugin update quota@bonsai-shop
+claude plugin uninstall quota@bonsai-shop</code></pre>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/anchors.js" defer></script>
+</body>
+</html>

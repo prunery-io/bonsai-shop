@@ -23,7 +23,7 @@ THEMES = json.loads((ROOT / "assets/themes.json").read_text())
 
 NAV = {
     None: [
-        ("Docs", [("index", "Shop"), ("cartridge/index", "Cartridge"), ("shears/index", "Shears"), ("trellis/index", "Trellis"), ("patterns/index", "Patterns")]),
+        ("Docs", [("index", "Shop"), ("cartridge/index", "Cartridge"), ("shears/index", "Shears"), ("trellis/index", "Trellis"), ("quota/index", "Quota"), ("patterns/index", "Patterns")]),
     ],
     "patterns": [
         ("Start Here", [("index", "Overview")]),
@@ -54,6 +54,9 @@ NAV = {
             ("reference", "Commands and Files"),
         ]),
     ],
+    "quota": [
+        ("Start Here", [("index", "Overview")]),
+    ],
     "cartridge": [
         ("Start Here", [("index", "Overview")]),
         ("Use It", [
@@ -68,7 +71,7 @@ NAV = {
         ]),
     ],
 }
-MARKS = {"cartridge": "assets/cartridge/mark.png", "shears": "assets/shears/mark.png", "trellis": "assets/trellis/mark.png"}
+MARKS = {"cartridge": "assets/cartridge/mark.png", "shears": "assets/shears/mark.png", "trellis": "assets/trellis/mark.png", "quota": "assets/prunery-mark.png"}
 FOOTER = "Bonsai Shop &middot; by Prunery"
 
 SVG = {

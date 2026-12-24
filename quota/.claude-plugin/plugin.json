@@ -1,0 +1,32 @@
+{
+  "name": "quota",
+  "version": "0.1.0",
+  "description": "Your Claude plan limits above the prompt: how much is left, your pace, and when you'd run out. Prices the steps on a Trellis line.",
+  "author": {
+    "name": "Prunery"
+  },
+  "homepage": "https://github.com/prunery-io/bonsai-shop/tree/main/quota",
+  "repository": "https://github.com/prunery-io/bonsai-shop",
+  "license": "MIT with Commons Clause",
+  "keywords": [
+    "usage",
+    "limits",
+    "rate-limits",
+    "context"
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "perModelLimits": {
+      "type": "boolean",
+      "title": "Per-model limits",
+      "description": "Show weekly limits for single models too. To get them, quota reads the login Claude Code saved on this computer and asks Anthropic for your usage.",
+      "default": false
+    },
+    "fullResetExpires": {
+      "type": "string",
+      "title": "Full reset expires",
+      "description": "The date your full limit reset expires, from Limit resets in Claude's usage settings, like 2026-10-22. The band shows it until that day ends. Leave empty to hide it.",
+      "default": ""
+    }
+  }
+}

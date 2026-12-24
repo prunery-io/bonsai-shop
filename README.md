@@ -8,10 +8,11 @@ One folder per thing, and each folder carries its own README for how to use it.
 | [`cartridge`](cartridge) | Make and mod DS, PS1, PSP and PS2 games by talking to Claude | Claude plugin | `/plugin install cartridge@bonsai-shop` |
 | [`shears`](shears) | Writing passes, fix-first reviewers and doc builders | Claude plugin | `/plugin install shears@bonsai-shop` |
 | [`trellis`](trellis) | Moves and checks around the work, pieces side by side, montages that prove it | Claude plugin | `/plugin install trellis@bonsai-shop` |
+| [`quota`](quota) | Your Claude plan limits above the prompt, with your pace and when you'd run out | Claude plugin | `/plugin install quota@bonsai-shop` |
 | [`patterns`](patterns) | Ways of working with Claude Code to copy and adapt: Bento, answer styles | Patterns | Copy a folder, then edit it |
 | [`templates`](templates) | Project doc templates: README, ARCHITECTURE, CLAUDE, VOICE and friends | Doc templates | Copy into a project |
 | [`prunery-theme`](prunery-theme) | The Prunery color tokens and themes for single-file pages | CSS | Inline it |
-| [`docs`](docs) | The shop's docs site: Cartridge, Shears, Trellis and Patterns | GitHub Pages | Edit the `.md` files, then run `python3 docs/build.py` |
+| [`docs`](docs) | The shop's docs site: Cartridge, Shears, Trellis, Quota and Patterns | GitHub Pages | Edit the `.md` files, then run `python3 docs/build.py` |
 
 ## Adding Something
 

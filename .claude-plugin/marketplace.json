@@ -19,6 +19,11 @@
       "name": "trellis",
       "source": "./trellis",
       "description": "Moves and checks around the work, pieces side by side, and montages that prove it."
+    },
+    {
+      "name": "quota",
+      "source": "./quota",
+      "description": "Your Claude plan limits above the prompt, with your pace and when you'd run out."
     }
   ]
 }
