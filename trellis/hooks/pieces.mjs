@@ -9,10 +9,11 @@
 import {
   DONE_TOOL, FINISHED, PIECES_MAX, STEPS_MAX, filled, findingsOf, isBoundary, isMontage, kindOf, makePiece, makeStep, noteOf, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
 } from './line.mjs'
+import { passLimit, pauseAtLimit } from './limits.mjs'
 import { readLine, updateLine } from './state.mjs'
 import { lanesFromWords, rulesOf } from './repo.mjs'
 import { routeText } from './steps.mjs'
-import { kick, motionFor } from './checks.mjs'
+import { kick, limitAhead, motionFor } from './checks.mjs'
 import { afterMontage, endMotion } from './montage.mjs'
 import { labelOf } from './lanes.mjs'
 
@@ -167,7 +168,7 @@ async function spawn($, id, extra = '') {
   const line = await readLine($)
   const piece = line.pieces.find(p => p.id === id)
   if (!piece) return
-  await updateLine($, l => patchPiece(l, id, { state: 'run', item: 'work', finished: false, error: '', agentId: null }))
+  await updateLine($, l => patchPiece(l, id, { state: 'run', item: 'work', finished: false, error: '', agentId: null, limit: null }))
   let started
   try {
     started = await $.agent.spawn({ prompt: `${await promptFor($, line, piece)}${extra}`, description: `Piece ${letterOf(line, id)}: ${piece.label}`, subagentType: 'general-purpose' })
@@ -181,15 +182,20 @@ async function spawn($, id, extra = '') {
   if (started.agentId) await updateLine($, l => patchPiece(l, id, { agentId: started.agentId }))
 }
 
-// Starts every piece that isn't held and waits on nobody
+const canStart = (line, p) => p.state === 'next' && !p.hold && !blockerOf(line, p)
+
+// Starts every piece that isn't held and waits on nobody, unless a plan limit is nearly out
 export async function spawnReady($) {
-  const ids = (await readLine($)).pieces.map(p => p.id)
-  for (const id of ids) {
+  const line = await readLine($)
+  if (line.waiting === 'limit' || !line.pieces.some(p => canStart(line, p))) return
+  const over = await limitAhead($, line)
+  if (over) return void (await updateLine($, l => pauseAtLimit(l, over)))
+  for (const { id } of line.pieces) {
     // Claimed as the line stands now: one held or removed while the piece before it was starting stays put
     let claimed = false
     await updateLine($, l => {
       const p = l.pieces.find(x => x.id === id)
-      claimed = !!p && p.state === 'next' && !p.hold && !blockerOf(l, p)
+      claimed = !!p && canStart(l, p)
       return claimed ? patchPiece(l, id, { state: 'run', item: 'work', agentId: null }) : l
     })
     if (claimed) await spawn($, id)
@@ -205,6 +211,7 @@ async function instructionOf($, step) {
 
 const FINISH = "That was this piece's last check. End your turn with a short report: what changed, file by file, and what the checks found."
 const STOP = 'Stop here: the person wants to look before the next check. End your turn with two lines on where this piece stands.'
+const STOP_AT_LIMIT = "Stop here: the plan's usage limit is nearly out. End your turn with two lines on where this piece stands."
 
 // The piece's next item: a check to run, a stop, or the finish
 async function nextFor($, id) {
@@ -227,6 +234,12 @@ async function nextFor($, id) {
   if ((step.hold && !piece.go) || !filled(step)) {
     await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', go: false }))
     return STOP
+  }
+  // The pieces draw on the same limit at the same time, so a check has to fit alongside theirs
+  const over = piece.go ? null : await limitAhead($, line, step.label, line.pieces.filter(p => p.state === 'run').length)
+  if (over) {
+    await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', go: false, limit: over }))
+    return STOP_AT_LIMIT
   }
   // Gone ahead past a finding: it stays on its check, marked as run anyway
   const waved = new Set(found.map(f => f.id))
@@ -303,13 +316,14 @@ export async function goPieces($, id = null) {
   let claimed = []
   await updateLine($, l => {
     claimed = []
+    const stopped = l.pieces.find(p => p.state === 'held' && p.limit && (!id || p.id === id))
     return {
-      ...l,
+      ...passLimit(l, stopped?.limit),
       pieces: l.pieces.map(p => {
         if (id && p.id !== id) return p
         if (p.state === 'held') {
           claimed.push({ ...p })
-          return { ...p, state: 'run', go: true }
+          return { ...p, state: 'run', go: true, limit: null }
         }
         if (p.state === 'failed') {
           claimed.push({ ...p })
@@ -374,7 +388,7 @@ export async function piecesSlice($, line) {
     const status = {
       next: p.hold ? 'Held' : blocker ? `Waits on ${letterOf(line, blocker.id)}` : line.forking ? 'Starting' : 'Lined up',
       run: 'Running',
-      held: 'Waiting on you',
+      held: p.limit ? 'Near your limit' : 'Waiting on you',
       done: 'Done',
       failed: 'Failed',
       skipped: 'Skipped',
@@ -388,7 +402,7 @@ export async function piecesSlice($, line) {
       state: p.state,
       status,
       hold: p.hold,
-      report: p.report,
+      report: p.limit ? [p.limit.why, p.report].filter(Boolean).join('. ') : p.report,
       error: p.error,
     }
   })

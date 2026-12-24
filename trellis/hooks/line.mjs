@@ -31,6 +31,9 @@ export const blankLine = () => ({
   pendingWork: null,
   typed: [],
   theirs: null,
+  // The plan limit the line stopped short of, and the reset time of one the person went past
+  limit: null,
+  passedLimit: null,
 })
 export const KINDS = new Set(['move', 'check'])
 export const kindOf = step => (step?.kind === 'move' ? 'move' : 'check')
@@ -167,6 +170,8 @@ export const makePiece = raw => {
     finished: false,
     report: '',
     error: '',
+    // The plan limit it stopped short of
+    limit: null,
   }
 }
 export const stepFromMove = move =>
@@ -195,7 +200,7 @@ export const reset = line => ({
   steps: line.steps
     .filter(s => !s.from && !s.repairs && !s.recheck)
     .map(s => (s.before && s.state === 'done' ? s : { ...s, state: 'next', ended: false, turnId: null, verdict: null, fixed: false })),
-  pieces: line.pieces.map(p => ({ ...p, state: 'next', agentId: null, item: null, finished: false, report: '', error: '', go: false, own: false })),
+  pieces: line.pieces.map(p => ({ ...p, state: 'next', agentId: null, item: null, finished: false, report: '', error: '', go: false, own: false, limit: null })),
   forking: false,
   merge: null,
   typed: [],
@@ -207,6 +212,8 @@ export const reset = line => ({
   go: false,
   sent: null,
   pendingWork: null,
+  limit: null,
+  passedLimit: null,
 })
 // The work is done, so a move still waiting to run before it never will
 export const startChecks = line => ({

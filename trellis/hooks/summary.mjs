@@ -21,6 +21,9 @@ function piecesSummary(line) {
 // Where the line stands: `stage` and `note` in words, a tone, and the presses that fit. `action` is the
 // bar's, `pageAction` and `also` the page's
 export function summary(line) {
+  if (line.waiting === 'limit' && line.phase !== 'done') {
+    return { stage: 'Paused near your limit', note: line.limit.why, tone: 'warning', action: 'continue', pageAction: 'continue' }
+  }
   const main = mainSteps(line)
   const total = main.length
   // A failed step is neither running nor waiting, and it's the one the stop is about

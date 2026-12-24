@@ -4,7 +4,8 @@
 import {
   DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, callsDone, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isSuggested, isTurnOf, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, noteOf, outgoing, patchStep, pause, piecesIn, removeStep, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
 } from './line.mjs'
-import { isBusy, notice, readLine, updateLine, updateView } from './state.mjs'
+import { isPassed, overLimit, passLimit, pauseAtLimit } from './limits.mjs'
+import { isBusy, notice, readBudget, readLine, updateLine, updateView } from './state.mjs'
 import { publish } from './app.mjs'
 import { afterMontage, endMotion } from './montage.mjs'
 import { PIECE_ADDED, addPiece, goPieces, mergeNote, piecePress, piecesSlice, spawnReady } from './pieces.mjs'
@@ -33,6 +34,13 @@ export async function motionFor($, step) {
   if (isMontage(step)) await updateView($, v => ({ ...v, motion: motionOf(step) }))
 }
 
+// The plan limit a step would run past, unless the person already went past that one. `label` is
+// null for work, which has no price
+export async function limitAhead($, line, label = null, running = 1) {
+  const over = overLimit(await readBudget($), { label, running, now: Date.now() })
+  return over && !isPassed(line, over) ? over : null
+}
+
 async function send($, step) {
   await motionFor($, step)
   const merge = (await readLine($)).merge
@@ -58,7 +66,11 @@ async function sendWork($, text) {
 async function sendNext($) {
   const line = await readLine($)
   const next = upNext(line)
-  if (line.pendingWork && (!next || !next.before)) return sendWork($, line.pendingWork)
+  if (line.pendingWork && (!next || !next.before)) {
+    const over = await limitAhead($, line)
+    if (over) return void (await updateLine($, l => pauseAtLimit(l, over)))
+    return sendWork($, line.pendingWork)
+  }
   if (!next) {
     await updateLine($, l => ({ ...l, phase: 'done', waiting: null, sent: null }))
     $.ui.status(undefined)
@@ -71,6 +83,8 @@ async function sendNext($) {
   // A Passes check is never sent: it becomes the passes due and the lanes' other suggestions
   if (isSuggested(next)) return expand($, next)
   if (!filled(next)) return void (await updateLine($, l => pause(l, 'fill')))
+  const over = await limitAhead($, line, next.label)
+  if (over) return void (await updateLine($, l => pauseAtLimit(l, over)))
   await send($, next)
 }
 
@@ -202,7 +216,7 @@ export async function done($, by, said = {}) {
     const verdict = step && kindOf(step) === 'check' && by === 'claude' ? { found: failed, note, anyway: false } : null
     await updateLine($, l => {
       let out = step ? patchStep(l, step.id, { ended: true, endedBy: by, ...(verdict ? { verdict } : {}) }) : by === 'you' ? { ...l, go: true } : l
-      if (l.waiting === 'open' || by === 'you') out = { ...out, waiting: null, error: null }
+      if (l.waiting === 'open' || by === 'you') out = { ...passLimit(out), waiting: null, error: null }
       return out
     })
   } else if (line.phase === 'done' && by === 'claude') {
@@ -238,7 +252,7 @@ async function skip($, id) {
 export async function run($) {
   const line = await readLine($)
   if (line.phase === 'work' && line.pieces.length) {
-    if (line.pieces.some(p => p.state === 'held' || p.state === 'failed')) return goPieces($)
+    if (line.waiting === 'limit' || line.pieces.some(p => p.state === 'held' || p.state === 'failed')) return goPieces($)
     await updateLine($, l => ({ ...l, forking: true }))
     return kick($)
   }
@@ -247,7 +261,7 @@ export async function run($) {
     let steps = l.steps
     if (l.waiting === 'failed' || l.waiting === 'stopped') steps = steps.map(s => (s.state === 'failed' || s.state === 'run' ? { ...s, state: 'next', ended: false } : s))
     if (l.phase === 'done') steps = steps.map(s => (s.piece ? s : { ...s, state: 'next', ended: false, turnId: null }))
-    const out = startChecks({ ...l, steps })
+    const out = startChecks({ ...passLimit(l), steps })
     // Work still to be sent goes out even when the moves before it are gone
     return l.pendingWork ? { ...out, phase: 'checks' } : out
   })

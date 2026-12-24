@@ -2223,3 +2223,87 @@ test('A lane held while the one before it starts stays put', { options: { always
   expect(l.app.last().line.pieces[1]).toMatchObject({ state: 'next', hold: true })
   l.app.close()
 })
+
+// What Quota publishes, as Trellis reads it. The test moves `left` as a session would
+function quota(on, start) {
+  const budget = { left: start, price: 5, resetsAt: Date.now() + 3_600_000 }
+  on('state.get', { plugin: 'quota', key: 'budget' }, () => ({
+    value: {
+      value: { limits: [{ kind: 'five_hour', label: '5-hour', left: budget.left, resetsAt: budget.resetsAt }], prices: { typical: budget.price, byLabel: {} } },
+      version: 1,
+    },
+  }))
+  return budget
+}
+
+test('The line pauses before a step the limit has no room for, and Continue goes past it until the reset', { options: { alwaysOn: true } }, async ($, on) => {
+  const sent = []
+  engine(on, sent, [])
+  const budget = quota(on, 6)
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  for (const text of ['Run the gates', 'Read the diff', 'Check the docs']) await $.command.run({ command: 'trellis', args: `add ${text}` })
+  await $.command.run({ command: 'trellis', args: 'done' })
+  await settled(clock)
+  expect(sent.length).toBe(1)
+
+  // The gates used 3%, which leaves less than the next step usually takes
+  budget.left = 3
+  await $.command.run({ command: 'trellis', args: 'next' })
+  await settled(clock)
+  expect(sent.length).toBe(1)
+  expect(app.last().line.waiting).toBe('limit')
+  expect(app.last().summary).toMatchObject({ stage: 'Paused near your limit', pageLabel: 'Continue' })
+  expect(app.last().summary.note).toContain('Your 5-hour limit has 3% left, and Read the diff usually takes about 5%')
+
+  // Gone past once, the step after it goes out too
+  app.send({ type: 'act', action: 'continue', lineKey: app.last().line.key })
+  await settled(clock)
+  expect(sent[1]).toContain('Read the diff')
+  await $.command.run({ command: 'trellis', args: 'next' })
+  await settled(clock)
+  expect(sent[2]).toContain('Check the docs')
+  app.close()
+})
+
+test('Pieces wait to start on a limit that is nearly out, and one stops before a check that would not fit beside the others', { options: { alwaysOn: true } }, async ($, on) => {
+  const f = forked(on)
+  const budget = quota(on, 1)
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await $.tool.call({
+    tool: 'mcp__trellis__split',
+    pieces: [
+      { label: 'Retry fix', prompt: 'Fix the sync retry', checks: ['Review the retry'] },
+      { label: 'Settings spacing', prompt: 'Tighten the settings spacing' },
+    ],
+  })
+  await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
+  await settled(clock)
+  expect(f.spawns.length).toBe(0)
+  expect(app.last().summary.stage).toBe('Paused near your limit')
+
+  // The limit reset in the meantime, so Continue starts both under a new one
+  budget.left = 9
+  budget.resetsAt += 5 * 3_600_000
+  app.send({ type: 'act', action: 'continue', lineKey: app.last().line.key })
+  await settled(clock)
+  expect(f.spawns.map(s => s.description)).toEqual(['Piece A: Retry fix', 'Piece B: Settings spacing'])
+
+  // Room for one check at 5%, and B is still drawing on the same limit
+  expect(JSON.stringify(await $.tool.call({ tool: 'mcp__trellis__done', agentId: 'ag-A', piece: pieceId(app, 'A') }))).toContain('usage limit is nearly out')
+  await $.turn.complete(agentDone('ag-A', 'a1', 'The fix is in'))
+  await settled(clock)
+  const held = app.last().line.pieces[0]
+  expect(held).toMatchObject({ state: 'held', status: 'Near your limit' })
+  expect(held.report).toContain('with 2 pieces drawing on it at once')
+  expect(held.report).toContain('The fix is in')
+
+  app.send({ type: 'pieceGo', id: held.id })
+  await settled(clock)
+  expect(f.sends[0].text).toContain('Review the retry')
+  expect(app.last().line.pieces[0].state).toBe('run')
+  app.close()
+})
