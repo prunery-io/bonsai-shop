@@ -55,7 +55,8 @@ const arg = name => {
 // After a reload it's told, on stdin, the port and token of the server it replaces. A page that was open
 // keeps working, and neither shows in the process list
 const door = process.argv.includes('--door') ? await lastDoor() : null
-const token = arg('token') || door?.token || randomBytes(24).toString('hex')
+const newToken = () => randomBytes(24).toString('hex')
+let token = arg('token') || door?.token || newToken()
 // Where montage captures wait as scratch; the page asks for one by folder and step, never a path
 const SCRATCH = arg('scratch') || ''
 const SHOT = /^\/api\/shot\/(M-\d+-[a-z0-9]{1,16})\/(\d{2}\.jpg)$/
@@ -290,11 +291,15 @@ server.on('listening', () => {
   port = server.address().port
   say({ type: 'ready', port, token })
 })
-// The server being replaced can hold its port for a moment. If something else has it, any port will do
+// The server being replaced can hold its port for a moment. If something else has it, any port will do, with
+// a new token: the page still open on the old port has been sending the last one to whatever is there
 let tries = door?.port ? DOOR_TRIES : 0
 server.on('error', err => {
   if (err.code !== 'EADDRINUSE') throw err
   if (tries-- > 0) setTimeout(() => server.listen(door.port, '127.0.0.1'), DOOR_WAIT_MS)
-  else server.listen(0, '127.0.0.1')
+  else {
+    if (door) token = newToken()
+    server.listen(0, '127.0.0.1')
+  }
 })
 server.listen(door?.port || 0, '127.0.0.1')

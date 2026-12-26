@@ -11,11 +11,13 @@
 
 import { activate, onAct, publish } from './app.mjs'
 import { checksSlice } from './checks.mjs'
+import { TRELLIS_DIR, baseName, homeOf } from './kit-files.mjs'
 import { PERGOLA_TITLE, bringUp, fileIn, fileOut, self } from './sidebar.mjs'
 import { typedByPerson } from './line.mjs'
 import { waysHere } from './repo.mjs'
 import { waysInWords } from './ways.mjs'
-import { inDesktop, isActive, isBusy, notice, readLine, readView, readWords, updateLine, updateWords } from './state.mjs'
+import { barLanes } from './pergola-bar.mjs'
+import { inDesktop, isActive, isBusy, notice, readLine, readView, readWords, saveLanes, updateLine, updateWords } from './state.mjs'
 import { toolkitsSlice } from './toolkits.mjs'
 import { KINDS, NOTELESS, NOTE_MAX, freshPrompt, nameFrom, noteFor, standing, startedId, tended, wordFrom } from './words.mjs'
 
@@ -50,7 +52,7 @@ export function role() {
 // ---------- the hub ----------
 
 async function running($) {
-  const home = (await $.env.get('TRELLIS_PERGOLA_HOME')) || `${(await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))}/.claude/trellis/pergola`
+  const home = (await $.env.get('TRELLIS_PERGOLA_HOME')) || `${await homeOf($)}/${TRELLIS_DIR}/pergola`
   try {
     if (!(await $.fs.exists(`${home}/hub.json`))) return null
     const found = JSON.parse(await $.fs.read(`${home}/hub.json`))
@@ -100,7 +102,7 @@ async function connect($, begin) {
   if (!isAttended && !(await post($, 'expected', { id })).isExpected) return false
   const root = await $.session.root()
   const { desktopId, title } = await self($)
-  const folder = root.split(/[\\/]/).filter(Boolean).pop() || root
+  const folder = baseName(root)
   const joined = await post($, 'join', { id, desktopId, title: title || (await nameOf($)) || folder, folder, root, mode: await modeOf($), ways: waysInWords(await waysHere($).catch(() => undefined)), ...(await statusNow($)) })
   me = { id, root, role: joined.role }
   if (joined.takeover) await takePlace($, joined.takeover)
@@ -160,6 +162,7 @@ export async function leavePergola($) {
   await post($, 'leave').catch(() => undefined)
   me = null
   board = null
+  await saveLanes($, null)
   // Its notes stay: it may only be changing folders, and joins again
   await putDown()
   await forgetTold($, true)
@@ -199,6 +202,7 @@ async function obey($, command) {
   switch (command.type) {
     case 'board':
       board = command.board
+      await saveLanes($, barLanes(board.lanes))
       return publish($)
     case 'act':
       return onAct($, command.act)
@@ -243,6 +247,7 @@ async function changePlace($, command) {
     } else {
       me.role = 'open'
       board = null
+      await saveLanes($, null)
       await disarm($)
       await fileOut($, command.home)
       await publish($)
@@ -499,7 +504,7 @@ async function expectIt($, body) {
 
 // Desktop's own path rarely has `claude` on it, so the copy running this session is tried first
 async function launch($, args, cwd) {
-  const home = await $.env.get('HOME')
+  const home = await homeOf($)
   const bins = [await $.env.get('CLAUDE_CODE_EXECPATH'), 'claude', home && `${home}/.local/bin/claude`].filter(Boolean)
   for (const bin of bins) {
     let out
@@ -532,6 +537,7 @@ async function lead($) {
   const wasOn = await isActive($)
   await activate($)
   await arm($, TEND_TOOL, wasOn)
+  await saveLanes($, barLanes(board?.lanes ?? []))
 }
 
 export async function dropPergola($) {

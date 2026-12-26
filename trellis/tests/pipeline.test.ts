@@ -124,7 +124,7 @@ test('a failed pipeline stops the line, even before a slash command, and Claude 
   await it.settle()
   expect([it.line().waiting, it.line().steps.map(s => s.state)]).toEqual(['failed', ['failed', 'next']])
   expect(it.at.sent.length).toBe(1)
-  expect(it.at.sent[0]).toMatch(/e2e didn't pass[\s\S]*Don't push/)
+  expect(it.at.sent[0]).toMatch(/"e2e" didn't pass[\s\S]*Don't push/)
 })
 
 test('Retry looks at the commit checked out by then', async ($, on) => {

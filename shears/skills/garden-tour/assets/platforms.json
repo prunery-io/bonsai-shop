@@ -1,0 +1,21 @@
+{
+  "iphone": { "label": "iPhone", "icon": "phone" },
+  "ipad": { "label": "iPad", "icon": "tablet" },
+  "android": { "label": "Android", "icon": "phone" },
+  "android-tablet": { "label": "Android tablet", "icon": "tablet" },
+  "kids-tablet": { "label": "Kids' tablet", "icon": "tablet" },
+  "mac": { "label": "Mac", "icon": "computer" },
+  "windows": { "label": "Windows", "icon": "computer" },
+  "linux": { "label": "Linux", "icon": "computer" },
+  "web": { "label": "Web", "icon": "web" },
+  "terminal": { "label": "Terminal", "icon": "terminal" },
+  "apple-tv": { "label": "Apple TV", "icon": "tv" },
+  "android-tv": { "label": "Android TV", "icon": "tv" },
+  "fire-tv": { "label": "Fire TV", "icon": "tv" },
+  "carplay": { "label": "CarPlay", "icon": "car" },
+  "android-auto": { "label": "Android Auto", "icon": "car" },
+  "watch": { "label": "Watch", "icon": "watch" },
+  "widget": { "label": "Widgets", "icon": "widget" },
+  "device": { "label": "Device", "icon": "chip" },
+  "api": { "label": "API", "icon": "terminal" }
+}

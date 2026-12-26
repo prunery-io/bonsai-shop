@@ -38,7 +38,7 @@ export function nameFrom(text) {
   return line.length <= 48 ? line : `${line.slice(0, 49).replace(/\s+\S*$/, '').slice(0, 48)}…`
 }
 
-export const wordFrom = ({ from, note, needs, isDisputed }) => `From the lane "${clean(from, 120)}"${needs ? ', which is waiting on an answer' : ''}: ${sentence(note)}${isDisputed ? ' It has three strikes, so its job waits on you: look into it, then clear the strike, or send handoff if it stands.' : ''}`
+export const wordFrom = ({ from, note, needs, isDisputed }) => `From the lane "${clean(from, 120).replaceAll('"', "'")}"${needs ? ', which is waiting on an answer' : ''}: ${sentence(note)}${isDisputed ? ' It has three strikes, so its job waits on you: look into it, then clear the strike, or send handoff if it stands.' : ''}`
 
 // What the pergola hears back after it tends a lane
 export function tended({ title, kind, strikes, isLast, isHeld, canStart }) {

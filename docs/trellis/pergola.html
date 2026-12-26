@@ -14,6 +14,7 @@
   <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
 <a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="search" hidden><input type="search" placeholder="Search" aria-label="Search the docs" role="combobox" aria-autocomplete="list" aria-keyshortcuts="Meta+K Control+K" aria-expanded="false" aria-controls="results" autocomplete="off" spellcheck="false"><div class="results" hidden><div id="results" role="listbox" aria-label="Results"></div><p role="status"></p></div></div>
 <nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
@@ -46,8 +47,9 @@
 <h2 class="head" id="read-a-lane">Read a Lane</h2>
 <p class="body">Each card shows what the lane is after, under <b>Win</b>, and the last thing it said. Below that is its own line of moves and checks, with the same buttons it has on its Work tab.</p>
 <div class="tablewrap"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><b>Open</b></td><td>Takes you to that session</td></tr><tr><td><b>Tend</b></td><td>Sends the lane a note. It reads <b>Answer</b> when the lane has asked something</td></tr><tr><td><b>Start fresh</b></td><td>Starts a new session on the job, when a lane handed off or closed</td></tr><tr><td><b>x</b></td><td>Takes the lane off and puts it back where it was</td></tr></tbody></table></div>
+<p class="body">The bar above the pergola's prompt has a row for each lane, with its name and where it stands. <b>Open</b> is always there and brings up the Pergola page. When a lane asks something, <b>Answer</b> opens its card with the box ready. When one is stopped on a question in its own session, <b>Go to</b> takes you there. The <b>?</b> opens this page.</p>
 <h2 class="head" id="tend-a-lane">Tend a Lane</h2>
-<p class="body">Tell the pergola's Claude what's going on in your own words and it picks what to do. Or press <b>Tend</b> and pick for yourself.</p>
+<p class="body">Tell the pergola's Claude what's going on in your own words and it picks what to do. Or press <b>Tend</b> and pick for yourself. A note holds 600 characters, and the box counts down once you're close.</p>
 <figure class="shot"><img src="../assets/trellis/pergola-answer@2x.png" width="713" alt="A lane with a question and its tray open on Answer" class="in-dark" loading="lazy"><img src="../assets/trellis/pergola-answer-light@2x.png" width="713" alt="A lane with a question and its tray open on Answer" class="in-light" loading="lazy"></figure>
 <div class="tablewrap"><table><thead><tr><th>Kind</th><th>What the lane gets</th></tr></thead><tbody><tr><td><b>Answer</b></td><td>What it asked for</td></tr><tr><td><b>Encourage</b></td><td>Something true it can use when it doubts itself, or did well</td></tr><tr><td><b>Ask</b></td><td>"Do you know what went wrong?"</td></tr><tr><td><b>Bonk</b></td><td>A light nudge for a silly slip</td></tr><tr><td><b>Strike</b></td><td>The rule it knew and broke. The third one hands the job to a fresh lane</td></tr><tr><td><b>Side quest</b></td><td>A job near what it already knows. It sends a Sonnet and keeps going</td></tr><tr><td><b>Hand off</b></td><td>It writes the work up and stops</td></tr></tbody></table></div>
 <p class="body">Lanes speak up when they're blocked, done, changing the plan or touching another lane's work. They stay quiet the rest of the time.</p>
@@ -58,5 +60,6 @@
     <footer>Bonsai Shop &middot; by Prunery</footer>
   </main>
   <script src="../assets/anchors.js" defer></script>
+  <script src="../assets/search.js" data-base="../" defer></script>
 </body>
 </html>

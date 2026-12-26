@@ -10,6 +10,8 @@ The Markdown is the source. A few HTML comments steer the styled page and stay i
   <!-- qa -->             until the next ## heading, a **bold** line is a question and the
                           paragraph after it is the answer
 
+It also writes assets/search.json, every section of every page, for the search box.
+
 Run: python3 docs/build.py
 """
 import html
@@ -315,6 +317,28 @@ def looks():
             f'<label>Light or Dark<select data-pick-mode>{modes}</select></label></div>')
 
 
+SEARCH = ('<div class="search" hidden><input type="search" placeholder="Search" aria-label="Search the docs" role="combobox" aria-autocomplete="list" aria-keyshortcuts="Meta+K Control+K" '
+          'aria-expanded="false" aria-controls="results" autocomplete="off" spellcheck="false">'
+          '<div class="results" hidden><div id="results" role="listbox" aria-label="Results"></div><p role="status"></p></div></div>')
+
+
+def plain(markup):
+    """The words in some HTML, without the data that runs a demo."""
+    markup = re.sub(r"<(script|svg|button).*?</\1>", " ", markup, flags=re.S)
+    markup = re.sub(r'(<li class="named"><b>.*?)</b>', r"\1:</b>", markup)
+    words = re.sub(r"<[^>]+>", " ", markup)
+    return re.sub(r"\s+([.,;:!?])", r"\1", re.sub(r"\s+", " ", html.unescape(words))).strip()
+
+
+def sections(url, plugin, title, sub, body):
+    """What the search box looks through: the top of the page, then one entry for each heading."""
+    parts = re.split(r'<h[23] class="[^"]+" id="([^"]+)">(.*?)</h[23]>', body)
+    found = [{"url": url, "plugin": plugin, "page": title, "heading": title, "text": plain(f"{inline(sub)} {parts[0]}")}]
+    for anchor, heading, text in zip(parts[1::3], parts[2::3], parts[3::3]):
+        found.append({"url": f"{url}#{anchor}", "plugin": plugin, "page": title, "heading": plain(heading), "text": plain(text)})
+    return found
+
+
 def page(md_path):
     rel = md_path.relative_to(ROOT)
     depth = len(rel.parts) - 1
@@ -326,7 +350,7 @@ def page(md_path):
     docmark = f'<img class="docmark" src="{mark}" alt="">\n      ' if section in MARKS and name == "index" else ""
 
     nav = ['<aside class="sidenav">',
-           f'<a class="brand" href="{pretty(up + 'index')}"><img src="{up}assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>']
+           f'<a class="brand" href="{pretty(up + 'index')}"><img src="{up}assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>', SEARCH]
     if section in NAV:
         nav.append('<nav aria-label="Docs">')
     for label, items in NAV.get(section, []):
@@ -349,7 +373,8 @@ def page(md_path):
         page_title = f"{title} · Bonsai Shop"
     else:
         page_title = f"{title} · {section.capitalize()}"
-    scripts = f'<script src="{up}assets/anchors.js" defer></script>'
+    scripts = (f'<script src="{up}assets/anchors.js" defer></script>\n'
+               f'  <script src="{up}assets/search.js" data-base="{up or "./"}" defer></script>')
     if has_demo:
         scripts = f'<script src="{up}assets/session.js" defer></script>\n  ' + scripts
     doc = f"""<!DOCTYPE html>
@@ -382,13 +407,18 @@ def page(md_path):
 """
     out = md_path.with_suffix(".html")
     out.write_text(doc)
-    return out
+    url = pretty(str(rel.with_suffix("")))
+    return out, sections("" if url == "./" else url, section.capitalize() if section else "", title, sub, body)
 
 
 def main():
     mds = [p for p in ROOT.rglob("*.md") if "demos" not in p.parts]
+    index = []
     for p in sorted(mds):
-        print(page(p).relative_to(ROOT))
+        out, found = page(p)
+        index += found
+        print(out.relative_to(ROOT))
+    (ROOT / "assets/search.json").write_text(json.dumps(index, ensure_ascii=False, indent=0) + "\n")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@
 import { scratchRoot } from './scratch.mjs'
 import { onAct, onAsk } from './app.mjs'
 import { inDesktop, readDoor, saveDoor } from './state.mjs'
+import { openOutside } from './system.mjs'
 
 const PANE_SERVERS = ['Claude Browser', 'Claude Preview']
 // Opening a tab doesn't put the browser pane on screen; Desktop's view server does
@@ -168,8 +169,6 @@ async function showPane($) {
   }
 }
 
-// Fronts the app's tab and sends it to the route, else opens a new one in the browser pane; off
-// Desktop, or where the pane refuses, the system browser opens it instead
 // Opens the page in the session's own browser pane, under whichever name it has here. False without one
 async function openPane($, url) {
   for (const server of paneServer ? [paneServer] : PANE_SERVERS) {
@@ -188,8 +187,11 @@ async function openPane($, url) {
 
 // Presses while a page is still opening only change which page it lands on
 let opening = null
-export async function openPage($, route) {
-  nav = { id: ++navSeq, route }
+
+// Fronts the app's tab and sends it to the route, else opens a new one in the browser pane; off
+// Desktop, or where the pane refuses, the system browser opens it instead
+export async function openPage($, route, lane = null) {
+  nav = { id: ++navSeq, route, lane }
   opening ??= openOnce($, route)
   try {
     await opening
@@ -216,6 +218,5 @@ async function openOnce($, route) {
     if (await openPane($, url)) return showPane($)
     if (n < tries) await $.clock.sleep(PANE_WAIT_MS)
   }
-  const windows = (await $.env.get('OS')) === 'Windows_NT'
-  await $.process.run(windows ? ['rundll32', 'url.dll,FileProtocolHandler', url] : ['open', url])
+  await openOutside($, url)
 }

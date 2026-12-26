@@ -160,6 +160,9 @@ kbd {
   height: 12px;
   border-width: 1.5px;
 }
+.top-meta > .icon-btn {
+  flex: none;
+}
 .top-meta .chip {
   max-width: 220px;
   overflow: hidden;
@@ -3160,6 +3163,43 @@ button.slim-name:focus-visible {
 }
 .lane-attach code {
   user-select: all;
+}
+/* The count sits on the label's line, so showing up moves nothing */
+.tend-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.note-room {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+}
+.note-room[data-level="full"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.note-room[data-level="over"] {
+  color: var(--bad-ink);
+  font-weight: 600;
+}
+.lane-tend textarea.field[aria-invalid="true"] {
+  border-color: var(--bad-ink);
+  box-shadow: inset 0 0 0 1px var(--bad-ink);
+}
+.lane-tend textarea.field[aria-invalid="true"]:focus {
+  box-shadow: inset 0 0 0 1px var(--bad-ink), 0 0 0 3px var(--focus);
+}
+/* One line until there's more to say, with Send level with the last one */
+.lane-tend .inline-form {
+  align-items: flex-end;
+}
+.lane-tend textarea.field {
+  min-height: 0;
+  height: 32px;
+  padding-block: 6px;
+  line-height: 20px;
+  resize: none;
 }
 .lane-tend {
   margin-top: 12px;

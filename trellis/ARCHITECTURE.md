@@ -78,7 +78,7 @@ The mod posts each new state to `/api/state` and pages long-poll `/api/poll`. A 
 
 `/pergola` makes one session the pergola over up to four others. Each lane still runs its own line. The pergola only sees it and presses on it.
 
-`hub/server.mjs` carries both. It's one Node process for the computer, started by `hub/start.mjs`, and no session owns it. It writes its port and token to `~/.claude/trellis/pergola/hub.json`, which only this person can read. Sessions look for that file every 20 seconds. The hub stops ten minutes after the last session leaves. `hub/board.mjs` holds the rules on who has which place, with no files or HTTP in it.
+`hub/server.mjs` carries both. It's one Node process for the computer, started by `hub/start.mjs`, and no session owns it. It writes its port and token to `~/.claude/trellis/pergola/hub.json`, which only this person can read. A hub that can't have its old port back makes a new token too, and so does each session's page server: whatever took the port has been sent the old one. Sessions look for that file every 20 seconds. The hub stops ten minutes after the last session leaves. `hub/board.mjs` holds the rules on who has which place, with no files or HTTP in it.
 
 | Way | What goes |
 |---|---|
@@ -102,6 +102,8 @@ A fresh lane is `claude --bg` in the old lane's folder, with its permission mode
 `laneParts` in `page-checks.js` draws a lane's line with the Work page's own rows, add sheet and presses. Everything inside a card belongs to its `data-lane`. `app.js` sends a press from there to that lane, and `ui.at` keeps what's open to one lane at a time.
 
 `sidebar.mjs` files a session under Pergola in Desktop's sidebar. Each session moves only itself, because Desktop can ask before one session moves another. A pinned session leaves its section, which is why the pergola gets to the top by name.
+
+`pergola-bar.mjs` words the pergola's own bar from the board, and `register.mjs` draws it in place of the usual one. `ui/assets/lane-status.js` says where a lane stands, for the bar and the page both. `ui/assets/docs-link.js` holds the docs page behind each help link, for the bars and the app's header.
 
 The pergola has no button that answers a permission prompt. Claude can drive the browser panel the page sits in, and could press it for itself.
 
@@ -146,6 +148,8 @@ The outputs are built by the Chrome or Edge already installed:
 | `line.mjs`, `checks.mjs` | The line, moves and their checks, and how it advances |
 | `attach.mjs` | Posting a montage to its pull request, through `gh` or `glab` |
 | `summary.mjs` | The words for where the line stands, on the bar and the Work page |
+| `pergola-bar.mjs` | The words and the press on the pergola's bar |
+| `system.mjs` | Which system this is, and opening a file or link in it |
 | `pieces.mjs` | Pieces and their agents |
 | `limits.mjs` | Whether the next step fits in what's left of the plan's limits |
 | `lanes.mjs`, `repo.mjs` | Lanes, the repo root and its settings file |

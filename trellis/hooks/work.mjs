@@ -9,6 +9,8 @@ import { passesNow } from './library.mjs'
 
 // The bar's mark: one ink that reads on a light or a dark bar, since the bar draws it as an image
 const MARK = 'ui/assets/glyph.svg'
+const PERGOLA_MARK = 'ui/assets/glyph-pergola.svg'
+const HELP_MARK = 'ui/assets/glyph-help.svg'
 // The most an Svg's markup may hold
 const MARK_MAX = 131072
 
@@ -26,13 +28,21 @@ export async function refreshWork($) {
   const { root } = await rootOf($)
   const w = await readWork($)
   const icon = w.icon || (await readMark($, `${$.plugin.root}/${MARK}`))
+  const pergolaIcon = w.pergolaIcon || (await readMark($, `${$.plugin.root}/${PERGOLA_MARK}`))
+  const helpIcon = w.helpIcon || (await readMark($, `${$.plugin.root}/${HELP_MARK}`))
   const suggests = suggestsFor(await rulesOf($), (await policyOf($, root)).raw)
-  await updateWork($, x => ({ ...x, root, suggests, icon }))
+  await updateWork($, x => ({ ...x, root, suggests, icon, pergolaIcon, helpIcon }))
 }
 
-// The bar's mark
+// The bar's mark, the one on the pergola's own bar, and the help icon on both
 export async function barIcon($) {
   return (await readWork($)).icon
+}
+export async function pergolaIcon($) {
+  return (await readWork($)).pergolaIcon
+}
+export async function helpIcon($) {
+  return (await readWork($)).helpIcon
 }
 
 // Which look at git was asked for last, and which one's answer is kept

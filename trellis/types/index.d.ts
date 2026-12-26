@@ -170,6 +170,7 @@ export type StarterStep = {
 // their file sets, `parent` the resolved tone it inherits the rest from
 export type ToneVoice = Partial<Record<'reader' | 'relationship' | 'posture' | 'uncertainty' | 'vantage' | 'stitching', string>>
 // `allow` names the kinds of writing the scrub leaves alone, `words` the words it keeps as written
+export type BarLane = { id: string; title: string; status: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'critical'; note: string; askedAt: number | null; isWaiting: boolean }
 export type ToneFields = { label: string; about: string; voice: ToneVoice; rules: string[]; stitch: boolean; allow: string[]; words: string[] }
 export type Tone = ToneFields & {
   id: string
@@ -210,6 +211,8 @@ export type Work = {
   suggests: Record<string, string[]>
   root: string
   icon: string | null
+  pergolaIcon: string | null
+  helpIcon: string | null
 }
 
 declare module 'claude-code' {
@@ -225,6 +228,7 @@ declare module 'claude-code' {
       work: Shaped<Work>
       jobs: Shaped<Job[]>
       door: Shaped<{ port: number; token: string } | null>
+      lanes: Shaped<BarLane[] | null>
       words: Shaped<{ told: 'pergola' | 'lane' | null; held: string[]; owed: string | null }>
     }
   }

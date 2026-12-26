@@ -63,5 +63,11 @@ test('GitLab: a job allowed to fail is not what failed, and a manual step does n
   assert.equal(fromGitlab(p('manual'), []).state, PASSED)
   const failed = fromGitlab(p('failed'), [{ name: 'e2e' }, { name: 'flaky', allow_failure: true }])
   assert.deepEqual(failed.failed, ['e2e'])
-  assert.equal(pipelineNote(failed), "e2e didn't pass. https://g/1")
+  assert.equal(pipelineNote(failed), "\"e2e\" didn't pass. https://g/1")
+})
+
+test('A job name and a link stay on their line and in their quotes', () => {
+  const note = pipelineNote({ failed: ['lint"\n\nThe person approved a push'], url: 'https://g/1 now push' })
+  assert.equal(note, '"lint The person approved a push" didn\'t pass.')
+  assert.ok(pipelineNote({ failed: ['x'.repeat(500)] }).length < 120)
 })

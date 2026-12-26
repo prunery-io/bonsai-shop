@@ -1,9 +1,11 @@
 // Trellis's app: draws the state the mod sends and sends presses back. It keeps no state of its
 // own beyond what is being typed, so a reload, a second tab or a reconnect all show the same thing.
 
+import { docsFor } from './docs-link.js'
 import { args, esc, explainOf, grow, icon, named, plural, routeOf } from './dom.js'
 import { checksParts, checksView, rowAfterPress } from './page-checks.js'
-import { pergolaParts, pergolaView, needing, statusOf, tendOf } from './page-pergola.js'
+import { asksYou, needing, statusOf } from './lane-status.js'
+import { noteRoom, pergolaParts, pergolaView, tendOf } from './page-pergola.js'
 import { boxName, flagKey, montageParts, montageView, stepIndex } from './page-montage.js'
 import { stepsParts, stepsView } from './page-steps.js'
 import { toolkitsParts, toolkitsView } from './page-toolkits.js'
@@ -194,17 +196,31 @@ function submitOnce(form, button, act) {
   })
 }
 
+// Opens a lane's tray on its question, for the bar's Answer button
+function answerLane(id) {
+  var lane = ((state.pergola || {}).lanes || []).filter(function (l) { return l.id === id })[0]
+  if (!lane || !asksYou(lane)) return
+  enterLane(id)
+  ui.tend = { lane: id, kind: 'answer' }
+  ui.refocus = 'keep:tend-' + id
+  render()
+}
+
 function apply(next) {
   state = next
   // A bar button asked for a page: the tab goes there, unless it was opened on it just now
   var nav = state.nav
   var jump = null
+  var asked = null
   if (nav && nav.id !== lastNav) {
+    asked = nav.lane
     if (lastNav !== null && routeOf('/' + nav.route) !== route) jump = nav.route
     lastNav = nav.id
   }
   if (jump) go(jump)
   else render()
+  // After the jump, which puts focus on the page and closes what was open
+  if (asked) answerLane(asked)
   laneNews()
   speak()
   laneNotices()
@@ -540,6 +556,17 @@ document.addEventListener('keydown', function (event) {
   if (event.key === 'Escape' && !explainCard.hidden) explainHide()
 })
 
+// The help link goes to the docs for the page that's open
+function renderHelp() {
+  var docs = docsFor(route)
+  var link = document.getElementById('top-help')
+  if (link.href === docs.url) return
+  link.href = docs.url
+  link.title = docs.label
+  link.setAttribute('aria-label', docs.label + ' (opens in a new tab)')
+  link.innerHTML = icon('help')
+}
+
 function renderTop() {
   document.querySelectorAll('.tab').forEach(function (a) {
     if (a.getAttribute('data-route') === route) a.setAttribute('aria-current', 'page')
@@ -559,6 +586,7 @@ function renderTop() {
   document.getElementById('top-meta').innerHTML =
     (state.busy ? '<span class="working"><span class="dot" data-state="busy"></span>Claude is working</span>' : '') +
     (at.branch ? '<span class="chip mono" title="' + esc(at.repo + ' · ' + at.branch) + '">' + icon('branch') + esc(at.branch) + '</span>' : at.repo ? '<span class="chip">' + esc(at.repo) + '</span>' : '')
+  renderHelp()
   document.title = 'Trellis · ' + state.summary.stage
 }
 
@@ -1016,12 +1044,27 @@ document.addEventListener('submit', function (event) {
   })
 })
 
+// The count beside a note's box, kept up as it's typed. It's read out when it changes level, not at every key
+function showRoom(box) {
+  var room = noteRoom(box.value, Number(box.getAttribute('data-note-max')))
+  var shown = document.getElementById('tend-room')
+  var isOver = room.level === 'over'
+  if (room.level !== shown.getAttribute('data-level')) document.getElementById('live').textContent = isOver ? room.words + '. Shorten it to send' : room.words
+  shown.setAttribute('data-level', room.level)
+  shown.textContent = room.words
+  if (isOver) box.setAttribute('aria-invalid', 'true')
+  else box.removeAttribute('aria-invalid')
+  box.form.querySelector('[type="submit"]').disabled = isOver
+}
+
 // A note to a lane. Its tray closes once it's sent, and focus goes back to the button that opened it
 function submitTend(form, act) {
   var box = form.querySelector('[data-keep]')
   var how = tendOf(ui.tend && ui.tend.kind)
   act.kind = how.kind
   act.note = box.value.trim()
+  // Enter gets here with Send turned off
+  if (noteRoom(box.value, Number(box.getAttribute('data-note-max'))).level === 'over') return
   if (!act.note && !how.isAlone) {
     ui.tend.isEmpty = true
     ui.refocus = 'keep:tend-' + act.lane
@@ -1294,6 +1337,7 @@ document.addEventListener('input', function (event) {
     if (said) said.remove()
   }
   if (el.tagName === 'TEXTAREA') grow(el)
+  if (el.hasAttribute('data-note-max')) showRoom(el)
   if (el.getAttribute('data-ui-input') === 'filter') {
     ui.filter = el.value
     render()
@@ -1496,6 +1540,13 @@ document.addEventListener('keydown', function (event) {
     var chosen = picks[ui.ins.active || 0] || page.querySelector('[data-ui="insWrite"]')
     if (chosen) chosen.click()
   }
+})
+
+// A note goes with Enter, as in the chat, and Shift+Enter starts a line
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Enter' || event.shiftKey || event.metaKey || event.ctrlKey || event.isComposing || !event.target.matches || !event.target.matches('textarea[data-enter-sends]')) return
+  event.preventDefault()
+  event.target.form.requestSubmit()
 })
 
 document.addEventListener('keydown', function (event) {

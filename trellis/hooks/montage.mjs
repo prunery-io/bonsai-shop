@@ -11,7 +11,8 @@ import {
 } from './montage-files.mjs'
 import { printGif } from './gif.mjs'
 import { scrubImages } from './scrub.mjs'
-import { findBrowser, isWindows, printPdf, readBytes, reportHtml } from './pdf.mjs'
+import { findBrowser, printPdf, readBytes, reportHtml } from './pdf.mjs'
+import { isWindows, openOutside } from './system.mjs'
 import { cantRecord, encodeRecording, markStep, recording, savedRecording, startRecording, stopAny, stopRecording } from './record.mjs'
 import { isMontage, motionOf } from './line.mjs'
 import { claim, dropFolder, heartbeat, imageName, scratchRoot, survey, sweep } from './scratch.mjs'
@@ -307,7 +308,7 @@ function runGif($, id, key, open) {
     if (!m) throw new Error('That montage is gone')
     await buildGif($, m, await shotsFor($, m))
     await closeJob($, id, { note: 'GIF ready' })
-    if (open) await openFile($, await gifPath($, key))
+    if (open) await openOutside($, await gifPath($, key))
   })
 }
 
@@ -397,7 +398,7 @@ function runPdf($, id, key, open) {
     if (!m) throw new Error('That montage is gone')
     const pdf = await readyPdf($, m)
     await closeJob($, id, { note: 'PDF ready' })
-    if (open) await openFile($, pdf)
+    if (open) await openOutside($, pdf)
   })
 }
 
@@ -502,11 +503,6 @@ function runScrub($, id, key, had) {
   }, err => `${err.message}. Press the PDF to build it again`)
 }
 
-async function openFile($, path) {
-  const windows = await isWindows($)
-  await $.process.run(windows ? ['rundll32', 'url.dll,FileProtocolHandler', path] : ['open', path])
-}
-
 // Shows a file in its folder, picked out
 async function revealFile($, path) {
   await $.process.run((await isWindows($)) ? ['explorer', `/select,${path.replace(/\//g, '\\')}`] : ['open', '-R', path])
@@ -553,19 +549,19 @@ export async function montagePress($, a) {
       const m = (await readMontages($)).find(x => x.key === a.key)
       if (!m) return notice($, 'That montage is gone. Refresh the page', 'critical')
       const pdf = await pdfPath($, m.key)
-      return m.pdf && (await $.fs.exists(pdf)) ? openFile($, pdf) : startPdf($, m.key, true)
+      return m.pdf && (await $.fs.exists(pdf)) ? openOutside($, pdf) : startPdf($, m.key, true)
     }
     case 'montageGif': {
       const m = (await readMontages($)).find(x => x.key === a.key)
       if (!m) return notice($, 'That montage is gone. Refresh the page', 'critical')
       const gif = await gifPath($, m.key)
-      return m.gif && (await $.fs.exists(gif)) ? openFile($, gif) : startGif($, m.key, true)
+      return m.gif && (await $.fs.exists(gif)) ? openOutside($, gif) : startGif($, m.key, true)
     }
     case 'montageVideo': {
       const m = (await readMontages($)).find(x => x.key === a.key)
       const video = m && (await videoPath($, m.key))
       if (!video || !(await $.fs.exists(video))) return notice($, 'No video for this montage', 'critical')
-      return openFile($, video)
+      return openOutside($, video)
     }
     case 'montageAttach': return startAttach($, String(a.key || ''))
     case 'montageScrub': return startScrub($, String(a.key || ''))

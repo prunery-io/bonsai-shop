@@ -20,16 +20,25 @@ const stepsAtom = atom({ plugin: 'trellis', key: 'steps' }, [], { shape: 'steps-
 const tonesAtom = atom({ plugin: 'trellis', key: 'tones' }, [], { shape: 'tones-1' })
 // The work: `touched` the lanes of the files the work has changed so far, `suggests` lane to move
 // ids, `icon` Trellis's own mark for the bar, as SVG markup
-const BLANK_WORK = { touched: [], suggests: {}, root: '', icon: null }
-const workAtom = atom({ plugin: 'trellis', key: 'work' }, BLANK_WORK, { shape: 'work-4' })
+const BLANK_WORK = { touched: [], suggests: {}, root: '', icon: null, pergolaIcon: null, helpIcon: null }
+const workAtom = atom({ plugin: 'trellis', key: 'work' }, BLANK_WORK, { shape: 'work-5' })
 
 // Where the app's server listens, so one started after a reload answers the page that's already open
 const doorAtom = atom({ plugin: 'trellis', key: 'door' }, null, { shape: 'door-1' })
 
 // The words between the pergola and its lanes: `told` the role Claude has been told it has, and `held`
-// the notes that go in with the next prompt.
-// `owed` is a handoff the hub hasn't heard about yet
+// the notes that go in with the next prompt. `owed` is a handoff the hub hasn't heard about yet
 const wordsAtom = atom({ plugin: 'trellis', key: 'words' }, { told: null, held: [], owed: null }, { shape: 'words-2' })
+
+// The lanes as the pergola's bar draws them. Null in any session that isn't the pergola
+const lanesAtom = atom({ plugin: 'trellis', key: 'lanes' }, null, { shape: 'lanes-1' })
+
+export async function readLanes($) {
+  return read($, lanesAtom)
+}
+export async function saveLanes($, lanes) {
+  return update($, lanesAtom, () => lanes)
+}
 
 export async function readWords($) {
   return read($, wordsAtom)
@@ -43,6 +52,7 @@ export async function readDoor($) {
 export async function saveDoor($, door) {
   return update($, doorAtom, () => door)
 }
+
 export async function readLine($) {
   return read($, lineAtom)
 }

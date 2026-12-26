@@ -25,10 +25,12 @@ Each card shows what the lane is after, under **Win**, and the last thing it sai
 | **Start fresh** | Starts a new session on the job, when a lane handed off or closed |
 | **x** | Takes the lane off and puts it back where it was |
 
+The bar above the pergola's prompt has a row for each lane, with its name and where it stands. **Open** is always there and brings up the Pergola page. When a lane asks something, **Answer** opens its card with the box ready. When one is stopped on a question in its own session, **Go to** takes you there. The **?** opens this page.
+
 <!-- kicker: Leading -->
 ## Tend a Lane
 
-Tell the pergola's Claude what's going on in your own words and it picks what to do. Or press **Tend** and pick for yourself.
+Tell the pergola's Claude what's going on in your own words and it picks what to do. Or press **Tend** and pick for yourself. A note holds 600 characters, and the box counts down once you're close.
 
 ![A lane with a question and its tray open on Answer](../assets/trellis/pergola-answer@2x.png)
 

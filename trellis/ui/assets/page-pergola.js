@@ -1,10 +1,9 @@
 // The Pergola page: every lane's line, with the presses its own Work page has. A press inside a lane's
 // card goes to that lane, which app.js reads off the card's `data-lane`.
 
-import { args, esc, field, icon, named } from './dom.js'
+import { args, esc, icon, named } from './dom.js'
+import { needsYou, statusOf } from './lane-status.js'
 import { laneParts } from './page-checks.js'
-
-var WAITS = { 'permission prompt': 'Needs your approval', 'input needed': 'Needs your answer', 'goal proposal': 'Needs your go-ahead' }
 
 // The ways to tend a lane, with what its box asks for. The ones that say enough alone can go empty
 var TENDS = [
@@ -20,52 +19,36 @@ export function tendOf(kind) {
   return TENDS.filter(function (t) { return t.kind === kind })[0] || TENDS[1]
 }
 
+// How many letters are left before a note's box starts counting them
+var NEAR_MAX = 80
+// How close a note is to the most it can hold, counted the way it's sent. Quiet until it's near
+export function noteRoom(text, max) {
+  var left = max - text.replace(/\s+/g, ' ').trim().length
+  if (left > NEAR_MAX) return { level: '', words: '' }
+  if (left > 0) return { level: 'near', words: left + ' left' }
+  return left === 0 ? { level: 'full', words: 'At the limit' } : { level: 'over', words: -left + ' over the limit' }
+}
+
 function tendTray(lane, ctx, max) {
   var picked = tendOf(ctx.ui.tend.kind)
   var key = 'tend-' + lane.id
-  var empty = ctx.ui.tend.isEmpty && !picked.isAlone
+  var draft = ctx.drafts[key] || ''
+  var room = noteRoom(draft, max)
+  var isOver = room.level === 'over'
+  var empty = ctx.ui.tend.isEmpty && !picked.isAlone && !draft.trim()
   return '<form class="lane-tend" data-form="laneTend"' + args({ lane: lane.id }) + '>' +
     '<div class="tend-kinds" role="group"' + named('Tend ' + lane.title) + '>' + TENDS.map(function (t) {
       return '<button type="button" class="tend-kind" data-ui="tendKind"' + args({ lane: lane.id, kind: t.kind }) + ' aria-pressed="' + (t === picked) + '">' + t.label + '</button>'
     }).join('') + '</div>' +
-    '<label class="label-sm" for="' + esc(key) + '">' + esc(picked.hint) + '</label>' +
-    '<div class="inline-form">' + field(ctx.drafts, key, ' id="' + esc(key) + '" maxlength="' + max + '" autocomplete="off"' + (empty ? ' aria-invalid="true" aria-describedby="tend-error"' : '')) +
-    '<button type="submit" class="btn btn-primary">Send</button></div>' +
+    '<div class="tend-label"><label class="label-sm" for="' + esc(key) + '">' + esc(picked.hint) + '</label><span class="note-room" id="tend-room" data-level="' + room.level + '">' + room.words + '</span></div>' +
+    '<div class="inline-form"><textarea class="field" rows="1" data-enter-sends data-keep="' + esc(key) + '" id="' + esc(key) + '" data-note-max="' + max + '" aria-describedby="tend-room' + (empty ? ' tend-error' : '') + '"' + (empty || isOver ? ' aria-invalid="true"' : '') + '>' + esc(draft) + '</textarea>' +
+    '<button type="submit" class="btn btn-primary"' + (isOver ? ' disabled' : '') + '>Send</button></div>' +
     (empty ? '<p class="form-error" id="tend-error">Write a note first</p>' : '') + '</form>'
 }
 
 function said(lane) {
   if (!lane.said || !lane.said.note) return ''
   return '<p class="lane-said" data-needs="' + !!lane.said.needs + '">' + icon('prompt') + '<span>' + esc(lane.said.note) + '</span></p>'
-}
-
-// Whether a lane is stopped on the person
-function needsYou(lane) {
-  if (lane.isStarting) return false
-  if (lane.handoff) return true
-  if (lane.away) return false
-  if (lane.status === 'waiting' || (lane.said && lane.said.needs)) return true
-  var tone = lane.line && lane.line.summary.tone
-  return tone === 'critical' || tone === 'warning'
-}
-
-export function needing(pergola) {
-  return pergola.lanes.filter(needsYou)
-}
-
-export function statusOf(lane) {
-  if (lane.isStarting) return 'Starting fresh'
-  if (lane.handoff) return 'Handed off'
-  if (lane.away) return 'Closed'
-  if (lane.isLeaving) return 'Writing its handoff'
-  if (lane.status === 'waiting') return WAITS[lane.waitingFor] || 'Needs you'
-  if (lane.said && lane.said.needs) return 'Has a question'
-  if (!lane.line) return 'Connecting'
-  var line = lane.line.line
-  if (line.phase === 'work' && !line.forking) return lane.line.busy ? 'Working' : line.work ? 'Your turn' : 'Nothing started'
-  // A line that's stopped says why. Its stage alone reads the same as one that's running
-  var s = lane.line.summary
-  return s.tone === 'warning' && s.note ? s.note : s.stage
 }
 
 function laneCard(lane, ctx, noteMax) {

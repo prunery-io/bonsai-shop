@@ -21,7 +21,8 @@ const BODY_MAX = 4 * 1024 * 1024
 
 const version = await versionHere()
 const before = await readJson(HUB_FILE)
-const token = /^[0-9a-f]{48}$/.test(before?.token) ? before.token : randomBytes(24).toString('hex')
+const newToken = () => randomBytes(24).toString('hex')
+let token = /^[0-9a-f]{48}$/.test(before?.token) ? before.token : newToken()
 const saved = await readJson(BOARD_FILE)
 const board = rules.boardFrom(saved)
 
@@ -276,7 +277,7 @@ const words = value => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 
 // A lane's handoff landed. One that struck out gets a fresh session by itself, once per job: when the
 // second one can't do it either, the job needs the person
 function handedOff(lane, path) {
-  lane.handoff = String(path || '').slice(0, 1000) || null
+  lane.handoff = String(path || '').replace(/\p{Cc}/gu, '').slice(0, 1000) || null
   if (!lane.handoff || !board.pergola) return
   if (lane.leaving === 'strikes' && !lane.isFresh) {
     // A handoff saved twice still means one fresh session
@@ -396,8 +397,12 @@ setInterval(async () => {
   else if (now - emptySince > EMPTY_MS) void quit()
 }, SWEEP_MS)
 
-// The old port is taken by something else, so any free one will do
-server.once('error', () => server.listen(0, '127.0.0.1'))
+// The old port is taken by something else, so any free one will do. The token changes with it, since a
+// session still calling the old port hands the last one to whatever is there
+server.once('error', () => {
+  token = newToken()
+  server.listen(0, '127.0.0.1')
+})
 server.on('listening', () => {
   port = server.address().port
   void writeJson(HUB_FILE, { port, token, pid: process.pid, version }).then(() => (isUp = true))

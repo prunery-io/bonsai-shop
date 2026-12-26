@@ -5,6 +5,12 @@ export const FAILED = 'failed'
 export const PENDING = 'pending'
 export const NONE = 'none'
 const NAMES_MAX = 5
+const NAME_MAX = 80
+const URL_MAX = 300
+
+// Whoever wrote the workflow picked these, and they go in front of Claude
+const nameOf = name => `"${String(name ?? '').replace(/[\s"]+/g, ' ').trim().slice(0, NAME_MAX)}"`
+const linkOf = url => (/^https?:\/\/[^\s"<>]+$/.test(url) && url.length <= URL_MAX ? url : '')
 
 const GOOD = new Set(['success', 'neutral', 'skipped'])
 
@@ -36,6 +42,7 @@ export function fromGitlab(pipeline, jobs) {
 }
 
 export function pipelineNote({ failed = [], url = '' }) {
-  const names = failed.slice(0, NAMES_MAX).join(', ') + (failed.length > NAMES_MAX ? ` and ${failed.length - NAMES_MAX} more` : '')
-  return `${names || 'The pipeline'} didn't pass.${url ? ` ${url}` : ''}`
+  const names = failed.slice(0, NAMES_MAX).map(nameOf).join(', ') + (failed.length > NAMES_MAX ? ` and ${failed.length - NAMES_MAX} more` : '')
+  const link = linkOf(url)
+  return `${names || 'The pipeline'} didn't pass.${link && ` ${link}`}`
 }

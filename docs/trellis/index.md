@@ -60,6 +60,7 @@ Once the app is open, a bar above Claude's prompt box shows where things stand w
 - **The one action** Whatever moves things along right now: **Done**, **Next step**, **Continue**, **Fix and recheck**, **Retry** or **Run again**. It only shows up when there's something to press.
 - **Create montage** Shows once the whole line is done.
 - **Run passes** Shows when the files you changed call for review passes, and runs all of them in one go. See [Passes and Steps](passes.md).
+- **?** Opens these docs. There's one at the top of the app too.
 
 <!-- kicker: In a narrow panel -->
 ## The Slim View

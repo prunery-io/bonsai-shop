@@ -9,18 +9,21 @@ import { ACTION_LABEL, act, addStep, advance, done, lineKey, run, runMove, workH
 import { ROUTES, activate, open, publish } from './app.mjs'
 import { MONTAGE_TOOL, attachCurrent, buildMontage, montageTool, refreshMontages } from './montage.mjs'
 import { HANDOFF_TOOL, handoffTool } from './handoff.mjs'
-import { askForLane, dropPergola, forgetTold, leavePergola, noteHeard, noteState, noteTurn, raisePergola, role, tellTool, tendTool, watchPergola, wordsBeside } from './pergola.mjs'
+import { askForLane, dropPergola, forgetTold, leavePergola, noteHeard, noteState, noteTurn, pergolaPress, raisePergola, role, tellTool, tendTool, watchPergola, wordsBeside } from './pergola.mjs'
 import { SPLIT_TOOL, orphanedPieces, pieceDone, pieceEnded, pieceFor, splitTool } from './pieces.mjs'
-import { clickable, isActive, readLine, updateLine, updateView } from './state.mjs'
+import { barPress } from './pergola-bar.mjs'
+import { clickable, isActive, readLanes, readLine, saveLanes, updateLine, updateView } from './state.mjs'
 import { where } from './montage-files.mjs'
 import { refreshSteps } from './steps.mjs'
 import { resumePipeline } from './pipeline.mjs'
 import { summary } from './summary.mjs'
+import { openOutside } from './system.mjs'
 import { refreshTones } from './tones.mjs'
 import { bootstrapSkill, refreshKits, tagSkill } from './toolkits.mjs'
-import { barIcon, refreshTouched, refreshWork } from './work.mjs'
+import { barIcon, helpIcon, pergolaIcon, refreshTouched, refreshWork } from './work.mjs'
 import { forThis, forgetStatus, hasPerson, moveOf, noteAsk, noteFile, passesNow, startLibrary, statusFor, suggestCommand, suggestion, takePasses } from './library.mjs'
 import { passesPrompt, shortName } from './library-match.mjs'
+import { docsFor } from '../ui/assets/docs-link.js'
 
 // With a person at the session, the file an edit touched can bubble a tool up in Trellis's UI, after
 // the edit is done; the edit and Claude's read of it are unchanged
@@ -78,6 +81,40 @@ const DOT = {
   held: { glyph: '‖', color: 'warning' },
 }
 
+// The way to the docs, at the top right of either bar. An icon alone, or a plain ? where no icon can draw
+function helpButton($, e, route, icon) {
+  const { Button, Svg } = $.ui.resolve(e)
+  const { label, url } = docsFor(route)
+  const onPress = () => void openOutside($, url).catch(err => $.ui.toast(`The docs didn't open: ${err.message}`))
+  const mark = icon && Svg ? h(Svg, { source: icon, width: MARK_PX, height: MARK_PX, alt: label }) : '?'
+  return h(Button, { key: 'bar-help', plain: true, label, onPress }, mark)
+}
+
+// The pergola's bar. Every column but the last has a set width, so the names line up, and a word that
+// doesn't fit is cut instead of pushing the rest
+function pergolaBar($, e, lanes, icon, help) {
+  const { Box, Text, Button, Svg } = $.ui.resolve(e)
+  const page = (lane = null) => open($, 'pergola', lane)
+  const press = barPress(lanes)
+  const go = work => () => void work().catch(err => $.ui.toast(`Trellis: ${err.message}`))
+  const row = l => h(Box, { key: `lane-${l.id}`, flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 0, overflow: 'hidden' },
+    h(Text, { color: TONE[l.tone] }, '●'),
+    h(Box, { width: '34%', flexShrink: 0, overflow: 'hidden' }, h(Text, { color: 'text', weight: 'semibold', wrap: 'truncate-end' }, l.title)),
+    h(Box, { flexGrow: 1, flexShrink: 1, minWidth: 0, overflow: 'hidden' }, h(Text, { color: TONE[l.tone], wrap: 'truncate-end' }, l.note ? `${l.status}: ${l.note}` : l.status)),
+  )
+  return h(Box, { flexDirection: 'column', gap: 1 },
+    h(Box, { flexDirection: 'row', alignItems: 'flex-start', gap: 1, flexShrink: 0 },
+      icon && Svg ? h(Svg, { source: icon, width: MARK_PX, height: MARK_PX, alt: 'Pergola' }) : null,
+      h(Box, { flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0 }, ...(lanes.length ? lanes.map(row) : [h(Text, { color: 'subtle' }, 'No lanes yet. Open the pergola to add one')])),
+      helpButton($, e, 'pergola', help),
+    ),
+    h(Box, { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 1, flexShrink: 0 },
+      press ? h(Button, { key: 'bar-lane', variant: 'primary', onPress: go(() => (press.kind === 'answer' ? page(press.lane) : pergolaPress($, { type: 'laneOpen', lane: press.lane }))) }, press.label) : null,
+      h(Button, { key: 'bar-pergola', variant: press ? 'secondary' : 'primary', onPress: go(() => page()) }, 'Open'),
+    ),
+  )
+}
+
 export const register = (on, options = {}) => {
   on('session.start', async ($, e, next) => {
     startLibrary(e)
@@ -95,6 +132,8 @@ export const register = (on, options = {}) => {
     await $.tool.register(TAG_TOOL)
     await $.tool.register(HANDOFF_TOOL)
     const started = await next(e)
+    // Whoever was the pergola before a restart hears it from the hub again
+    await saveLanes($, null)
     await updateView($, v => ({ ...v, active: false, busy: false, notice: null, attachPublic: null }))
     await refreshKits($)
     await refreshMontages($)
@@ -324,6 +363,8 @@ export const register = (on, options = {}) => {
     const { Box, Text, Button, Svg } = $.ui.resolve(e)
     // No bar until /trellis asks for the app
     if (!(await isActive($))) return next(e)
+    const lanes = await readLanes($)
+    if (lanes) return pergolaBar($, e, lanes, await pergolaIcon($), await helpIcon($))
     const line = await readLine($)
     const s = summary(line)
     const key = lineKey(line)
@@ -348,6 +389,7 @@ export const register = (on, options = {}) => {
           h(Text, { color: 'text', weight: 'semibold' }, s.stage),
           h(Text, { color: TONE[s.tone], wrap: 'truncate-end' }, s.note),
         ),
+        helpButton($, e, 'checks', await helpIcon($)),
       ),
       // The buttons sit at the bottom right, the way other mods place their actions
       h(Box, { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 1, flexShrink: 0 },

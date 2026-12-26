@@ -2,6 +2,7 @@
 // knows, and the folder, the branch, the changed files and the line are filled in here.
 
 import { noteHandoff } from './pergola.mjs'
+import { TRELLIS_DIR, baseName, homeOf } from './kit-files.mjs'
 import { changedPaths } from './lanes.mjs'
 import { readLine } from './state.mjs'
 import { handoffName, handoffText } from './words.mjs'
@@ -59,10 +60,8 @@ export async function handoffTool($, e) {
     title: e.title, root, branch: branch.trim(), files: changedPaths(status), at: at.slice(0, 16).replace('T', ' ') + ' UTC',
     steps: line.steps.map(s => `${s.label} (${s.verdict?.found ? 'found something' : s.state})`),
   })
-  const home = (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
-  const folder = root.split(/[\\/]/).filter(Boolean).pop() || 'work'
-  const shelf = `${home}/.claude/trellis/handoffs`
-  const path = `${shelf}/${handoffName({ folder, branch: branch.trim(), at, session: await $.session.id() })}`
+  const shelf = `${await homeOf($)}/${TRELLIS_DIR}/handoffs`
+  const path = `${shelf}/${handoffName({ folder: baseName(root), branch: branch.trim(), at, session: await $.session.id() })}`
   await $.fs.write(path, text)
   await dropOld($, shelf, Date.parse(at)).catch(err => $.ui.log(`Trellis: old handoffs: ${err.message}`, { to: 'debug' }))
   await noteHandoff($, path).catch(err => $.ui.log(`Trellis: handoff: ${err.message}`, { to: 'debug' }))

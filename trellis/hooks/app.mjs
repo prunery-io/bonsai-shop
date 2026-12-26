@@ -71,12 +71,12 @@ export async function publish($) {
   await push($, await snapshot($))
 }
 
-export async function open($, route = 'checks') {
+export async function open($, route = 'checks', lane = null) {
   if (route === 'montage') await Promise.all([refreshMontages($), refreshWhere($)])
   if (route === 'toolkits') await Promise.all([refreshKits($), refreshSkills($)])
   if (route === 'steps') await Promise.all([refreshSteps($), refreshSkills($)])
   if (route === 'tones') await refreshTones($)
-  await openPage($, ROUTES.has(route) ? route : 'checks')
+  await openPage($, ROUTES.has(route) ? route : 'checks', lane)
   await publish($)
 }
 

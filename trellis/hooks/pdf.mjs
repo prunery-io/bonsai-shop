@@ -4,6 +4,7 @@
 // install. The text stays text, so a person or a bot can read it.
 
 import { kindLabel } from './montage-files.mjs'
+import { isWindows } from './system.mjs'
 
 const READ_MAX = 4 * 1024 * 1024
 const PRINT_MS = 60000
@@ -16,10 +17,6 @@ const MAC_BROWSERS = [
 ]
 const EDGE = 'Microsoft\\Edge\\Application\\msedge.exe'
 const CHROME = 'Google\\Chrome\\Application\\chrome.exe'
-
-export async function isWindows($) {
-  return (await $.env.get('OS')) === 'Windows_NT'
-}
 
 export async function findBrowser($) {
   if (await isWindows($)) {

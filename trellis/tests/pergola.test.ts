@@ -270,3 +270,38 @@ test('the same words handed over twice are read once', async ($, on) => {
   await at.settle()
   expect(at.prompts.length).toBe(1)
 })
+
+const BAR = { plugin: 'trellis', component: 'AbovePrompt', requestId: 'band', props: { hasSurvey: false, isCollapsed: false }, surface: 'desktop' } as const
+const LANE = { folder: 'orchard', away: false, desktopId: 'local_2', status: 'working', waitingFor: '', line: null, win: '', said: null, isLeaving: false, handoff: null, attach: null, isStarting: false }
+
+test('the pergola has a bar of its own, and gets the usual one back when it is let go', async ($, on) => {
+  const at = engine(on, { role: 'pergola' })
+  await begin($, at)
+  const empty = await $.ui.mount(BAR)
+  expect(await empty.find({ type: 'Text', text: /No lanes yet/ })).toBeTruthy()
+  await empty.unmount()
+
+  at.send({ type: 'board', rev: 1, board: { max: 4, noteMax: 600, open: [], lanes: [
+    { ...LANE, id: 'a', title: 'Sleep timer', said: { note: 'Stop it first?', needs: true, at: 1 } },
+    { ...LANE, id: 'b', title: 'Pricing page', status: 'waiting', waitingFor: 'permission prompt' },
+  ] } })
+  await at.settle()
+  const bar = await $.ui.mount(BAR)
+  for (const text of [/^Sleep timer$/, /^Has a question: Stop it first\?$/, /^Pricing page$/, /^Needs your approval$/]) expect(await bar.find({ type: 'Text', text })).toBeTruthy()
+  expect(await bar.find({ key: 'bar-lane' })).toBeTruthy()
+  expect(await bar.find({ key: 'bar-pergola' })).toBeTruthy()
+  expect(await bar.find({ key: 'bar-checks' })).toBeFalsy()
+  await bar.press({ key: 'bar-help' })
+  await at.settle()
+  expect(at.ran.at(-1)).toEqual(['open', 'https://shop.prunery.io/trellis/pergola'])
+  await bar.unmount()
+
+  await $.command.run({ command: 'pergola', args: 'off' })
+  await at.settle()
+  const usual = await $.ui.mount(BAR)
+  expect(await usual.find({ key: 'bar-checks' })).toBeTruthy()
+  await usual.press({ key: 'bar-help' })
+  await at.settle()
+  expect(at.ran.at(-1)).toEqual(['open', 'https://shop.prunery.io/trellis/'])
+  await usual.unmount()
+})
