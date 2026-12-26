@@ -1,0 +1,23 @@
+{
+  "none": { "label": "No frame", "shape": "none" },
+  "iphone": { "label": "iPhone", "shape": "phone", "ratio": [0.44, 0.57], "turns": true, "touch": true },
+  "ipad": { "label": "iPad", "shape": "tablet", "ratio": [0.64, 0.78], "turns": true, "touch": true },
+  "android": { "label": "Android phone", "shape": "phone", "ratio": [0.41, 0.58], "turns": true, "touch": true },
+  "android-tablet": { "label": "Android tablet", "shape": "tablet", "ratio": [0.55, 0.8], "turns": true, "touch": true },
+  "kids-tablet": { "label": "kids' tablet", "shape": "bumper", "ratio": [0.55, 0.8], "turns": true, "touch": true },
+  "apple-tv": { "label": "Apple TV", "shape": "tv", "ratio": [1.76, 1.79] },
+  "android-tv": { "label": "Android TV", "shape": "tv", "ratio": [1.76, 1.79] },
+  "fire-tv": { "label": "Fire TV", "shape": "tv", "ratio": [1.76, 1.79] },
+  "car": { "label": "car", "shape": "car", "ratio": [1.2, 3.2], "touch": true },
+  "watch": { "label": "watch", "shape": "watch", "ratio": [0.78, 1.02], "touch": true },
+  "widget": { "label": "widget", "shape": "widget", "ratio": [0.9, 2.5], "touch": true },
+  "mac": { "label": "Mac window", "shape": "window", "ratio": [0.4, 3] },
+  "windows": { "label": "Windows window", "shape": "window", "ratio": [0.4, 3] },
+  "linux": { "label": "Linux window", "shape": "window", "ratio": [0.4, 3] },
+  "browser": { "label": "browser", "shape": "browser", "ratio": [0.4, 3.2] },
+  "terminal": { "label": "terminal", "shape": "browser", "ratio": [0.4, 4] },
+  "slab": { "label": "glass slab", "shape": "slab", "touch": true },
+  "cube": { "label": "square puck", "shape": "cube", "touch": true },
+  "long": { "label": "long board", "shape": "long", "touch": true },
+  "stick": { "label": "USB stick", "shape": "stick" }
+}
