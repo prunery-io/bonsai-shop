@@ -90,6 +90,6 @@ Lines can be `square`, `saw`, `triangle` or `noise`, or a line called `drums` us
 | Console | Screen | Worth knowing |
 |---|---|---|
 | DS | 256x192, two screens | The top screen is the main one. Built on libnds through BlocksDS |
-| PS1 | 320x240 | No floating point unit and 2 MB of RAM, so keep floats out of hot loops |
+| PS1 | 320x240 | No floating point unit and 2 MB of RAM. Keep floats out of hot loops |
 | PSP | 480x272 | Colors are written `0xAABBGGRR` |
 | PS2 | 640x448 | Needs a BIOS. No sprite, sound or music helpers yet |

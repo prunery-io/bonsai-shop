@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ASSETS = join(HERE, 'assets')
-const PAGES = new Set(['/', '/checks', '/montage', '/toolkits', '/steps', '/tones'])
+const PAGES = new Set(['/', '/checks', '/pergola', '/montage', '/toolkits', '/steps', '/tones'])
 const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }
 const ACT_MAX = 256 * 1024
 const STATE_MAX = 4 * 1024 * 1024
@@ -30,6 +30,21 @@ const POLL_MS = 25_000
 // How long a question waits for the mod before the page is told it went unanswered
 const ASK_MS = 30_000
 
+// How long a new server waits for the port of the one it replaces
+const DOOR_TRIES = 20
+const DOOR_WAIT_MS = 100
+
+async function lastDoor() {
+  let text = ''
+  for await (const part of process.stdin) text += part
+  try {
+    const { port, token } = JSON.parse(text)
+    return Number.isInteger(port) && port > 0 && port < 65536 && /^[0-9a-f]{48}$/.test(token) ? { port, token } : null
+  } catch {
+    return null
+  }
+}
+
 const arg = name => {
   const at = process.argv.indexOf(`--${name}`)
   return at > 0 ? process.argv[at + 1] : undefined
@@ -37,7 +52,10 @@ const arg = name => {
 
 // The mod's server makes its own token and says it on the ready line, so it never sits in the
 // process list. The sample app (scripts/app.mjs) passes one to print a link with it
-const token = arg('token') || randomBytes(24).toString('hex')
+// After a reload it's told, on stdin, the port and token of the server it replaces. A page that was open
+// keeps working, and neither shows in the process list
+const door = process.argv.includes('--door') ? await lastDoor() : null
+const token = arg('token') || door?.token || randomBytes(24).toString('hex')
 // Where montage captures wait as scratch; the page asks for one by folder and step, never a path
 const SCRATCH = arg('scratch') || ''
 const SHOT = /^\/api\/shot\/(M-\d+-[a-z0-9]{1,16})\/(\d{2}\.jpg)$/
@@ -268,7 +286,15 @@ const server = createServer(async (req, res) => {
   return send(res, 404, 'Not found')
 })
 
-server.listen(0, '127.0.0.1', () => {
+server.on('listening', () => {
   port = server.address().port
   say({ type: 'ready', port, token })
 })
+// The server being replaced can hold its port for a moment. If something else has it, any port will do
+let tries = door?.port ? DOOR_TRIES : 0
+server.on('error', err => {
+  if (err.code !== 'EADDRINUSE') throw err
+  if (tries-- > 0) setTimeout(() => server.listen(door.port, '127.0.0.1'), DOOR_WAIT_MS)
+  else server.listen(0, '127.0.0.1')
+})
+server.listen(door?.port || 0, '127.0.0.1')

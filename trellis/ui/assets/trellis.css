@@ -778,6 +778,9 @@ select.field {
   color: var(--mute);
   overflow-wrap: anywhere;
 }
+.step:has(.verdict[data-tone="critical"]) .step-sub {
+  color: var(--body);
+}
 /* Five 30px slots and their gaps, the same on every row */
 .step-tools {
   display: flex;
@@ -1673,7 +1676,7 @@ select.field {
 .form-error {
   margin: 0;
   font-size: 13px;
-  color: var(--bad);
+  color: var(--bad-ink);
 }
 /* ---------------- Toasts ---------------- */
 .toasts {
@@ -1864,7 +1867,10 @@ select.field {
   }
 }
 @media (max-width: 420px) {
-  /* Five tabs and a two-digit count still fit across a narrow panel */
+  /* Six tabs with their counts take a second row in a narrow panel */
+  .tabs {
+    flex-wrap: wrap;
+  }
   .tabs .tab {
     padding: 5px 9px;
   }
@@ -2224,7 +2230,7 @@ select.field {
   overflow-wrap: anywhere;
 }
 .verdict[data-tone="critical"] {
-  color: var(--bad);
+  color: var(--bad-ink);
   font-weight: 600;
 }
 .chip[data-tone="info"] {
@@ -3046,8 +3052,289 @@ button.slim-name:focus-visible {
 @media (forced-colors: active) {
   .ins-sug.active,
   .ins-kits button[aria-pressed="true"],
-  .ins-more.is-on {
+  .ins-more.is-on,
+  .tend-kind[aria-pressed="true"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+}
+
+/* ---------------- Pergola ---------------- */
+.lanes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.lane-card {
+  padding: 14px 16px;
+}
+.lane-head {
+  /* Status and presses keep their columns, so they line up from card to card */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 58px 92px 32px;
+  align-items: center;
+  gap: 10px;
+}
+.lane-head .lane-status {
+  max-width: none;
+}
+.lane-head .btn {
+  justify-content: center;
+  width: 100%;
+  padding-inline: 4px;
+}
+@media (max-width: 560px) {
+  .lane-head {
+    grid-template-columns: minmax(0, 1fr) 52px 84px 28px;
+    gap: 8px;
+  }
+  .lane-head .lane-name {
+    grid-column: 1 / -1;
+  }
+  .lane-head .lane-status {
+    text-align: left;
+  }
+}
+.lane-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.lane-name h2 {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.lane-folder {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lane-status {
+  flex: none;
+  max-width: 46%;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+  color: var(--mute);
+}
+.lane-card[data-needs="true"] .lane-status {
+  color: var(--lane-amber);
+}
+.lanes {
+  /* Amber as words, since the theme's warning ink follows its green accent */
+  --lane-amber: color-mix(in srgb, var(--amber) 42%, var(--ink));
+}
+.lane-win,
+.lane-said,
+.lane-attach {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--body);
+  overflow-wrap: anywhere;
+}
+.lane-win b {
+  margin-right: 4px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.lane-said {
+  display: flex;
+  gap: 7px;
+}
+.lane-said .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  color: var(--mute);
+}
+.lane-said[data-needs="true"],
+.lane-said[data-needs="true"] .icon {
+  color: var(--lane-amber);
+}
+.lane-attach {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lane-attach code {
+  user-select: all;
+}
+.lane-tend {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--fill-quiet);
+}
+.tend-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.tend-kind {
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--body);
+  font-size: 13px;
+  cursor: pointer;
+}
+.tend-kind:hover {
+  background: var(--fill);
+}
+.tend-kind[aria-pressed="true"] {
+  border-color: var(--teal);
+  color: var(--teal-ink);
+  font-weight: 600;
+}
+.lane-line {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 0;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.lane-line > li {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+}
+/* The room a + takes between two waiting steps, kept between the others so they line up */
+.lane-line > li:has(.lane-step):has(+ li .lane-step) {
+  margin-right: 24px;
+}
+.lane-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 3px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--body);
+  font-size: 13.5px;
+  text-align: left;
+}
+button.lane-step {
+  cursor: pointer;
+}
+button.lane-step:hover,
+.lane-step[aria-expanded="true"] {
+  background: var(--fill-quiet);
+}
+.lane-step .icon {
+  width: 13px;
+  height: 13px;
+}
+.lane-step[data-state="done"] {
+  border-color: var(--line);
+  color: var(--ok-ink);
+}
+.lane-step[data-state="skipped"] {
+  color: var(--mute);
+}
+.lane-step[data-state="run"] {
+  border-color: var(--teal);
+  color: var(--teal-ink);
+  font-weight: 600;
+}
+.lane-step[data-state="failed"] {
+  border-color: var(--lane-amber);
+  color: var(--lane-amber);
+  font-weight: 600;
+}
+/* The spot between two steps: its + shows on hover and focus, and the one at the end always does */
+.lane-plus {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  width: 24px;
+  height: 30px;
+  border-radius: 6px;
+}
+.lane-plus .icon {
+  left: 2px;
+}
+.lane-plus:is(:hover, :focus-visible, .ins-here) .icon,
+.at-end .lane-plus .icon {
+  opacity: 1;
+}
+.at-end .lane-plus {
+  width: 30px;
+  margin-left: 6px;
+}
+.at-end .lane-plus .icon {
+  left: 6px;
+}
+@media (hover: none) {
+  .lane-plus .icon {
+    opacity: 0.55;
+  }
+}
+.lane-line.is-adding .lane-plus {
+  z-index: calc(var(--z-top) + 2);
+}
+.lane-found {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  color: var(--body);
+  overflow-wrap: anywhere;
+}
+.lane-row {
+  overflow-x: auto;
+  margin-top: 10px;
+  border-radius: 10px;
+  background: var(--fill-quiet);
+}
+/* One step by itself has no line to join */
+.lane-row .step::before,
+.lane-row .step::after,
+.lane-row .marker::before,
+.lane-row .marker::after {
+  display: none;
+}
+.lane-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.lane-picks {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+.lane-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.lane-pick:hover {
+  background: var(--fill-quiet);
+}
+.lane-pick-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lanes-none {
+  margin: 0;
+  color: var(--mute);
 }

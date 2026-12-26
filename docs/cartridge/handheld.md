@@ -45,4 +45,4 @@ The core for that console isn't on the handheld. Download it in RetroArch, then 
 
 **It runs on my computer but chugs on the handheld.**
 
-The handheld is slower. Ask Claude to do less each frame, with fewer objects or smaller redraws.
+Because the handheld is slower, ask Claude to do less each frame, with fewer objects or smaller redraws.

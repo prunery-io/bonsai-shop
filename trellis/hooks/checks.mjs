@@ -2,14 +2,16 @@
 // person's presses on the line, and what the Work page draws of it.
 
 import {
-  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, callsDone, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isSuggested, isTurnOf, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, noteOf, outgoing, patchStep, pause, piecesIn, removeStep, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
+  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, callsDone, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isPipeline, isSuggested, isTurnOf, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, noteOf, outgoing, patchStep, pause, piecesIn, removeStep, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
 } from './line.mjs'
 import { isPassed, overLimit, passLimit, pauseAtLimit } from './limits.mjs'
-import { isBusy, notice, readBudget, readLine, updateLine, updateView } from './state.mjs'
+import { isBusy, notice, readBudget, readKits, readLine, readView, updateLine, updateView } from './state.mjs'
 import { publish } from './app.mjs'
 import { afterMontage, endMotion } from './montage.mjs'
 import { PIECE_ADDED, addPiece, goPieces, mergeNote, piecePress, piecesSlice, spawnReady } from './pieces.mjs'
 import { sendText } from './steps.mjs'
+import { lineMoves } from './ways.mjs'
+import { startPipeline } from './pipeline.mjs'
 import { summary } from './summary.mjs'
 import { dueHere, suggestedSteps } from './work.mjs'
 
@@ -82,6 +84,7 @@ async function sendNext($) {
   if (next.hold && !line.go) return void (await updateLine($, l => pause(l, 'hold')))
   // A Passes check is never sent: it becomes the passes due and the lanes' other suggestions
   if (isSuggested(next)) return expand($, next)
+  if (isPipeline(next)) return startPipeline($, next)
   if (!filled(next)) return void (await updateLine($, l => pause(l, 'fill')))
   const over = await limitAhead($, line, next.label)
   if (over) return void (await updateLine($, l => pauseAtLimit(l, over)))
@@ -200,6 +203,8 @@ export function workHint(line) {
 // The person's Done, Next, or Claude's done tool
 export async function done($, by, said = {}) {
   const line = await readLine($)
+  // Claude can't pass it: the answer is the host's
+  if (by === 'claude' && line.phase === 'checks' && current(line) && isPipeline(current(line))) return 'The pipeline is still running, and Trellis is waiting for it. Nothing to mark.'
   const failed = by === 'claude' && said.verdict === 'found'
   const note = noteOf(said)
   // A move that didn't happen stops the line before anything after it runs as if it had
@@ -332,6 +337,18 @@ export async function lineUpKit($, kit, piece = null) {
   kick($)
   if (left) return `Added ${added} from ${kit.label}. ${left} didn't fit: a line holds ${STEPS_MAX} steps at most`
   return added ? `Added ${added} check${added === 1 ? '' : 's'} from ${kit.label}` : `${kit.label}'s defaults are already lined up`
+}
+
+// The repo's usual line, on an empty one, once a session. What it has already is the person's, and a line
+// they cleared stays cleared
+export async function lineUpRepo($, ways) {
+  const { steps: have, pieces } = await readLine($)
+  if (!ways.line.length || have.length || pieces.length || (await readView($)).isLined) return
+  const { moves, unknown } = lineMoves(ways, await readKits($))
+  const steps = moves.map(stepFromMove).filter(Boolean)
+  await updateLine($, l => (l.steps.length || l.phase !== 'work' ? l : { ...l, steps }))
+  await updateView($, v => ({ ...v, isLined: true }))
+  if (unknown.length) $.ui.toast(`.trellis.json: no toolkit has ${unknown.map(id => `"${id}"`).join(' or ')}`)
 }
 
 async function moveStep($, id, by) {

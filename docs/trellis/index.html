@@ -11,14 +11,17 @@
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
 <a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item active" aria-current="page" href="./">Overview</a>
 <div class="lab">Use It</div>
 <a class="item" href="checks">Work, Moves and Checks</a>
 <a class="item" href="adding">Adding Steps</a>
 <a class="item" href="pieces">Pieces</a>
+<a class="item" href="pergola">The Pergola</a>
 <a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
 <a class="item" href="toolkits">Toolkits</a>
@@ -26,19 +29,20 @@
 <a class="item" href="tones">Tones</a>
 <div class="lab">Reference</div>
 <a class="item" href="reference">Commands and Files</a>
+</nav>
 <div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#the-app">The App</a><a href="#install">Install</a><a href="#what-it-needs">What It Needs</a><a href="#open-it">Open It</a><a href="#the-bar">The Bar</a><a href="#the-slim-view">The Slim View</a><a href="#try-it">Try It</a><a href="#update-and-uninstall">Update and Uninstall</a></nav>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <img class="docmark" src="../assets/trellis/mark.png" alt="">
       <h1>Trellis</h1>
       <p class="sub">A Claude Code plugin that gives the work something to climb: moves and checks lined up around it, pieces that run side by side, and montages that prove it landed.</p>
     </div>
-<figure class="shot"><img src="../assets/trellis/app@2x.png" width="720" alt="The Trellis app on the Work tab, with the work running and its moves and checks in the queue"></figure>
+<figure class="shot"><img src="../assets/trellis/app@2x.png" width="720" alt="The Trellis app on the Work tab, with the work running and its moves and checks in the queue" loading="lazy"></figure>
 <h2 class="head" id="the-app">The App</h2>
 <p class="body">Trellis is a small local app that sits beside your Claude Code session. Each tab does one job.</p>
-<div class="tablewrap"><table><thead><tr><th>Tab</th><th>What it's for</th><th>Read more</th></tr></thead><tbody><tr><td>Work</td><td>Where the work stands, what to do, and the line of moves and checks around it</td><td><a href="checks">Work, Moves and Checks</a>, <a href="adding">Adding Steps</a></td></tr><tr><td>Montage</td><td>Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video</td><td><a href="montages">Montages</a></td></tr><tr><td>Toolkits</td><td>Ready-made checks and moves, plus every skill and command in your session</td><td><a href="toolkits">Toolkits</a></td></tr><tr><td>Steps</td><td>Which skill runs each review pass, Shears' or one of yours</td><td><a href="passes">Passes and Steps</a></td></tr><tr><td>Tones</td><td>Rewrite text in a tone, or build a tone of your own</td><td><a href="tones">Tones</a></td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Tab</th><th>What it's for</th><th>Read more</th></tr></thead><tbody><tr><td>Pergola</td><td>Every session you're running on one page. Only in the session that ran <code>/pergola</code></td><td><a href="pergola">The Pergola</a></td></tr><tr><td>Work</td><td>Where the work stands, what to do, and the line of moves and checks around it</td><td><a href="checks">Work, Moves and Checks</a>, <a href="adding">Adding Steps</a></td></tr><tr><td>Montage</td><td>Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video</td><td><a href="montages">Montages</a></td></tr><tr><td>Toolkits</td><td>Ready-made checks and moves, plus every skill and command in your session</td><td><a href="toolkits">Toolkits</a></td></tr><tr><td>Steps</td><td>Which skill runs each review pass, Shears' or one of yours</td><td><a href="passes">Passes and Steps</a></td></tr><tr><td>Tones</td><td>Rewrite text in a tone, or build a tone of your own</td><td><a href="tones">Tones</a></td></tr></tbody></table></div>
 <p class="body">Work that splits into separate changes can run as <a href="pieces">Pieces</a>, each in its own background agent.</p>
 <h2 class="head" id="install">Install</h2>
 <p class="body">In Claude Code, run these three commands:</p>
@@ -52,12 +56,12 @@
 <p class="body">Run <code>/trellis</code> to open the app on the Work tab in the side panel's browser on Claude Desktop. Until you do, Trellis stays out of the way: no bar, and Claude has no <code>done</code> or <code>split</code> tool. To have it open at the start of every session, turn on <b>On in every session</b> in the plugin settings under <code>/config</code>.</p>
 <p class="body"><code>/trellis montage</code>, <code>/trellis toolkits</code> and the other tab names open straight to that tab.</p>
 <h2 class="head" id="the-bar">The Bar</h2>
-<p class="body">Once the app is open, a bar sits above Claude's prompt box so you can see where things stand without switching to the app.</p>
+<p class="body">Once the app is open, a bar above Claude's prompt box shows where things stand without switching to the app.</p>
 <ul><li class="named"><b>Top row</b> A dot for the work, then one dot per piece and per step, then the stage and what's happening, like <b>Check 2 of 5</b> and <b>Run the gates</b>, or <b>Commit</b> and <b>Running</b>.</li><li class="named"><b>Checks and Montage</b> Open the app. Checks goes to the Work tab, Montage to its own.</li><li class="named"><b>The one action</b> Whatever moves things along right now: <b>Done</b>, <b>Next step</b>, <b>Continue</b>, <b>Fix and recheck</b>, <b>Retry</b> or <b>Run again</b>. It only shows up when there's something to press.</li><li class="named"><b>Create montage</b> Shows once the whole line is done.</li><li class="named"><b>Run passes</b> Shows when the files you changed call for review passes, and runs all of them in one go. See <a href="passes">Passes and Steps</a>.</li></ul>
 <h2 class="head" id="the-slim-view">The Slim View</h2>
 <p class="body">Drag the side panel narrow and the Work tab turns into the whole line at a glance, one row per step. Drag it wide and the full view comes back.</p>
 <ul><li class="named"><b>Each row</b> The marker, the name, and what came of it, like <b>Removed 2 stray logs</b>. A hand means the line pauses before that step.</li><li class="named"><b>What to press</b> Sits on the step it's about: <b>Mark done</b> on the one running, <b>Continue</b> on the one it paused at, <b>Fix and recheck</b> and <b>Run anyway</b> on a blocked move.</li><li class="named"><b>Press a name</b> The row opens with its prompt, pause, order arrows and remove. A piece opens to show its checks.</li><li class="named"><b>Screenshots</b> This branch's montage shows as a strip under the line. Press one to open it big.</li></ul>
-<figure class="shot"><img src="../assets/trellis/slim@2x.png" width="390" alt="The slim view stopped at Commit, with what Security found and Fix and recheck right under it"></figure>
+<figure class="shot"><img src="../assets/trellis/slim@2x.png" width="390" alt="The slim view stopped at Commit, with what Security found and Fix and recheck right under it" loading="lazy"></figure>
 <p class="body">The Work box shows until there's work to follow, then makes room for the line.</p>
 <h2 class="head" id="try-it">Try It</h2>
 <ol><li>Run <code>/trellis</code> to open the Work tab.</li><li>Press <b>Add defaults</b> above the <b>Queue</b>. The review passes, the gates, a code review and a montage land in it.</li><li>Press <b>Add</b> at the end of the queue and pick <b>Commit</b>. The checks above it become its checks, and it waits for them.</li><li>Drag a step by its marker to change the order, or use its up and down arrows.</li><li>In <b>Work</b>, describe a change and press <b>Start</b>. Claude does the work, marks it done, and the line runs one step at a time.</li><li>The line stops before Commit, which arrives with <b>Pause before</b> on. Press <b>Continue</b> when you're happy with what the checks said.</li></ol>

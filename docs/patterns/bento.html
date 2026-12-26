@@ -11,26 +11,29 @@
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
 <a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">Patterns</div>
 <a class="item active" aria-current="page" href="bento">Bento</a>
 <a class="item" href="answer-styles">Answer Styles</a>
+</nav>
 <div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#order-off-the-menu">Order Off the Menu</a><a href="#only-what-changed-ships">Only What Changed Ships</a><a href="#set-up-your-own">Set Up Your Own</a></nav>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Bento</h1>
       <p class="sub">One word closes out a piece of work: Claude runs your closing steps in order, as far as the flavor goes.</p>
     </div>
 <h2 class="head" id="order-off-the-menu">Order Off the Menu</h2>
-<p class="body">Finishing a change is the same few steps every time: clean up, commit, push, and sometimes deploy or release. Bento names each stopping point so one word says how far to go, and Claude runs every step up to it without asking at each one. It still stops when a check fails or a decision is yours.</p>
+<p class="body">Finishing a change is the same few steps every time: clean up, commit, push, and sometimes deploy or release. Bento gives each stopping point a name. Say one, and Claude runs every step up to it without asking at each one. It still stops when a check fails or a decision is yours.</p>
 <div class="tablewrap"><table><thead><tr><th>Flavor</th><th>Steps</th></tr></thead><tbody><tr><td><code>snack</code></td><td>Cleanup, commit</td></tr><tr><td><code>lunch</code></td><td>Cleanup, commit, push</td></tr><tr><td><code>dinner</code></td><td>Cleanup, commit, push, deploy</td></tr><tr><td><code>feast</code></td><td>Cleanup, commit, push, deploy, release</td></tr><tr><td><code>menu</code></td><td>A dry run of what each step would do, with nothing run</td></tr></tbody></table></div>
 <h2 class="head" id="only-what-changed-ships">Only What Changed Ships</h2>
-<p class="body">Each repo lists its deploy and release targets in <code>.claude/bento.json</code>: the command that ships it, the paths it covers, and a check that this machine can ship it. A target ships only when files under its paths changed since it last shipped, and each ship is recorded as a <code>bento/&lt;target&gt;</code> git tag. Targets real people use can be marked <code>confirm</code> so Claude asks first.</p>
+<p class="body">Each repo lists its deploy and release targets in <code>.claude/bento.json</code>: the command that ships it, the paths it covers, and a check that this machine can ship it. A target ships only when files under its paths changed since it last shipped, and each ship is recorded as a <code>bento/&lt;target&gt;</code> git tag. Mark a target real people use <code>confirm</code>, and Claude asks first.</p>
 <pre><code class="lang-json">{
   "push": { "branch": "main" },
   "deploy": {
@@ -41,7 +44,7 @@
   }
 }</code></pre>
 <h2 class="head" id="set-up-your-own">Set Up Your Own</h2>
-<ol><li>Copy <a href="https://github.com/prunery-io/bonsai-shop/tree/main/patterns/bento"><code>patterns/bento</code></a> to <code>~/.claude/skills/bento</code>.</li><li>Edit <code>SKILL.md</code>: rename the flavors, change the steps, or point the cleanup step at your own pass. The <code>housekeeping</code> skill from <a href="../shears/reviewers">Shears</a> is the default.</li><li>Add a <code>.claude/bento.json</code> to each repo that deploys. <code>bento.example.json</code> shows every field.</li></ol>
+<ol><li>Copy <a href="https://github.com/prunery-io/bonsai-shop/tree/main/patterns/bento"><code>patterns/bento</code></a> to <code>~/.claude/skills/bento</code>.</li><li>Edit <code>SKILL.md</code>: rename the flavors, change the steps, or point the cleanup step at your own pass. The <code>housekeeping</code> skill from <a href="../shears/reviewers">Shears</a> is the default.</li><li>Add a <code>.claude/bento.json</code> to each repo that deploys; <code>bento.example.json</code> shows every field.</li></ol>
 <p class="body">The runner, <code>bento.mjs</code>, needs Node.</p>
     <footer>Bonsai Shop &middot; by Prunery</footer>
   </main>

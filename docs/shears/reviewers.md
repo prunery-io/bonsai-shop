@@ -56,4 +56,4 @@ No. Every pass stops after its report and asks before any commit, push or pull r
 
 **Can I run them together?**
 
-Run them one after another. Each pass edits files, so two at once can trip over each other.
+Run them one after another because each pass edits files, and two at once can trip over each other.

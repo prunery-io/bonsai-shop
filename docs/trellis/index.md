@@ -11,6 +11,7 @@ Trellis is a small local app that sits beside your Claude Code session. Each tab
 
 | Tab | What it's for | Read more |
 |---|---|---|
+| Pergola | Every session you're running on one page. Only in the session that ran `/pergola` | [The Pergola](pergola.md) |
 | Work | Where the work stands, what to do, and the line of moves and checks around it | [Work, Moves and Checks](checks.md), [Adding Steps](adding.md) |
 | Montage | Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video | [Montages](montages.md) |
 | Toolkits | Ready-made checks and moves, plus every skill and command in your session | [Toolkits](toolkits.md) |
@@ -52,7 +53,7 @@ Run `/trellis` to open the app on the Work tab in the side panel's browser on Cl
 <!-- kicker: Above the prompt -->
 ## The Bar
 
-Once the app is open, a bar sits above Claude's prompt box so you can see where things stand without switching to the app.
+Once the app is open, a bar above Claude's prompt box shows where things stand without switching to the app.
 
 - **Top row** A dot for the work, then one dot per piece and per step, then the stage and what's happening, like **Check 2 of 5** and **Run the gates**, or **Commit** and **Running**.
 - **Checks and Montage** Open the app. Checks goes to the Work tab, Montage to its own.

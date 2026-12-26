@@ -3,6 +3,7 @@
 
 import { args, esc, explainOf, grow, icon, named, plural, routeOf } from './dom.js'
 import { checksParts, checksView, rowAfterPress } from './page-checks.js'
+import { pergolaParts, pergolaView, needing, statusOf, tendOf } from './page-pergola.js'
 import { boxName, flagKey, montageParts, montageView, stepIndex } from './page-montage.js'
 import { stepsParts, stepsView } from './page-steps.js'
 import { toolkitsParts, toolkitsView } from './page-toolkits.js'
@@ -11,6 +12,7 @@ import { ASK_KEY, CONTROLS, FIELD, TEXT_KEY, pickedTone, toneById, tonesParts, t
 // A page is a view and the slice of state it draws from; a new tab is one module and one line here
 const PAGES = {
   checks: { view: checksView, parts: checksParts },
+  pergola: { view: pergolaView, parts: pergolaParts },
   montage: { view: montageView, parts: montageParts },
   toolkits: { view: toolkitsView, parts: toolkitsParts },
   steps: { view: stepsView, parts: stepsParts },
@@ -31,6 +33,8 @@ var route = routeOf(location.pathname)
 var drafts = {}
 var ui = {
   kit: null, piece: null, filter: '', lane: null, workLanes: [], lanesOpen: false, confirm: null, refocus: null, kitFile: null, step: null, montageStep: null, moreOpen: false, flagEdit: null,
+  // The lane being tended and how, on the pergola's page
+  tend: null,
   tone: null, toneHelp: null, tonePick: stored(TONE_PICK_KEY), toneStitch: stored(TONE_STITCH_KEY) === 'on', refocusUntil: 0,
   scrubEdit: null, shotOpen: null, slim: false, rowOpen: null, toneCatches: null, dialogFresh: false,
   // The add sheet and the spot it's for: { key, before, piece, ahead, kit, q, active, write, back }
@@ -45,6 +49,8 @@ var ui = {
   fillEdit: null,
   // A waiting step's words opened to change them: { id }
   textEdit: null,
+  // The lane the open sheet, row or edit belongs to, on the pergola's page
+  at: null,
 }
 var pending = {}
 var lastNotice = null
@@ -67,6 +73,27 @@ narrow.addEventListener('change', function () {
   render()
 })
 
+// The lane a control sits in on the pergola's page, or null anywhere else
+function laneAround(el) {
+  var box = el && el.closest && el.closest('[data-lane]')
+  return box ? box.getAttribute('data-lane') : null
+}
+
+// The session a press is about: the open lane on the pergola's page, else this one
+function here() {
+  if (route !== 'pergola') return state
+  var lane = ((state.pergola || {}).lanes || []).filter(function (l) { return l.id === ui.at })[0]
+  return (lane && lane.line) || state
+}
+
+// What's open belongs to one lane at a time
+function enterLane(id) {
+  if (ui.at === id) return
+  Object.assign(ui, { at: id, ins: null, rowOpen: null, fillEdit: null, textEdit: null, piece: null })
+  delete drafts['ins-q']
+  delete drafts['ins-write']
+}
+
 // A pick that outlives the page; private windows and blocked storage just forget it
 function stored(key, value) {
   try {
@@ -88,6 +115,8 @@ function post(act) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-trellis': 'page' },
     body: JSON.stringify(act),
+  }).catch(function () {
+    throw new Error('Trellis is reconnecting. Press that again in a moment')
   }).then(function (res) {
     if (!res.ok) throw new Error('The session did not take that (' + res.status + ')')
   })
@@ -176,7 +205,9 @@ function apply(next) {
   }
   if (jump) go(jump)
   else render()
+  laneNews()
   speak()
+  laneNotices()
   // The notice already showing when the page loads is old news; every one after it is new
   var notice = state.notice
   if (lastNotice !== null && notice && notice.id !== lastNotice) {
@@ -184,6 +215,41 @@ function apply(next) {
     restoreDraft(notice.restore)
   }
   lastNotice = notice ? notice.id : 0
+}
+
+// Where each lane stood at the last state, so a change is spoken and a repeat isn't. The first look is
+// where things already were
+var laneStood = null
+function laneNews() {
+  if (!state.pergola) return void (laneStood = null)
+  var now = {}
+  var news = []
+  state.pergola.lanes.forEach(function (l) {
+    var asks = l.said && l.said.needs ? l.said.note : ''
+    var was = laneStood && laneStood[l.id]
+    now[l.id] = { title: l.title, status: statusOf(l), asks: asks }
+    if (!laneStood) return
+    if (!was) return news.push(l.title + ' added')
+    // A question is read out itself, and so is the next one after it
+    if (asks && asks !== was.asks) news.push(l.title + ' asks: ' + asks)
+    else if (was.status !== now[l.id].status) news.push(l.title + ': ' + now[l.id].status)
+  })
+  Object.keys(laneStood || {}).forEach(function (id) {
+    if (!now[id]) news.push(laneStood[id].title + ' taken off')
+  })
+  laneStood = now
+  if (news.length) saidFirst = [saidFirst].concat(news).filter(Boolean).join('. ')
+}
+
+// What a lane said back to a press made here. What it had already said when the page opened is old news
+var laneSaid = {}
+function laneNotices() {
+  ((state.pergola || {}).lanes || []).forEach(function (l) {
+    var said = l.line && l.line.notice
+    var id = said ? said.id : 0
+    if (l.id === ui.at && laneSaid[l.id] !== undefined && id && id !== laneSaid[l.id]) toast(l.title + ': ' + said.text, said.tone)
+    laneSaid[l.id] = id
+  })
 }
 
 // Asks for the next state and waits; the server answers when one lands or after a while empty
@@ -213,7 +279,7 @@ function poll() {
 
 // What each page draws from, so a push that changes nothing on this page repaints nothing
 function bodyOf() {
-  return JSON.stringify({ route: route, ui: { kit: ui.kit, piece: livePiece(), filter: ui.filter, lane: ui.lane, workLanes: ui.workLanes, lanesOpen: ui.lanesOpen, confirm: ui.confirm, kitFile: ui.kitFile, step: stepShown(), montageStep: ui.montageStep, moreOpen: ui.moreOpen, flagEdit: ui.flagEdit, scrubEdit: ui.scrubEdit, shotOpen: ui.shotOpen, slim: ui.slim, rowOpen: ui.rowOpen, tone: ui.tone, toneHelp: ui.toneHelp, toneCatches: ui.toneCatches, tonePick: ui.tonePick, toneStitch: ui.toneStitch, ins: ui.ins, notNow: ui.notNow, dueTaken: ui.dueTaken, fillEdit: ui.fillEdit, textEdit: ui.textEdit }, parts: PAGES[route].parts(state) })
+  return JSON.stringify({ route: route, ui: { kit: ui.kit, piece: livePiece(), filter: ui.filter, lane: ui.lane, workLanes: ui.workLanes, lanesOpen: ui.lanesOpen, confirm: ui.confirm, kitFile: ui.kitFile, step: stepShown(), montageStep: ui.montageStep, moreOpen: ui.moreOpen, flagEdit: ui.flagEdit, scrubEdit: ui.scrubEdit, shotOpen: ui.shotOpen, slim: ui.slim, rowOpen: ui.rowOpen, tone: ui.tone, toneHelp: ui.toneHelp, toneCatches: ui.toneCatches, tonePick: ui.tonePick, toneStitch: ui.toneStitch, at: ui.at, tend: ui.tend, ins: ui.ins, notNow: ui.notNow, dueTaken: ui.dueTaken, fillEdit: ui.fillEdit, textEdit: ui.textEdit }, parts: PAGES[route].parts(state) })
 }
 
 // A control's name across repaints: the same press, field or link finds itself again
@@ -227,10 +293,28 @@ function keyOf(el) {
   return el.id ? 'id:' + el.id : ''
 }
 
-function findKey(key) {
-  var all = page.querySelectorAll('button, input, textarea, select, a, [role="button"]')
+// `lane` narrows it to one card. Null looks everywhere, and leaving it out means the lane in use
+function findKey(key, lane) {
+  var from = route === 'pergola' && (lane === undefined ? ui.at : lane)
+  var all = ((from && page.querySelector('[data-lane="' + CSS.escape(from) + '"]')) || page).querySelectorAll('button, input, textarea, select, a, [role="button"]')
   for (var i = 0; i < all.length; i++) if (keyOf(all[i]) === key) return all[i]
   return null
+}
+
+function laneCards() {
+  return Array.prototype.slice.call(page.querySelectorAll('.lane-card'))
+}
+
+// Where focus goes on the pergola's page when the control it was on is gone: the same lane's own
+// buttons, a lane just added, the lane now in that place, or the list to add one from
+function nearLane(key, lane, index) {
+  var added = /^act:laneAdd(\{.*\})$/.exec(key)
+  var id = added ? JSON.parse(added[1]).lane : lane
+  if (!id) return null
+  var cards = laneCards()
+  var card = cards.filter(function (c) { return c.getAttribute('data-lane') === id })[0] || cards[Math.min(index, cards.length - 1)]
+  if (!card) return document.getElementById('lanes-add')
+  return card.querySelector('[data-ui="tend"], [data-act="laneFresh"]') || card.querySelector('[data-act="laneDrop"]')
 }
 
 function paint() {
@@ -257,6 +341,7 @@ function putScrolls(kept) {
 function mendOpen() {
   // A big view whose montage or strip is gone is shut, or it would open by itself when they're back
   if (ui.shotOpen && !page.querySelector('[data-shot-dialog]')) ui.shotOpen = null
+  if (route === 'pergola' && ui.ins && !page.querySelector('.ins-open')) ui.ins = null
   if (route !== 'checks' || !ui.ins || page.querySelector('.ins-open')) return false
   // When the step below the open spot has started or gone, the sheet moves to the end of that group
   // with everything typed in it. With no such group left it closes
@@ -274,6 +359,8 @@ function render() {
   // A box or a check mid-drag keeps the element it's moving; the page catches up when it lets go.
   // An open toolkit menu keeps the button it hangs from the same way
   if (!state || drag || stepDrag || kitMenu) return
+  // The pergola moved to another session, or was let go
+  if (route === 'pergola' && !state.pergola) route = 'checks'
   renderTop()
   renderJobs()
   var body = bodyOf()
@@ -283,6 +370,8 @@ function render() {
   var focus = document.activeElement
   var inPage = focus && focus !== page && page.contains(focus)
   var focusKey = inPage ? keyOf(focus) : ''
+  var focusLane = inPage ? laneAround(focus) : null
+  var laneIndex = focusLane ? laneCards().findIndex(function (c) { return c.getAttribute('data-lane') === focusLane }) : -1
   var inStatus = inPage && !!focus.closest('.standing')
   var start = inPage && 'selectionStart' in focus ? focus.selectionStart : null
   var end = inPage && 'selectionEnd' in focus ? focus.selectionEnd : null
@@ -318,8 +407,9 @@ function render() {
     // A control the next state brings, such as a just-saved tone's row, is waited for a moment
     if (target || Date.now() > ui.refocusUntil) ui.refocus = null
   } else if (inPage) {
-    target = findKey(focusKey)
+    target = findKey(focusKey, focusLane)
     if (target && target.disabled) target = null
+    if (!target && route === 'pergola') target = nearLane(focusKey, focusLane, laneIndex)
     if (!target) target = page.querySelector('[data-autofocus]') || (inStatus && page.querySelector('.standing-acts .btn')) || page
   }
   if (target) {
@@ -455,6 +545,11 @@ function renderTop() {
     if (a.getAttribute('data-route') === route) a.setAttribute('aria-current', 'page')
     else a.removeAttribute('aria-current')
   })
+  var pergola = state.pergola
+  document.getElementById('tab-pergola').hidden = !pergola
+  var needs = pergola ? needing(pergola).length : 0
+  document.getElementById('tab-needs').hidden = !needs
+  document.getElementById('tab-needs').textContent = needs
   var count = document.getElementById('tab-count')
   var n = state.line.steps.length
   count.hidden = !n
@@ -564,6 +659,8 @@ function clearPending(key) {
 
 // Resolves true once the session took it; a failure says so and resolves false
 function press(el, act) {
+  var lane = laneAround(el)
+  if (lane && act.type.indexOf('lane') !== 0) act = { type: 'lane', lane: lane, act: act }
   var key = keyOf(el)
   pending[key] = true
   markPending(el)
@@ -624,7 +721,7 @@ function closeStep(name) {
 // The piece new checks go to: the one picked on the queue while it can still take checks
 function livePiece() {
   if (!ui.piece || !state) return null
-  var p = state.line.pieces.filter(function (x) { return x.id === ui.piece })[0]
+  var p = here().line.pieces.filter(function (x) { return x.id === ui.piece })[0]
   return p && p.state !== 'done' && p.state !== 'skipped' ? p.id : null
 }
 
@@ -662,6 +759,7 @@ document.addEventListener('click', function (event) {
   if (uiEl) {
     var a = readArgs(uiEl)
     var kind = uiEl.getAttribute('data-ui')
+    if (laneAround(uiEl)) enterLane(laneAround(uiEl))
     if (kind === 'kit') ui.kit = a.kit
     if (kind === 'ins') openIns(a, null)
     if (kind === 'insClose') closeIns()
@@ -676,14 +774,14 @@ document.addEventListener('click', function (event) {
       ui.refocus = 'keep:ins-q'
     }
     if (kind === 'fillEdit') {
-      var was = (state.line.steps.filter(function (x) { return x.id === a.id })[0] || {}).parts || []
+      var was = (here().line.steps.filter(function (x) { return x.id === a.id })[0] || {}).parts || []
       var part = was.filter(function (p) { return p.blank === a.blank })[0]
       ui.fillEdit = { id: a.id, blank: a.blank }
       drafts['fill-' + a.id + '-' + a.blank] = part ? part.value : ''
       ui.refocus = 'keep:fill-' + a.id + '-' + a.blank
     }
     if (kind === 'textEdit') {
-      var it = state.line.steps.filter(function (x) { return x.id === a.id })[0]
+      var it = here().line.steps.filter(function (x) { return x.id === a.id })[0]
       ui.textEdit = { id: a.id }
       drafts['text-' + a.id] = it ? it.text : ''
       ui.refocus = 'keep:text-' + a.id
@@ -698,6 +796,11 @@ document.addEventListener('click', function (event) {
       delete drafts['fill-' + ui.fillEdit.id + '-' + ui.fillEdit.blank]
       ui.fillEdit = null
     }
+    if (kind === 'tend') {
+      ui.tend = ui.tend && ui.tend.lane === a.lane ? null : { lane: a.lane, kind: uiEl.getAttribute('data-kind') }
+      if (ui.tend) ui.refocus = 'keep:tend-' + a.lane
+    }
+    if (kind === 'tendKind') ui.tend = { lane: a.lane, kind: a.kind }
     if (kind === 'notNow') {
       ui.notNow = ui.notNow.concat(a.key).slice(-NOT_NOW_MAX)
       stored(NOT_NOW_KEY, ui.notNow.join('\n'))
@@ -735,7 +838,7 @@ document.addEventListener('click', function (event) {
       ui.shotOpen = { key: a.key, full: false }
       ui.dialogFresh = true
     }
-    if (kind === 'rowOpen') ui.rowOpen = rowAfterPress(state.line, ui.rowOpen, a.id)
+    if (kind === 'rowOpen') ui.rowOpen = rowAfterPress(here().line, ui.rowOpen, a.id)
     if (kind === 'shotFull' && ui.shotOpen) ui.shotOpen.full = !ui.shotOpen.full
     if (kind === 'shotClose') shotDone()
     if (kind === 'scrubEdit') {
@@ -792,6 +895,7 @@ document.addEventListener('click', function (event) {
   if (!el || el.disabled || el.hasAttribute('data-pending')) return
   var act = readArgs(el)
   act.type = el.getAttribute('data-act')
+  if (laneAround(el)) enterLane(laneAround(el))
   if ((act.type === 'addMove' || act.type === 'lineUp') && act.piece === undefined) act.piece = livePiece()
   // The second press of a double click would land on the due step that slid into its place
   if (el.closest('.is-due') && event.detail > 1) return
@@ -861,6 +965,7 @@ document.addEventListener('submit', function (event) {
     ui.refocus = stepOpenKey(act.name)
     return press(form.querySelector('[type="submit"]'), act)
   }
+  if (kind === 'laneTend') return submitTend(form, act)
   if (kind === 'work') return submitWork(form, act, event.submitter)
   if (kind === 'insWrite') return submitWrite(form, act)
   if (kind === 'fill') ui.fillEdit = null
@@ -910,6 +1015,27 @@ document.addEventListener('submit', function (event) {
     }
   })
 })
+
+// A note to a lane. Its tray closes once it's sent, and focus goes back to the button that opened it
+function submitTend(form, act) {
+  var box = form.querySelector('[data-keep]')
+  var how = tendOf(ui.tend && ui.tend.kind)
+  act.kind = how.kind
+  act.note = box.value.trim()
+  if (!act.note && !how.isAlone) {
+    ui.tend.isEmpty = true
+    ui.refocus = 'keep:tend-' + act.lane
+    return render()
+  }
+  submitOnce(form, form.querySelector('[type="submit"]'), act).then(function (ok) {
+    if (!ok) return
+    delete drafts['tend-' + act.lane]
+    if (!ui.tend || ui.tend.lane !== act.lane) return
+    ui.tend = null
+    ui.refocus = 'ui:tend' + JSON.stringify({ lane: act.lane })
+    render()
+  })
+}
 
 // Writing your own in the add sheet: it goes in as a check at that spot, and the sheet closes
 function submitWrite(form, act) {
@@ -1334,6 +1460,15 @@ function nextPick(key, picks) {
   return (to + picks.length) % picks.length
 }
 
+// Escape closes the tray a lane is tended from, and keeps what was typed
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape' || !ui.tend || !event.target.closest || !event.target.closest('.lane-tend')) return
+  event.preventDefault()
+  ui.refocus = 'ui:tend' + JSON.stringify({ lane: ui.tend.lane })
+  ui.tend = null
+  render()
+})
+
 // In the add sheet's field: the arrows walk the picks, Enter adds the one lit, Escape cancels
 document.addEventListener('keydown', function (event) {
   if (!ui.ins || !event.target.closest || !event.target.closest('.ins-open')) return
@@ -1504,7 +1639,7 @@ function afterPaint() {
   if (here) here.scrollIntoView({ block: 'nearest' })
   ui.insFresh = false
   // Behind the sheet only the spots it can move to are live, to a reader as much as to the eye
-  if (ui.ins) page.querySelectorAll('.standing, .section:not(:has(.is-adding)), .section-head, .queue-acts, .is-adding > :not(.ins-gap)').forEach(function (el) { el.inert = true })
+  if (ui.ins) page.querySelectorAll('.standing, .section:not(:has(.is-adding)), .section-head, .queue-acts, .is-adding > :not(.ins-gap), .lane-head, .lane-tend, .lane-step, .lane-acts, .lane-row, .lanes-add').forEach(function (el) { el.inert = true })
   page.querySelectorAll('[data-ratio]').forEach(function (el) { el.style.setProperty('--ratio', el.getAttribute('data-ratio')) })
   page.querySelectorAll('[data-box]').forEach(function (el) {
     var n = el.getAttribute('data-box').split(',').map(Number)
@@ -1611,6 +1746,7 @@ document.addEventListener('pointerup', letGo)
 document.addEventListener('pointercancel', letGo)
 
 function go(next) {
+  enterLane(null)
   route = routeOf('/' + next)
   history.pushState(null, '', '/' + route)
   ui.confirm = null
@@ -1618,10 +1754,11 @@ function go(next) {
   page.focus({ preventScroll: true })
   window.scrollTo(0, 0)
   // The new tab's data, refreshed quietly: the next state is the answer
-  if (route !== 'checks') post({ type: 'refresh' }).catch(function () {})
+  if (route !== 'checks' && route !== 'pergola') post({ type: 'refresh' }).catch(function () {})
 }
 
 window.addEventListener('popstate', function () {
+  enterLane(null)
   route = routeOf(location.pathname)
   render()
 })

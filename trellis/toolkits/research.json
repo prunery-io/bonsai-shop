@@ -17,6 +17,13 @@
       "id": "repo",
       "label": "Map the repo",
       "run": "Map this repo for someone new: the apps, how they connect, where state lives, and the three files to read first. Read, do not change anything."
+    },
+    {
+      "id": "handoff",
+      "label": "Hand off",
+      "kind": "move",
+      "icon": "share",
+      "run": "/trellis:handoff"
     }
   ]
 }

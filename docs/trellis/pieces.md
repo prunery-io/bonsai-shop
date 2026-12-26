@@ -72,7 +72,7 @@ Four at most. Pieces that share a lane run one after another: four Backend piece
 
 **Where do the pieces' reports go?**
 
-Each piece's report shows on its row. Once every piece is in, the first step under Then gets every piece's report.
+Each piece's report shows on its row. Once all the pieces are in, the first step under Then gets their reports.
 
 **Can I add a step to a piece that's already running?**
 

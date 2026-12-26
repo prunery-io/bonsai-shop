@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Pergola · Trellis</title>
+<link rel="icon" href="../assets/trellis/mark.png">
+<script src="../assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/themes.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
+  <aside class="sidenav">
+<a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<nav aria-label="Docs">
+<div class="lab">Start Here</div>
+<a class="item" href="./">Overview</a>
+<div class="lab">Use It</div>
+<a class="item" href="checks">Work, Moves and Checks</a>
+<a class="item" href="adding">Adding Steps</a>
+<a class="item" href="pieces">Pieces</a>
+<a class="item active" aria-current="page" href="pergola">The Pergola</a>
+<a class="item" href="montages">Montages</a>
+<div class="lab">Make It Yours</div>
+<a class="item" href="toolkits">Toolkits</a>
+<a class="item" href="passes">Passes and Steps</a>
+<a class="item" href="tones">Tones</a>
+<div class="lab">Reference</div>
+<a class="item" href="reference">Commands and Files</a>
+</nav>
+<div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#raise-one">Raise One</a><a href="#read-a-lane">Read a Lane</a><a href="#tend-a-lane">Tend a Lane</a><a href="#hand-off">Hand Off</a></nav>
+  <main class="wrap" id="main" tabindex="-1">
+    <div class="dochead">
+      <h1>The Pergola</h1>
+      <p class="sub">One session looks after up to four others. They're all on one page, and you stop jumping between them.</p>
+    </div>
+<figure class="shot"><img src="../assets/trellis/pergola@2x.png" width="728" alt="The Pergola page with four lanes: one has a question, one is running, one needs approval and one has handed off" class="in-dark" loading="lazy"><img src="../assets/trellis/pergola-light@2x.png" width="728" alt="The Pergola page with four lanes: one has a question, one is running, one needs approval and one has handed off" class="in-light" loading="lazy"></figure>
+<h2 class="head" id="raise-one">Raise One</h2>
+<p class="body">Run <code>/pergola</code> in a session on Claude Desktop to make that session the pergola. Then run <code>/trellis</code> in any other session, on any project, and it goes under the pergola as a <b>lane</b>. The <b>Pergola</b> tab also lists your other open sessions, and you can add one from there.</p>
+<p class="body">A session in a terminal can be a lane too. Only the pergola itself needs Desktop.</p>
+<p class="body"><code>/pergola off</code> lets the lanes go, and they carry on by themselves.</p>
+<h2 class="head" id="read-a-lane">Read a Lane</h2>
+<p class="body">Each card shows what the lane is after, under <b>Win</b>, and the last thing it said. Below that is its own line of moves and checks, with the same buttons it has on its Work tab.</p>
+<div class="tablewrap"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><b>Open</b></td><td>Takes you to that session</td></tr><tr><td><b>Tend</b></td><td>Sends the lane a note. It reads <b>Answer</b> when the lane has asked something</td></tr><tr><td><b>Start fresh</b></td><td>Starts a new session on the job, when a lane handed off or closed</td></tr><tr><td><b>x</b></td><td>Takes the lane off and puts it back where it was</td></tr></tbody></table></div>
+<h2 class="head" id="tend-a-lane">Tend a Lane</h2>
+<p class="body">Tell the pergola's Claude what's going on in your own words and it picks what to do. Or press <b>Tend</b> and pick for yourself.</p>
+<figure class="shot"><img src="../assets/trellis/pergola-answer@2x.png" width="713" alt="A lane with a question and its tray open on Answer" class="in-dark" loading="lazy"><img src="../assets/trellis/pergola-answer-light@2x.png" width="713" alt="A lane with a question and its tray open on Answer" class="in-light" loading="lazy"></figure>
+<div class="tablewrap"><table><thead><tr><th>Kind</th><th>What the lane gets</th></tr></thead><tbody><tr><td><b>Answer</b></td><td>What it asked for</td></tr><tr><td><b>Encourage</b></td><td>Something true it can use when it doubts itself, or did well</td></tr><tr><td><b>Ask</b></td><td>"Do you know what went wrong?"</td></tr><tr><td><b>Bonk</b></td><td>A light nudge for a silly slip</td></tr><tr><td><b>Strike</b></td><td>The rule it knew and broke. The third one hands the job to a fresh lane</td></tr><tr><td><b>Side quest</b></td><td>A job near what it already knows. It sends a Sonnet and keeps going</td></tr><tr><td><b>Hand off</b></td><td>It writes the work up and stops</td></tr></tbody></table></div>
+<p class="body">Lanes speak up when they're blocked, done, changing the plan or touching another lane's work. They stay quiet the rest of the time.</p>
+<p class="body">Only the pergola's Claude sees the strikes. A lane can say that's not how it went, and the pergola can take one back. They clear when the job is done.</p>
+<h2 class="head" id="hand-off">Hand Off</h2>
+<p class="body"><code>/trellis:handoff</code> works in any session, with or without a pergola. Claude writes down the problem, where it stands and the next move. Trellis adds the branch, the changed files and the line, and saves it in <code>~/.claude/trellis/handoffs</code>.</p>
+<p class="body"><b>Start fresh</b> gives the job to a new session in the same folder, with the same permission mode. It runs in the background with nobody there, and its card has the command that opens it in a terminal. After a third strike it starts by itself, once per job. The folder has to be one you've trusted in Claude Code.</p>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/anchors.js" defer></script>
+</body>
+</html>

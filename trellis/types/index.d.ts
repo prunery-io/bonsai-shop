@@ -224,6 +224,8 @@ declare module 'claude-code' {
       tones: Shaped<Tone[]>
       work: Shaped<Work>
       jobs: Shaped<Job[]>
+      door: Shaped<{ port: number; token: string } | null>
+      words: Shaped<{ told: 'pergola' | 'lane' | null; held: string[]; owed: string | null }>
     }
   }
 }

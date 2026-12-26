@@ -43,6 +43,7 @@ NAV = {
             ("checks", "Work, Moves and Checks"),
             ("adding", "Adding Steps"),
             ("pieces", "Pieces"),
+            ("pergola", "The Pergola"),
             ("montages", "Montages"),
         ]),
         ("Make It Yours", [
@@ -117,6 +118,17 @@ def retina(path):
     with open(path, "rb") as f:
         head = f.read(24)
     return f' width="{int.from_bytes(head[16:20], "big") // 2}"'
+
+
+def shot(md_path, src, alt):
+    """A picture on its own line. One with a -light twin beside it shows the one that matches the page."""
+    def img(src, cls=""):
+        return f'<img src="{html.escape(src)}"{retina(md_path.parent / src)} alt="{html.escape(alt)}"{cls} loading="lazy">'
+
+    light = src.replace("@2x", "-light@2x")
+    if light != src and (md_path.parent / light).exists():
+        return f'<figure class="shot">{img(src, ' class="in-dark"')}{img(light, ' class="in-light"')}</figure>'
+    return f'<figure class="shot">{img(src)}</figure>'
 
 
 def slug(s):
@@ -267,7 +279,7 @@ def render(md_path):
             continue
         m = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", ln.strip())
         if m:
-            out.append(f'<figure class="shot"><img src="{html.escape(m.group(2))}"{retina(md_path.parent / m.group(2))} alt="{html.escape(m.group(1))}"></figure>')
+            out.append(shot(md_path, m.group(2), m.group(1)))
             i += 1
             continue
         if ln.startswith("> "):
@@ -315,12 +327,16 @@ def page(md_path):
 
     nav = ['<aside class="sidenav">',
            f'<a class="brand" href="{pretty(up + 'index')}"><img src="{up}assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>']
+    if section in NAV:
+        nav.append('<nav aria-label="Docs">')
     for label, items in NAV.get(section, []):
         nav.append(f'<div class="lab">{label}</div>')
         for target, text in items:
             here = target == name
             active = ' active" aria-current="page' if here else ""
             nav.append(f'<a class="item{active}" href="{pretty(target)}">{text}</a>')
+    if section in NAV:
+        nav.append("</nav>")
     nav.append(looks())
     nav.append("</aside>")
     on_page = ""
@@ -349,9 +365,10 @@ def page(md_path):
 <link rel="stylesheet" href="{up}assets/docs.css">
 </head>
 <body class="withnav{' withtoc' if on_page else ''}">
+  <a class="skip" href="#main">Skip to the page</a>
   {chr(10).join(nav)}
   {on_page}
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       {docmark}<h1>{inline(title)}</h1>
       <p class="sub">{inline(sub)}</p>

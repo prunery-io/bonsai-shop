@@ -5,8 +5,9 @@
 // names, so a table of handlers looked up at run time doesn't load.
 
 import { navOf, openPage, push, reply, running, startBridge } from './bridge.mjs'
-import { checksPress, checksSlice } from './checks.mjs'
+import { checksPress, checksSlice, lineUpRepo } from './checks.mjs'
 import { cancelJob, jobsSlice } from './jobs.mjs'
+import { pergolaPress, pergolaSlice, shareLine } from './pergola.mjs'
 import { montagePress, montageSlice, refreshMontages, refreshWhere, sweepMontages } from './montage.mjs'
 import { clickable, isActive, notice, readView, updateView } from './state.mjs'
 import { refreshSteps, stepsPress, stepsSlice } from './steps.mjs'
@@ -14,8 +15,9 @@ import { refreshTones, tonesAsk, tonesPress, tonesSlice } from './tones.mjs'
 import { refreshKits, refreshSkills, toolkitsAsk, toolkitsPress, toolkitsSlice } from './toolkits.mjs'
 import { SPLIT_TOOL } from './pieces.mjs'
 import { refreshWork } from './work.mjs'
+import { waysHere } from './repo.mjs'
 
-export const ROUTES = new Set(['checks', 'montage', 'toolkits', 'steps', 'tones'])
+export const ROUTES = new Set(['checks', 'pergola', 'montage', 'toolkits', 'steps', 'tones'])
 
 const DONE_TOOL = {
   name: 'done',
@@ -39,6 +41,7 @@ export async function activate($) {
   await refreshWork($).catch(err => $.ui.log(`Trellis: work: ${err.message}`, { to: 'debug' }))
   await $.tool.register(DONE_TOOL)
   await $.tool.register(SPLIT_TOOL)
+  await lineUpRepo($, await waysHere($)).catch(err => $.ui.log(`Trellis: the repo's line: ${err.message}`, { to: 'debug' }))
   // Finished and abandoned captures, montages of deleted branches, PDFs past the newest ten
   await sweepMontages($).catch(err => $.ui.log(`Trellis: montage cleanup: ${err.message}`, { to: 'debug' }))
   if (await clickable($)) startBridge($).then(() => publish($)).catch(err => $.ui.log(`Trellis: ${err.message}`, { to: 'debug' }))
@@ -58,10 +61,12 @@ async function snapshot($) {
     ...(await montageSlice($)),
     ...(await stepsSlice($)),
     ...(await tonesSlice($)),
+    ...pergolaSlice(),
   }
 }
 
 export async function publish($) {
+  shareLine($)
   if (!running()) return
   await push($, await snapshot($))
 }
@@ -146,6 +151,13 @@ async function handle($, a) {
     case 'toneAsk':
     case 'toneDelete':
       return tonesPress($, a)
+    case 'lane':
+    case 'laneAdd':
+    case 'laneDrop':
+    case 'laneOpen':
+    case 'laneTend':
+    case 'laneFresh':
+      return pergolaPress($, a)
     case 'refresh': return refreshAll($)
     case 'jobCancel': return cancelJob($, String(a.id || ''))
     case 'open': return open($, a.route)

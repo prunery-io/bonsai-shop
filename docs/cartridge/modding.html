@@ -11,8 +11,10 @@
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
 <a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
@@ -23,10 +25,11 @@
 <div class="lab">Reference</div>
 <a class="item" href="commands">Commands</a>
 <a class="item" href="how-it-works">How It Works</a>
+</nav>
 <div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#swap-the-art">Swap the Art</a><a href="#things-to-say">Things to Say</a><a href="#how-put-backs-work">How Put-Backs Work</a><a href="#art">Art</a><a href="#text">Text</a><a href="#sound-and-music">Sound and Music</a><a href="#video">Video</a><a href="#console-notes">Console Notes</a></nav>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Modding Games</h1>
       <p class="sub">Change the art, text, sound and video in a copy of a game you own.</p>
@@ -54,15 +57,15 @@
 <ul><li class="named"><b>New file every time</b> Each put-back writes <code>&lt;name&gt;-mod</code> next to the original. A second one writes <code>-mod2</code>, never over the first.</li><li class="named"><b>Only changes go back</b> Art put-backs rewrite only the pixels that changed, snapped to colors the image already uses. Pick colors from the image itself.</li><li class="named"><b>Stacking changes</b> Each put-back starts from the game its rip came from. To combine art, sound and text, rip from the newest <code>-mod</code> and put back into that.</li><li class="named"><b>Sharing</b> To share a mod, share a patch.</li></ul>
 <h2 class="head" id="art">Art</h2>
 <p class="body">Claude gets art out of a game in two ways. Ripping reads the standard formats straight off the game file: DS Nitro graphics, PS1 TIM, PSP GIM, TIM2 on PSP and PS2, PNG and BMP, including inside gzip archives. A game with its own format comes back with nothing found; grab from the running game instead.</p>
-<p class="body">Grabbing works on any game whatever its format, because it captures what's loaded at that moment. Move to the screen with the art you want, then grab. Grab a few spots to collect a full set.</p>
+<p class="body">Grabbing works on any game whatever its format, because it captures what's loaded at that moment. Move to the screen with the art you want, then grab. Repeat in a few spots to collect a full set.</p>
 <h3 class="sub2" id="textures-and-upscaling">Textures and Upscaling</h3>
 <p class="body">On PSP, Claude can dump what's on screen as a texture pack, and edited PNGs go back in with the same names. For upscaling, textures are bundled into zips with a prompt for an image model. Results that come back redrawn, shifted or recolored are rejected, and the rest go in.</p>
 <h2 class="head" id="text">Text</h2>
-<p class="body">Claude finds the text you saw first, then exports the game's text to a file you edit. DS text can grow. PS1 and PSP text has to fit the space it had, and a failure says how much to cut. Text that isn't stored as letters is a picture, so it's changed as art.</p>
+<p class="body">Claude finds the text you saw first, then exports the game's text to a file you edit. DS text can grow. PS1 and PSP text has to fit the space it had, and a failure says how much to cut. Text that isn't stored as letters is a picture, and it's changed as art.</p>
 <h2 class="head" id="sound-and-music">Sound and Music</h2>
-<p class="body">Sounds and music come out as WAV files, plus MIDI for DS music. Only the WAVs you change go back. DS and PS1 CD tracks can be any length; other PS1 and PSP sounds are cut to fit their old slot. PSP <code>.at3</code> audio can't go back in.</p>
+<p class="body">Sounds and music come out as WAV files, plus MIDI for DS music, but only the WAVs you change go back. DS and PS1 CD tracks can be any length; other PS1 and PSP sounds are cut to fit their old slot. PSP <code>.at3</code> audio can't go back in.</p>
 <h2 class="head" id="video">Video</h2>
-<p class="body">Movies come out as MP4. Edited clips go back at the original's length and size, squeezed to fit. That works for PS1 STR and PSP PMF; DS movies are export only.</p>
+<p class="body">Movies come out as MP4, and edited clips go back at the original's length and size, squeezed to fit. That works for PS1 STR and PSP PMF; DS movies are export only.</p>
 <h2 class="head" id="console-notes">Console Notes</h2>
 <ul><li class="named"><b>DS</b> The unpacked folder has <code>data/</code> with the game's files, <code>arm9.bin</code> with the main code and <code>banner.bin</code> with the title and icon. DSi-enhanced games rebuild as their DS half; DSi-only games can't be rebuilt.</li><li class="named"><b>PS1</b> <code>files/</code> holds the disc contents and <code>layout.xml</code> the order. Keep file sizes the same unless you know the game reads them by name.</li><li class="named"><b>PSP</b> Files come out of the ISO as they are. Same size or smaller keeps them in place, and new files can't be added. A game that hangs after an art put-back checks its archives; use texture packs for it instead.</li><li class="named"><b>PS2</b> <code>.iso</code> only. Keep <code>.IRX</code> and <code>.ELF</code> files the same size. On a two-layer disc every edited file has to fit its old space.</li></ul>
     <footer>Bonsai Shop &middot; by Prunery</footer>

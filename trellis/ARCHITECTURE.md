@@ -12,7 +12,7 @@ One plugin in the bonsai shop's marketplace: the mod in `hooks/`, the app in `ui
 
 ### State
 
-Every value the mod keeps between events is an atom declared in `hooks/state.mjs` and read and written only through its functions. Each atom carries a shape tag (`line-5`, `view-9`, `work-4`). A plugin reload runs `register` again with module variables reset and atoms kept, so a changed shape is how new code recognizes and migrates an old value.
+Every value the mod keeps between events is an atom declared in `hooks/state.mjs` and read and written only through its functions. Each atom carries a shape tag (`line-5`, `view-9`, `work-4`). A plugin reload runs `register` again with module variables reset and atoms kept. A changed shape is how new code recognizes and migrates an old value.
 
 | Atom | Holds |
 |---|---|
@@ -25,11 +25,11 @@ Files that outlive a session live under `~/.claude/trellis/`. Modules named `*-f
 
 ### The Line
 
-`line.mjs` is pure: making a step, finding the current one, blanks, the montage motion option, and `dropStep`, which places a dragged step before another waiting one or at the end of a piece or the main line. A step is a move or a check (`kind`). `checksOf` is derived, never stored: the rows between a move and the move before it in its group, where a group is a piece, the moves before the work, or the main line after it. A Fix made by `fixAndRecheck` carries `repairs` and doesn't start a group, which keeps it from waiting on the finding it fixes. `rowView` and `stepsView` word each row for the page, and `insertStep` puts a new step before a waiting one. `checks.mjs` drives it. A check's verdict comes from the `done` tool's `verdict` and `note`, or a clean end for a slash command, except the ones `callsDone` names (`/trellis:commit`, `/trellis:open-pr`): they go out with `--step`, and a turn that ends without `done` waits on `open`. `sendNext` pauses on `found` in front of a move whose checks hold a finding. Work started from the Work box waits in `pendingWork` while the moves marked `before` run. A step marked `own` holds words the person wrote, and only those change after they're added (`retext`); `partsOf` splits a prompt at its blanks so the page can mark what was filled in. Work ends through the `done` tool or a press, and each `turn.complete` advances to the next check, sending prompt checks as prompts and command checks as commands. A double click never finishes two checks, because a press made against an older line is dropped. A turn belongs to the running step unless it opens with something the person typed while the checks ran (`typed`), and that turn's id is kept as `theirs`. Its end never finishes a step.
+`line.mjs` is pure: making a step, finding the current one, blanks, the montage motion option, and `dropStep`, which places a dragged step before another waiting one or at the end of a piece or the main line. A step is a move or a check (`kind`). `checksOf` is derived, never stored: the rows between a move and the move before it in its group, where a group is a piece, the moves before the work, or the main line after it. A Fix made by `fixAndRecheck` carries `repairs` and doesn't start a group, which keeps it from waiting on the finding it fixes. `rowView` and `stepsView` word each row for the page, and `insertStep` puts a new step before a waiting one. `checks.mjs` drives it. A check's verdict comes from the `done` tool's `verdict` and `note`, or a clean end for a slash command, except the ones `callsDone` names (`/trellis:commit`, `/trellis:open-pr`): they go out with `--step`, and a turn that ends without `done` waits on `open`. `sendNext` pauses on `found` in front of a move whose checks hold a finding. Work started from the Work box waits in `pendingWork` while the moves marked `before` run. A step marked `own` holds words the person wrote, and only those change after they're added (`retext`); `partsOf` splits a prompt at its blanks for the page to mark what was filled in. Work ends through the `done` tool or a press, and each `turn.complete` advances to the next check, sending prompt checks as prompts and command checks as commands. A double click never finishes two checks, because a press made against an older line is dropped. A turn belongs to the running step unless it opens with something the person typed while the checks ran (`typed`), and that turn's id is kept as `theirs`. Its end never finishes a step.
 
 ### Pieces
 
-`pieces.mjs` splits work into up to four background agents through `$.agent.spawn`. Each agent asks the `done` tool for its next item and is handed a check, a stop or the finish, so a check added to a running piece still runs. A piece that shares a lane with an earlier unfinished one waits. When every piece is in, their reports ride on the first main-line check after the merge. A piece's checks end with a verdict through the same `done` tool, and a finding holds the piece in front of its next move until the person continues it, which runs it anyway.
+`pieces.mjs` splits work into up to four background agents through `$.agent.spawn`. Each agent asks the `done` tool for its next item and is handed a check, a stop or the finish. A check added to a running piece still runs. A piece that shares a lane with an earlier unfinished one waits. When every piece is in, their reports ride on the first main-line check after the merge. A piece's checks end with a verdict through the same `done` tool, and a finding holds the piece in front of its next move until the person continues it, which runs it anyway.
 
 ### Plan Limits
 
@@ -42,15 +42,15 @@ type Budget = {
 }
 ```
 
-`label` reads mid-sentence, like `5-hour` or `weekly`. `left` is in points of that limit and prices are in points of the `five_hour` one, so only that limit is compared with a price. The rest stop the line when they're nearly out. `limitAhead` in `checks.mjs` asks before each main-line step, before work that waited behind its moves, before pieces start, and before a piece's next check. The main line waits on `limit` and a piece is held with its own `limit`. Going past one keeps its reset time in `passedLimit`, which is how the steps after it know not to stop. With no budget to read, every answer is null.
+`label` reads mid-sentence, like `5-hour` or `weekly`. `left` is in points of that limit and prices are in points of the `five_hour` one. Only that limit is compared with a price. The rest stop the line when they're nearly out. `limitAhead` in `checks.mjs` asks before each main-line step, before work that waited behind its moves, before pieces start, and before a piece's next check. The main line waits on `limit` and a piece is held with its own `limit`. Going past one keeps its reset time in `passedLimit`, which is how the steps after it know not to stop. With no budget to read, every answer is null.
 
 ### Lanes
 
-`lanes.mjs` is pure: `lanesOf` gives a path one lane or none. The repo's own `.trellis.json` answers first, then the repo's entry in lanes.json's `projects`, then the generics, and the first that knows the file is the whole answer. The generics are tried by how sure they are: `names`, `places` (folders that settle what's in them, such as `tests`), `types`, `papers` (folders that speak only for documents, such as `specs`), `folders` (which only lean one way), then `loose` types any lane could hold. `shared` files have no lane. Add a generic rule only when it's true in any repo. `repo.mjs` reads lanes.json once and `.trellis.json` on each look, and says once what's wrong with it. Lanes do three things: a lane's `suggests` decides the passes the work calls for, pieces that share a lane run one after another, and a piece's prompt names its lanes so its agent leaves other files to the other pieces.
+`lanes.mjs` is pure: `lanesOf` gives a path one lane or none. The repo's own `.trellis.json` answers first, then the repo's entry in lanes.json's `projects`, then the generics, and the first that knows the file is the whole answer. The generics are tried by how sure they are: `names`, `places` (folders that settle what's in them, such as `tests`), `types`, `papers` (folders that speak only for documents, such as `specs`), `folders` (which only lean one way), then `loose` types any lane could hold. `shared` files have no lane. Add a generic rule only when it's true in any repo. `repo.mjs` reads lanes.json once and `.trellis.json` on each look, and says once what's wrong with it. Lanes do three things: a lane's `suggests` decides the passes the work calls for, pieces that share a lane run one after another, and a piece's prompt names its lanes, which keeps its agent out of the other pieces' files.
 
 ### Suggestions
 
-A Passes check (`/trellis suggested`) is never sent. When `checks.mjs` reaches it, `work.mjs` takes the passes due from `passesNow` in `library.mjs`, then reads the lanes of the files git says changed and adds their other suggestions through each lane's `suggests` in lanes.json, or the repo's `.trellis.json`. A pass no toolkit has a move for runs by its own command. With no person at the session the lanes give the passes too. `expandSuggested` in `line.mjs` marks the placeholder done and puts the new checks after it, each marked with `from`. In review the first of them is held. `reset` drops every check with a `from`, so the next round suggests again.
+A Passes check (`/trellis suggested`) is never sent. When `checks.mjs` reaches it, `work.mjs` takes the passes due from `passesNow` in `library.mjs`, then reads the lanes of the files git says changed and adds their other suggestions through each lane's `suggests` in lanes.json, or the repo's `.trellis.json`. A pass no toolkit has a move for runs by its own command. With no person at the session the lanes give the passes too. `expandSuggested` in `line.mjs` marks the placeholder done and puts the new checks after it, each marked with `from`. In review the first of them is held. `reset` drops every check with a `from`, and the next round suggests again.
 
 `skill-files.mjs` sorts skills into kinds, lanes and roles, first by the skill's own name and then by its description. A skill the words can't sort goes to Haiku in one batch from `toolkits.mjs`, off the clock. The answers are kept by a fingerprint of the description.
 
@@ -74,13 +74,44 @@ The mod and the page talk three ways:
 
 The mod posts each new state to `/api/state` and pages long-poll `/api/poll`. A page is one module in `ui/assets/page-<name>.js` that turns state into HTML. `app.js` repaints only when a page's own slice changed, and puts focus and the caret back on the control with the same key. Shared helpers are in `dom.js`. Colors come from `tokens.css` and `theme.css`, and `trellis.css` uses only their names. `native.css` loads last and sets the app's look over them: the system font, neutral grounds and borderless fills.
 
+## The Pergola
+
+`/pergola` makes one session the pergola over up to four others. Each lane still runs its own line. The pergola only sees it and presses on it.
+
+`hub/server.mjs` carries both. It's one Node process for the computer, started by `hub/start.mjs`, and no session owns it. It writes its port and token to `~/.claude/trellis/pergola/hub.json`, which only this person can read. Sessions look for that file every 20 seconds. The hub stops ten minutes after the last session leaves. `hub/board.mjs` holds the rules on who has which place, with no files or HTTP in it.
+
+| Way | What goes |
+|---|---|
+| Lane to pergola | The same slices its own Work page draws, each time `publish` runs and something changed |
+| Pergola to lane | A press, handed to `onAct` as if it came from the lane's own page |
+| Pergola to lane | A note, from its `tend` tool or the page |
+| Lane to pergola, or to another lane | A word, from its `tell` tool |
+
+The hub takes only the presses in `PRESSES`, and only from the pergola. A press carries the line key it was made against. When two people press at once, or a page is behind, the lane drops the older press like it does on its own page.
+
+`hand` in `pergola.mjs` puts a note in front of Claude. A running turn takes it at its next step. An idle session gets a turn of its own only when the note can't wait, because that turn reads the whole context again. Anything else is held and goes in beside the next prompt. What a pergola or a lane is told (`prompts/pergola.md`, `prompts/lane.md`) goes in the same way, once, and again after a compaction. `words.mjs` holds the wording.
+
+A lane's answer to a question or a strike starts a turn on the pergola. Without that, a lane that got a wrong strike would argue with nobody listening.
+
+Notes and words wait on the board until the session they're for says it has them. A hub restart or a pergola that's away doesn't lose them.
+
+A strike needs no model to count it: the hub does. Strikes are left out of what the page draws, and `look` gives them to the pergola's Claude.
+
+A fresh lane is `claude --bg` in the old lane's folder, with its permission mode. `--bg` picks the session's id and prints the first eight characters. The pergola marks the lane as `starting` first, then tells the hub to `expect` those characters, and the hub gives that session the old lane's place when it joins. A session with nobody at it asks the hub if it's `expected` before joining, which keeps `claude -p` scripts off the page. After a third strike this happens by itself, once per job.
+
+`laneParts` in `page-checks.js` draws a lane's line with the Work page's own rows, add sheet and presses. Everything inside a card belongs to its `data-lane`. `app.js` sends a press from there to that lane, and `ui.at` keeps what's open to one lane at a time.
+
+`sidebar.mjs` files a session under Pergola in Desktop's sidebar. Each session moves only itself, because Desktop can ask before one session moves another. A pinned session leaves its section, which is why the pergola gets to the top by name.
+
+The pergola has no button that answers a permission prompt. Claude can drive the browser panel the page sits in, and could press it for itself.
+
 ## Montages
 
 The `montage` tool adds steps. A capture never goes through Claude:
 
 1. `capture.mjs` calls the browser Claude is driving (the preview pane, the Claude Browser pane or Claude in Chrome) through its MCP server for the screenshot.
 2. A page script, `findSpots`, reports where people and credentials sit. It checks inputs by type, name and label, table and grid columns by header, and labeled values. It also finds emails, phone numbers, tokens and key-value pairs anywhere in the text, code blocks included. It reads the page and never changes it.
-3. The screenshot is written to a scratch folder owned by this session, with a lock and a heartbeat so parallel sessions never clear each other's.
+3. The screenshot is written to a scratch folder owned by this session, with a lock and a heartbeat that keep parallel sessions from clearing each other's.
 4. Haiku checks the image against the caption.
 
 The outputs are built by the Chrome or Edge already installed:
@@ -108,6 +139,9 @@ The outputs are built by the Chrome or Edge already installed:
 | `register.mjs` | Wiring events to features, and the bar |
 | `app.mjs` | Turning Trellis on, the snapshot, and the routers for presses, questions and jobs |
 | `bridge.mjs` | Starting the server, posting state and answers, opening pages |
+| `pergola.mjs`, `sidebar.mjs` | The pergola and its lanes, the words between them, and their place in Desktop's sidebar |
+| `words.mjs`, `handoff.mjs` | What a note, a handoff and a fresh lane's first prompt say, and saving a handoff |
+| `hub/` | The process that carries lines and presses between sessions |
 | `state.mjs` | Every atom |
 | `line.mjs`, `checks.mjs` | The line, moves and their checks, and how it advances |
 | `attach.mjs` | Posting a montage to its pull request, through `gh` or `glab` |
@@ -115,6 +149,8 @@ The outputs are built by the Chrome or Edge already installed:
 | `pieces.mjs` | Pieces and their agents |
 | `limits.mjs` | Whether the next step fits in what's left of the plan's limits |
 | `lanes.mjs`, `repo.mjs` | Lanes, the repo root and its settings file |
+| `ways.mjs` | How the repo works, in the one shape everything else reads. A company's build can fill it from somewhere other than the file |
+| `pipeline.mjs`, `pipeline-reports.mjs` | Waiting for a commit's checks, and what each host's answer means |
 | `toolkits.mjs`, `kit-files.mjs` | Toolkits, their shelves, skills |
 | `skill-files.mjs` | The skill index: kinds, lanes and roles |
 | `work.mjs` | The lanes the work touched, and what the Passes check turns into |

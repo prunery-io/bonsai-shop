@@ -11,14 +11,17 @@
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
 <a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
 <a class="item" href="checks">Work, Moves and Checks</a>
 <a class="item active" aria-current="page" href="adding">Adding Steps</a>
 <a class="item" href="pieces">Pieces</a>
+<a class="item" href="pergola">The Pergola</a>
 <a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
 <a class="item" href="toolkits">Toolkits</a>
@@ -26,32 +29,33 @@
 <a class="item" href="tones">Tones</a>
 <div class="lab">Reference</div>
 <a class="item" href="reference">Commands and Files</a>
+</nav>
 <div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#adding-a-step">Adding a Step</a><a href="#blanks-and-your-own-prompts">Blanks and Your Own Prompts</a><a href="#git-moves">Git Moves</a></nav>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Adding Steps</h1>
       <p class="sub">Put a move or a check wherever you want it in the queue, write your own, or line up the git steps that end in a pull request.</p>
     </div>
 <h2 class="head" id="adding-a-step">Adding a Step</h2>
 <p class="body">Steps that are due show up in the line by themselves, dashed, right where they'd run. Each one says why it's there, like <b>Due · Backend changed</b> or <b>Before Open PR</b>. Press it to add it, or press the <b>x</b> to turn it away. It stays away until there's new work or a new reason.</p>
-<figure class="shot"><img src="../assets/trellis/add-row@2x.png" width="669" alt="Durability pass waiting in the line above Commit, dashed, because Backend changed"></figure>
+<figure class="shot"><img src="../assets/trellis/add-row@2x.png" width="669" alt="Durability pass waiting in the line above Commit, dashed, because Backend changed" loading="lazy"></figure>
 <p class="body">At most two show at once, and never one you've already lined up.</p>
 <p class="body">For anything else, pick the spot first:</p>
 <ul><li class="named"><b>At the end</b> Press <b>Add</b> under the last row.</li><li class="named"><b>Between two rows</b> Hover the gap and press the <b>+</b>.</li><li class="named"><b>From the keyboard</b> Press <b>A</b> on any button of a waiting row to add just above it.</li></ul>
-<p class="body"><b>Add here</b> marks the spot in the line, and a sheet opens at the bottom of the panel. It starts on <b>Passes</b>, a card for each of the five reviewers and one for the montage. What that spot calls for comes first, lit up and with the reason. Each toolkit has a tab beside it, and the ones that don't fit go in a <b>More</b> menu. The line stays where it is. While the sheet is open, every other spot shows its <b>+</b>. Press one to move there instead.</p>
-<figure class="shot"><img src="../assets/trellis/add-all@2x.png" width="720" alt="The add sheet open for the spot above Commit, on the Passes tab, with a tab for each toolkit and Write your own in the footer"></figure>
+<p class="body"><b>Add here</b> marks the spot in the line, and a sheet opens at the bottom of the panel. It starts on <b>Passes</b>, a card for each of the five reviewers and one for the montage. What that spot calls for comes first, lit up and with the reason. Each toolkit has a tab beside it, and the ones that don't fit go in a <b>More</b> menu. The line stays where it is. While the sheet is open, every other spot shows its <b>+</b>, which you can press to move there instead.</p>
+<figure class="shot"><img src="../assets/trellis/add-all@2x.png" width="720" alt="The add sheet open for the spot above Commit, on the Passes tab, with a tab for each toolkit and Write your own in the footer" loading="lazy"></figure>
 <p class="body">Type in <b>Filter</b> to search every toolkit by name. The arrow keys walk the list, Enter adds the pick, and Escape closes the sheet. A step that's already above says <b>Ran above</b>, and you can add it again. Running housekeeping a second time after a fix is a normal thing to want.</p>
 <p class="body"><b>Write your own</b> in the sheet's footer takes a prompt or a <code>/command</code> instead. What you write goes in as a check, except <code>/trellis:commit</code> and <code>/trellis:open-pr</code>, which are always moves.</p>
 <p class="body"><b>Add defaults</b> above the queue lines up a toolkit's starter set in one press. <a href="toolkits">Toolkits</a> covers changing that set and making your own.</p>
 <h2 class="head" id="blanks-and-your-own-prompts">Blanks and Your Own Prompts</h2>
 <p class="body">A step written with a <code>{blank}</code> in it, like <code>Fix this: {problem}</code>, shows a <b>Fill in</b> box. Fill it in and press <b>Set</b> before the step's turn comes. If you don't, the line stops there and waits.</p>
-<figure class="shot"><img src="../assets/trellis/blank@2x.png" width="704" alt="Fix with its problem being filled in"></figure>
+<figure class="shot"><img src="../assets/trellis/blank@2x.png" width="704" alt="Fix with its problem being filled in" loading="lazy"></figure>
 <p class="body">Words you wrote show in blue in the queue, whether they fill a blank or make up the whole prompt. Press them to change them while the step is still waiting. A toolkit's own wording stays as the toolkit has it.</p>
-<figure class="shot"><img src="../assets/trellis/own-words@2x.png" width="704" alt="A prompt of your own open to edit, with Cancel and Save"></figure>
+<figure class="shot"><img src="../assets/trellis/own-words@2x.png" width="704" alt="A prompt of your own open to edit, with Cancel and Save" loading="lazy"></figure>
 <h2 class="head" id="git-moves">Git Moves</h2>
-<p class="body">The Code toolkit carries the everyday git steps. They aren't in the starter set. Add the ones you want.</p>
+<p class="body">The Code toolkit carries the everyday git steps, which aren't in the starter set. Add the ones you want.</p>
 <div class="tablewrap"><table><thead><tr><th>Step</th><th>When it runs</th><th>What it does</th></tr></thead><tbody><tr><td>New branch</td><td>Before the work</td><td>Creates a branch named after the work and switches to it</td></tr><tr><td>New worktree</td><td>Before the work</td><td>Makes a second checkout beside the repo on its own branch, and does the work there</td></tr><tr><td>Sync</td><td>Before the work</td><td>Brings the branch up to date with its base, and stops on conflicts</td></tr><tr><td>Commit</td><td>After the work</td><td>Commits only the files the work changed, in your voice, or the repo's when it has rules of its own</td></tr><tr><td>Push</td><td>After the work</td><td>Pushes the branch, never with force</td></tr><tr><td>Open PR</td><td>After the work</td><td>Opens a pull request on GitHub or a merge request on GitLab, in the same voice</td></tr><tr><td>PR status</td><td>A check</td><td>Reports on the pull request's checks and reviews</td></tr></tbody></table></div>
 <p class="body">Commit, Push and Open PR arrive with <b>Pause before</b> already on. Nothing gets committed or leaves your machine until you press Continue. If one doesn't go through, like a commit a hook refuses, the line stops there and says why. Press <b>Retry</b> once it's sorted out. When Claude ends a commit or a pull request without saying how it went, the line waits for you to check.</p>
 <p class="body">The voice comes from the first of these that has something to say: the repo's own rules, your <code>CLAUDE.md</code> and any voice file it points to, how recent commits read, then the Brief tone from Shears. <code>/trellis:commit</code>, <code>/trellis:open-pr</code> and <code>/trellis:pr-status</code> do the same jobs outside the queue.</p>

@@ -4,14 +4,17 @@
 // montage.mjs own their pages, app.mjs turns Trellis on and routes the app's presses, questions
 // and jobs, and bridge.mjs carries them to the pages in ui/.
 
-import { SUGGESTED, current, pieceOfAgent, reset, turnStarted, typedByPerson } from './line.mjs'
+import { PIPELINE, SUGGESTED, current, pieceOfAgent, reset, turnStarted, typedByPerson } from './line.mjs'
 import { ACTION_LABEL, act, addStep, advance, done, lineKey, run, runMove, workHint } from './checks.mjs'
 import { ROUTES, activate, open, publish } from './app.mjs'
 import { MONTAGE_TOOL, attachCurrent, buildMontage, montageTool, refreshMontages } from './montage.mjs'
+import { HANDOFF_TOOL, handoffTool } from './handoff.mjs'
+import { askForLane, dropPergola, forgetTold, leavePergola, noteHeard, noteState, noteTurn, raisePergola, role, tellTool, tendTool, watchPergola, wordsBeside } from './pergola.mjs'
 import { SPLIT_TOOL, orphanedPieces, pieceDone, pieceEnded, pieceFor, splitTool } from './pieces.mjs'
 import { clickable, isActive, readLine, updateLine, updateView } from './state.mjs'
 import { where } from './montage-files.mjs'
 import { refreshSteps } from './steps.mjs'
+import { resumePipeline } from './pipeline.mjs'
 import { summary } from './summary.mjs'
 import { refreshTones } from './tones.mjs'
 import { bootstrapSkill, refreshKits, tagSkill } from './toolkits.mjs'
@@ -80,11 +83,17 @@ export const register = (on, options = {}) => {
     startLibrary(e)
     await $.command.register({
       name: 'trellis',
-      description: 'Turn Trellis on and open it (checks, montage, toolkits, steps, tones), or: on, done, run, attach, add <check>, suggested, skill <name: purpose>, tag <skill> <toolkit>',
-      argumentHint: '[on | checks | montage | toolkits | steps | tones | done | run | attach | add <check> | suggested | skill <name: purpose> | tag <skill> <toolkit>]',
+      description: 'Turn Trellis on and open it (checks, montage, toolkits, steps, tones), or: on, done, run, attach, add <check>, suggested, pipeline, skill <name: purpose>, tag <skill> <toolkit>',
+      argumentHint: '[on | checks | montage | toolkits | steps | tones | done | run | attach | add <check> | suggested | pipeline | skill <name: purpose> | tag <skill> <toolkit>]',
+    })
+    await $.command.register({
+      name: 'pergola',
+      description: 'Make this session the pergola: up to four other sessions under it, with their Trellis lines and buttons on one page',
+      argumentHint: '[off]',
     })
     await $.tool.register(MONTAGE_TOOL)
     await $.tool.register(TAG_TOOL)
+    await $.tool.register(HANDOFF_TOOL)
     const started = await next(e)
     await updateView($, v => ({ ...v, active: false, busy: false, notice: null, attachPublic: null }))
     await refreshKits($)
@@ -92,8 +101,35 @@ export const register = (on, options = {}) => {
     await refreshSteps($)
     await refreshWork($).catch(err => $.ui.log(`Trellis: work: ${err.message}`, { to: 'debug' }))
     await orphanedPieces($)
+    await resumePipeline($)
     if (options.alwaysOn === true) await activate($)
+    watchPergola($)
     return started
+  })
+
+  on('session.end', async ($, e, next) => {
+    await leavePergola($)
+    return next(e)
+  })
+
+  on('session.state', async ($, e, next) => {
+    noteState($, e)
+    return next(e)
+  })
+
+  on('command.run', { command: 'pergola' }, async ($, e) => {
+    const verb = e.args.trim().toLowerCase()
+    try {
+      if (verb === 'off') return { text: await dropPergola($) }
+      if (verb) return { text: `Unknown command: ${verb}. Try /pergola or /pergola off` }
+      if (!(await clickable($))) return { text: 'The pergola needs Claude Desktop. A session in a terminal can still be one of its lanes' }
+      await raisePergola($)
+    } catch (err) {
+      return { text: `The pergola didn't start: ${err.message}` }
+    }
+    $.clock.after(0, () => void open($, 'pergola').catch(err => $.ui.toast(`Trellis didn't open: ${err.message}`)))
+    const context = await wordsBeside($).catch(() => [])
+    return { text: 'This session is the pergola', ...(context.length ? { context } : {}) }
   })
 
   on('command.run', { command: 'trellis' }, async ($, e) => {
@@ -106,6 +142,8 @@ export const register = (on, options = {}) => {
       if (hasPerson()) $.clock.after(0, () => void bubble($))
       return { text: said }
     }
+    // Only the first time, so a lane taken off stays off
+    if (!(await isActive($))) $.clock.after(0, () => void askForLane($).catch(err => $.ui.log(`Trellis: pergola: ${err.message}`, { to: 'debug' })))
     await activate($)
     if (!verb || ROUTES.has(verb)) {
       if (!(await clickable($))) {
@@ -113,7 +151,7 @@ export const register = (on, options = {}) => {
         const picks = await suggestion($)
         return { text: `Trellis is on. ${s.stage} · ${s.note}${picks ? ` · ${picks}` : ''}` }
       }
-      $.clock.after(0, () => void open($, verb || 'checks').catch(err => $.ui.toast(`Trellis didn't open: ${err.message}`)))
+      $.clock.after(0, () => void open($, verb || (role() === 'pergola' ? 'pergola' : 'checks')).catch(err => $.ui.toast(`Trellis didn't open: ${err.message}`)))
       return { text: 'Opening Trellis' }
     }
     if (verb === 'on') return { text: 'Trellis is on' }
@@ -124,6 +162,7 @@ export const register = (on, options = {}) => {
     }
     if (verb === 'add') return { text: await addStep($, { text: tail, own: true }) }
     if (verb === 'suggested') return { text: await addStep($, { text: SUGGESTED }) }
+    if (verb === 'pipeline') return { text: await addStep($, { text: PIPELINE }) }
     if (verb === 'skill') {
       $.clock.after(0, () => void bootstrapSkill($, tail).then(said => $.ui.toast(said)))
       return { text: 'Bootstrapping a skill' }
@@ -133,7 +172,7 @@ export const register = (on, options = {}) => {
       const [skill = '', kit = null] = rest
       return { text: await tagSkill($, skill, kit) }
     }
-    return { text: `Unknown command: ${verb}. Try on, suggest, checks, montage, toolkits, steps, done, run, attach, add, suggested, skill or tag.` }
+    return { text: `Unknown command: ${verb}. Try on, suggest, checks, montage, toolkits, steps, done, run, attach, add, suggested, pipeline, skill or tag.` }
   })
 
   on('turn.start', async ($, e, next) => {
@@ -163,14 +202,24 @@ export const register = (on, options = {}) => {
     $.clock.after(0, () => void advance($, ended))
     // What the work touched decides the checks its lanes suggest
     $.clock.after(0, () => void isActive($).then(active => (active ? refreshTouched($).then(() => publish($)) : undefined)).catch(() => undefined))
+    $.clock.after(0, () => void noteTurn($).catch(() => undefined))
     // A tone Claude just changed shows on the Tones tab without a refresh
     $.clock.after(0, () => void refreshTones($).then(() => publish($)).catch(() => undefined))
     return out
   })
 
+  on('session.compact', async ($, e, next) => {
+    const out = await next(e)
+    if (e.trigger !== 'precompute' && !('skip' in out)) await forgetTold($)
+    return out
+  })
+
   // Typing into a finished line reopens the work, with every check back to next
-  on('prompt.submit', async ($, e, next) => {
+  on('prompt.submit', async ($, asked, next) => {
+    const beside = await wordsBeside($).catch(() => [])
+    const e = beside.length ? { ...asked, context: [...(asked.context ?? []), ...beside] } : asked
     const fromPerson = PERSON.has(e.origin.kind)
+    if (fromPerson) noteHeard($)
     // A prompt that runs passes, the person's or a check's, takes them off the line
     const took = await takePasses($, e.text, fromPerson)
     if (took.changed && !fromPerson) $.clock.after(0, () => void bubble($))
@@ -231,6 +280,32 @@ export const register = (on, options = {}) => {
       const said = await montageTool($, e)
       void publish($)
       return { result: said }
+    } catch (err) {
+      return { deny: err.message }
+    }
+  })
+
+  on('tool.run', { tool: 'mcp__trellis__handoff' }, async ($, e) => {
+    try {
+      return { result: await handoffTool($, e) }
+    } catch (err) {
+      return { deny: `The handoff wasn't saved: ${err.message}` }
+    }
+  })
+
+  on('tool.run', { tool: 'mcp__trellis__tend' }, async ($, e) => {
+    if (e.agentId !== undefined) return { result: 'Only the pergola itself tends its lanes' }
+    try {
+      return { result: await tendTool($, e) }
+    } catch (err) {
+      return { deny: err.message }
+    }
+  })
+
+  on('tool.run', { tool: 'mcp__trellis__tell' }, async ($, e) => {
+    if (e.agentId !== undefined) return { result: 'Report to the conversation that started you, and it tells the pergola' }
+    try {
+      return { result: await tellTool($, e) }
     } catch (err) {
       return { deny: err.message }
     }

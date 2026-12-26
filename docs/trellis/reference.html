@@ -11,14 +11,17 @@
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
 <a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
 <a class="item" href="checks">Work, Moves and Checks</a>
 <a class="item" href="adding">Adding Steps</a>
 <a class="item" href="pieces">Pieces</a>
+<a class="item" href="pergola">The Pergola</a>
 <a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
 <a class="item" href="toolkits">Toolkits</a>
@@ -26,34 +29,45 @@
 <a class="item" href="tones">Tones</a>
 <div class="lab">Reference</div>
 <a class="item active" aria-current="page" href="reference">Commands and Files</a>
+</nav>
 <div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#commands">Commands</a><a href="#claude-s-tools">Claude's Tools</a><a href="#configuration">Configuration</a><a href="#where-files-live">Where Files Live</a><a href="#under-the-hood">Under the Hood</a></nav>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Commands and Files</h1>
       <p class="sub">Every command, the settings a repo can change, and where Trellis keeps what it makes.</p>
     </div>
 <h2 class="head" id="commands">Commands</h2>
-<div class="tablewrap"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>/trellis</code></td><td>Opens the app, or in a terminal prints where the line stands</td></tr><tr><td><code>/trellis checks</code>, <code>montage</code>, <code>toolkits</code>, <code>steps</code>, <code>tones</code></td><td>Opens that tab. <code>checks</code> is the Work tab</td></tr><tr><td><code>/trellis done</code></td><td>Finishes the work, or the step that's open</td></tr><tr><td><code>/trellis run</code></td><td>Starts the line now, or continues after a pause or a failure</td></tr><tr><td><code>/trellis add &lt;prompt or /command&gt;</code></td><td>Adds a check at the end of the line. <code>/trellis:commit</code> and <code>/trellis:open-pr</code> go in as moves</td></tr><tr><td><code>/trellis suggested</code></td><td>Adds the Passes check</td></tr><tr><td><code>/trellis suggest on</code>, <code>/trellis suggest off</code></td><td>Shows or hides due passes in the status line</td></tr><tr><td><code>/trellis skill &lt;name&gt;: &lt;what it does&gt;</code></td><td>Drafts a new skill</td></tr><tr><td><code>/trellis tag &lt;skill&gt; &lt;toolkit&gt;</code></td><td>Adds a skill to a toolkit</td></tr><tr><td><code>/trellis attach</code></td><td>Attaches this branch's montage to its pull request</td></tr><tr><td><code>/trellis:montage [scope]</code></td><td>Creates a montage, of a flow, ticket or commit range when you name one</td></tr><tr><td><code>/trellis:commit</code></td><td>Commits the work in your voice</td></tr><tr><td><code>/trellis:open-pr</code></td><td>Opens a pull request or merge request</td></tr><tr><td><code>/trellis:pr-status</code></td><td>Says where it stands</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>/trellis</code></td><td>Opens the app, or in a terminal prints where the line stands</td></tr><tr><td><code>/trellis checks</code>, <code>montage</code>, <code>toolkits</code>, <code>steps</code>, <code>tones</code></td><td>Opens that tab. <code>checks</code> is the Work tab</td></tr><tr><td><code>/trellis done</code></td><td>Finishes the work, or the step that's open</td></tr><tr><td><code>/trellis run</code></td><td>Starts the line now, or continues after a pause or a failure</td></tr><tr><td><code>/trellis add &lt;prompt or /command&gt;</code></td><td>Adds a check at the end of the line. <code>/trellis:commit</code> and <code>/trellis:open-pr</code> go in as moves</td></tr><tr><td><code>/trellis suggested</code></td><td>Adds the Passes check</td></tr><tr><td><code>/trellis pipeline</code></td><td>Adds the Pipeline check</td></tr><tr><td><code>/trellis suggest on</code>, <code>/trellis suggest off</code></td><td>Shows or hides due passes in the status line</td></tr><tr><td><code>/trellis skill &lt;name&gt;: &lt;what it does&gt;</code></td><td>Drafts a new skill</td></tr><tr><td><code>/trellis tag &lt;skill&gt; &lt;toolkit&gt;</code></td><td>Adds a skill to a toolkit</td></tr><tr><td><code>/trellis attach</code></td><td>Attaches this branch's montage to its pull request</td></tr><tr><td><code>/trellis:montage [scope]</code></td><td>Creates a montage, of a flow, ticket or commit range when you name one</td></tr><tr><td><code>/trellis:commit</code></td><td>Commits the work in your voice</td></tr><tr><td><code>/trellis:open-pr</code></td><td>Opens a pull request or merge request</td></tr><tr><td><code>/trellis:pr-status</code></td><td>Says where it stands</td></tr><tr><td><code>/trellis:handoff</code></td><td>Leaves the work ready for another session to pick up</td></tr><tr><td><code>/pergola</code>, <code>/pergola off</code></td><td>Makes this session <a href="pergola">the pergola</a>, or lets its lanes go</td></tr></tbody></table></div>
 <p class="body">In plain words, <code>trellis passes</code> runs every pass that's due, and <code>trellis passes a11y and security</code> runs the ones you name.</p>
 <h2 class="head" id="claude-s-tools">Claude's Tools</h2>
-<div class="tablewrap"><table><thead><tr><th>Tool</th><th>What Claude uses it for</th></tr></thead><tbody><tr><td><code>done</code></td><td>Marks the work or the open step done. For a check, it carries the verdict: passed, or found with a line on what's wrong</td></tr><tr><td><code>split</code></td><td>Splits work into pieces when you ask for several things at once</td></tr><tr><td><code>montage</code></td><td>Adds steps to a montage. Trellis takes the screenshots</td></tr><tr><td><code>tag</code></td><td>Adds a skill to a toolkit</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Tool</th><th>What Claude uses it for</th></tr></thead><tbody><tr><td><code>done</code></td><td>Marks the work or the open step done. For a check, it carries the verdict: passed, or found with a line on what's wrong</td></tr><tr><td><code>split</code></td><td>Splits work into pieces when you ask for several things at once</td></tr><tr><td><code>montage</code></td><td>Adds steps to a montage. Trellis takes the screenshots</td></tr><tr><td><code>tag</code></td><td>Adds a skill to a toolkit</td></tr><tr><td><code>handoff</code></td><td>Saves a handoff</td></tr><tr><td><code>tend</code></td><td>Leads the lanes. Only on the pergola</td></tr><tr><td><code>tell</code></td><td>Tells the pergola or another lane something. Only on a lane</td></tr></tbody></table></div>
 <p class="body"><code>done</code> and <code>split</code> only exist once the app is open in the session.</p>
 <h2 class="head" id="configuration">Configuration</h2>
 <p class="body"><b>On in every session</b>, in the plugin settings under <code>/config</code>, opens the app as each session starts. With the setting off, the app waits for <code>/trellis</code>.</p>
+<h3 class="sub2" id="how-a-repo-works">How a Repo Works</h3>
+<p class="body">Install Trellis once and it works in every repo you open, with nothing added to any of them. A repo that works differently says so in a <code>.trellis.json</code> at its root, and only what's different:</p>
+<pre><code class="lang-json">{
+  "merge": "Safe any time. Releasing is its own step.",
+  "line": ["housekeeping", "gates", "commit", "push"],
+  "proof": "pipeline",
+  "pergola": "The server goes out before its apps."
+}</code></pre>
+<div class="tablewrap"><table><thead><tr><th>Setting</th><th>What it does</th><th>Without it</th></tr></thead><tbody><tr><td><code>line</code></td><td>The steps lined up when Trellis turns on. Each is a toolkit step's id, <code>toolkit:id</code> when two share one, or a slash command. A slash command, or a step from a toolkit in the repo, waits for you before it runs</td><td>Nothing is lined up</td></tr><tr><td><code>proof</code></td><td><code>pipeline</code> waits for the pipeline after the last step that pushes</td><td><code>local</code></td></tr><tr><td><code>merge</code></td><td>What a merge costs here, told to the pergola and to the lanes in this repo</td><td>Nothing is said</td></tr><tr><td><code>pergola</code></td><td>Anything else they should know</td><td>Nothing is said</td></tr></tbody></table></div>
+<p class="body">The <b>Pipeline</b> check asks GitHub through <code>gh</code>, or GitLab through <code>glab</code>, until the commit's checks finish. Waiting costs no tokens. When one fails, the line stops there with its name and link, and Claude reads the log and fixes it without pushing. Once the fix is pushed, press <b>Retry</b> to look again.</p>
 <h3 class="sub2" id="lanes">Lanes</h3>
 <p class="body">Every file is in one lane or none, and Trellis goes by its path. The rules it ships with only cover what's true in any repo: a <code>.tf</code> file is Infra, a <code>.sql</code> file is Data, and anything in <code>tests/</code> is a test. A type that could be anything, like a <code>.js</code> file outside a telling folder, has no lane.</p>
-<p class="body">Your repo can settle the rest in a <code>.trellis.json</code> at its root. What it says replaces the usual answer:</p>
+<p class="body">Your repo can settle the rest in a <code>.trellis.json</code> at its root, replacing the usual answer:</p>
 <pre><code class="lang-json">{
   "lanes": {
-    "backend": ["*.js", "connectors/"],
-    "frontend": ["connectors/ui/"],
+    "backend": ["*.js", "server/"],
+    "frontend": ["server/admin/"],
     "none": ["legacy/"]
   },
   "suggests": { "data": ["security", "durability"] }
 }</code></pre>
-<div class="tablewrap"><table><thead><tr><th>Write</th><th>What it does</th></tr></thead><tbody><tr><td>A path, like <code>connectors/</code> or <code>src/**/*.gen.ts</code></td><td>Settles every file it matches. When two match, the more specific one wins</td></tr><tr><td>A bare type, like <code>*.js</code></td><td>Says what that type is in your repo. Tests stay tests, and installed packages stay out of it</td></tr><tr><td><code>none</code></td><td>Gives a file no lane</td></tr><tr><td><code>suggests</code></td><td>Changes the passes a lane suggests</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Write</th><th>What it does</th></tr></thead><tbody><tr><td>A path, like <code>server/</code> or <code>src/**/*.gen.ts</code></td><td>Settles every file it matches. When two match, the more specific one wins</td></tr><tr><td>A bare type, like <code>*.js</code></td><td>Says what that type is in your repo. Tests stay tests, and installed packages stay out of it</td></tr><tr><td><code>none</code></td><td>Gives a file no lane</td></tr><tr><td><code>suggests</code></td><td>Changes the passes a lane suggests</td></tr></tbody></table></div>
 <p class="body">The lanes are <code>define</code>, <code>ux</code>, <code>frontend</code>, <code>backend</code>, <code>data</code>, <code>infra</code>, <code>tests</code> and <code>docs</code>. Globs take <code>*</code> and <code>**</code>. If something in the file can't be used, Trellis tells you once and uses the rest. An edit counts from the next turn.</p>
 <h2 class="head" id="where-files-live">Where Files Live</h2>
 <p class="body">Everything Trellis keeps is under <code>~/.claude/trellis/</code> (<code>%USERPROFILE%\.claude\trellis\</code> on Windows), never in your repo. Your own tones are the exception: they live in <code>~/.claude/tones/</code>, next to Shears.</p>

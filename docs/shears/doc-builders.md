@@ -13,7 +13,7 @@ Write the pages in Markdown, and `python3 build.py` renders each one as a styled
 
 ## Interaction Demos
 
-The animated Claude sessions on these pages. The person types, Claude runs tools and answers, and the chapter buttons replay one part at a time. Each session is a small JSON file of steps, and the Markdown page carries the same session as a plain transcript that the build keeps in sync.
+In the animated Claude sessions on these pages, the person types, and Claude runs tools and answers. The chapter buttons replay one part at a time. Each session is a small JSON file of steps, and the Markdown page carries the same session as a plain transcript that the build keeps in sync.
 
 ```json
 {"title": "Make a game", "height": 400,

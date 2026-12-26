@@ -227,17 +227,70 @@ function answer(id, ask) {
   }
 }
 
-function publish() {
-  const view = {
+// The pergola's lanes, each a line of its own. A press on one swaps it in as the line for a moment, so
+// it runs the same code as this session's
+const DUE = [{ id: 'security', why: 'Due · Backend changed' }, { id: 'durability', why: 'Due · Backend changed' }]
+const sampleLane = (id, title, folder, steps, more = {}) => ({
+  id, title, folder, away: false, desktopId: `local_${id}`, status: 'idle', waitingFor: '', busy: false, ...more,
+  own: { ...blankLine(), phase: 'checks', work: { text: title }, steps, ...more.own },
+})
+const lanes = [
+  sampleLane('timer', 'Sleep timer', 'music-app', [fromKit('security', { state: 'done', verdict: { found: true, note: 'The timer keeps running after sign out, in Player.swift:88', anyway: false } }), fromKit('commit')], { own: { waiting: 'found' }, win: 'Music stops when the timer ends, even signed out', said: { note: 'Sign out clears the player before the timer. I would stop the timer first. OK?', needs: true } }),
+  sampleLane('blur', 'Blur names in screenshots', 'capture', [fromKit('housekeeping', { state: 'done' }), fromKit('security', { state: 'run' }), fromKit('commit')], { busy: true, status: 'working', win: 'No name is readable in a shared screenshot', said: { note: 'Blur holds up at 3x zoom. Running security next.', needs: false } }),
+  sampleLane('site', 'New pricing page', 'site', [fromKit('accessibility'), fromKit('commit')], { busy: true, status: 'waiting', waitingFor: 'permission prompt', own: { phase: 'work' } }),
+  sampleLane('search', 'Search is slow', 'store-api', [], { desktopId: null, handoff: '~/.claude/trellis/handoffs/store-api-search.md', win: 'Results in under a second', own: { phase: 'work' } }),
+]
+const openSessions = [{ id: 'icon', title: 'App icon', folder: 'mobile' }, { id: 'tickets', title: 'Ticket search', folder: 'helpdesk' }]
+
+function onLane(id, run) {
+  const lane = lanes.find(l => l.id === id)
+  if (!lane) return null
+  const mine = [line, busy, notice]
+  ;[line, busy, notice] = [lane.own, lane.busy, lane.notice ?? null]
+  const out = run()
+  ;[lane.own, lane.busy, lane.notice] = [line, busy, notice]
+  ;[line, busy, notice] = mine
+  return out
+}
+
+function pergolaNow() {
+  return {
+    max: 4,
+    noteMax: 600,
+    lanes: lanes.map(({ own, ...l }) => ({ ...l, line: onLane(l.id, () => ({ summary: summary(), line: viewNow(), busy, notice, kits, due: DUE })) })),
+    open: openSessions,
+  }
+}
+
+function viewNow() {
+  return {
     phase: line.phase, waiting: line.waiting, ending: false, max: 16, piecesMax: 4, forking: line.forking,
     current: line.steps.find(s => s.state === 'run')?.id || null, key: keyOf(),
     pieces: line.pieces, work: workView(line), steps: stepsView(line),
   }
+}
+
+// The lane whose line is swapped in right now, so a step it starts also ends on it
+let laneNow = null
+function asLane(id, run) {
+  laneNow = id
+  onLane(id, run)
+  laneNow = null
+  publish()
+}
+function later(ms) {
+  const id = laneNow
+  setTimeout(() => (id ? asLane(id, advance) : advance()), ms)
+}
+
+function publish() {
+  // A lane's press draws once, with every other lane, when it's done
+  if (laneNow) return
   const failed = montage.frames.filter(f => !f.ok).length
   const state = {
     explain: EXPLAIN,
-    v: 1, at: { repo: 'orchard', branch: 'fix/login-redirect' }, busy, notice, jobs, summary: summary(), line: view, kits,
-    due: [{ id: 'security', why: 'Due · Backend changed' }, { id: 'durability', why: 'Due · Backend changed' }], skills, kinds, lanes: rules.lanes.map(l => ({ id: l.id, label: l.label })), steps: stepsNow(), mySkills: MY_SKILLS, tones: tonesNow(), catches: CATCHES,
+    v: 1, at: { repo: 'orchard', branch: 'fix/login-redirect' }, busy, notice, jobs, summary: summary(), line: viewNow(), kits, pergola: pergolaNow(),
+    due: DUE, skills, kinds, lanes: rules.lanes.map(l => ({ id: l.id, label: l.label })), steps: stepsNow(), mySkills: MY_SKILLS, tones: tonesNow(), catches: CATCHES,
     montage: {
       list: [{ key: montage.key, title: montage.title, branch: montage.branch, updatedAt: montage.updatedAt, frames: montage.frames.length }],
       storage: montage.pdf ? '' : '1 capture · 0.1 MB',
@@ -284,7 +337,7 @@ function advance() {
   line = patchStep(line, next.id, { state: 'run' })
   busy = true
   publish()
-  setTimeout(advance, 1400)
+  later(1400)
 }
 
 // The shipped hover card catalog, indexed against the sample toolkits the way the mod does
@@ -303,10 +356,37 @@ function addAt(made, a) {
 }
 
 function act(a) {
+  if (a.type === 'lane') return asLane(a.lane, () => act(a.act))
   const s = line.steps.find(x => x.id === a.id)
   // The mod drops a press made against an older line; the demo does the same
   if (['act', 'pause', 'skip'].includes(a.type) && a.lineKey && a.lineKey !== keyOf()) return publish()
   switch (a.type) {
+    case 'laneAdd': {
+      const s = openSessions.find(x => x.id === a.lane)
+      if (s) lanes.push(sampleLane(s.id, s.title, s.folder, [], { own: { phase: 'work', work: null } }))
+      openSessions.splice(openSessions.indexOf(s), 1)
+      break
+    }
+    case 'laneDrop': {
+      const [off] = lanes.splice(lanes.findIndex(l => l.id === a.lane), 1)
+      openSessions.push({ id: off.id, title: off.title, folder: off.folder })
+      break
+    }
+    case 'laneTend': {
+      const l = lanes.find(x => x.id === a.lane)
+      if (a.kind === 'handoff') l.isLeaving = true
+      if (l.said) l.said.needs = false
+      say(`Sent to ${l.title}`, 'success')
+      break
+    }
+    case 'laneFresh': {
+      const l = lanes.find(x => x.id === a.lane)
+      Object.assign(l, { isStarting: true })
+      setTimeout(() => { Object.assign(l, { isStarting: false, handoff: null, isLeaving: false, attach: 'b02943e9', status: 'working', busy: true }); publish() }, 2500)
+      say(`A fresh lane is picking up ${l.title}`, 'success')
+      break
+    }
+    case 'laneOpen': say(`Desktop would open ${lanes.find(l => l.id === a.lane)?.title}`, 'info'); break
     case 'add':
     case 'insert': addAt(makeStep({ text: String(a.text || ''), piece: a.piece || null, own: true }), a); break
     case 'addMove': {
@@ -365,19 +445,19 @@ function act(a) {
     case 'skip': {
       const run = line.steps.find(x => x.state === 'run')
       if (run) line = patchStep(line, run.id, { state: 'skipped' })
-      setTimeout(advance, 600)
+      later(600)
       break
     }
     case 'act':
       if (line.forking && a.action === 'continue') line.pieces.filter(p => p.state === 'held').forEach(p => Object.assign(p, { state: 'run', status: 'Running' }))
-      else if (a.action === 'done') { line.phase = 'checks'; busy = true; setTimeout(advance, 600) }
-      else if (a.action === 'again') { line = { ...line, steps: line.steps.map(x => (x.before ? x : { ...x, state: 'next', verdict: null, fixed: false })) }; ran.clear(); line.phase = 'checks'; setTimeout(advance, 600) }
+      else if (a.action === 'done') { line.phase = 'checks'; busy = true; later(600) }
+      else if (a.action === 'again') { line = { ...line, steps: line.steps.map(x => (x.before ? x : { ...x, state: 'next', verdict: null, fixed: false })) }; ran.clear(); line.phase = 'checks'; later(600) }
       else if (a.action === 'fix' || a.action === 'anyway') {
         const move = upNext()
         line = { ...(a.action === 'fix' ? fixAndRecheck(line, move.id) : runAnyway(line, move.id)), waiting: null }
         busy = true
-        setTimeout(advance, 600)
-      } else { line.waiting = null; line.go = true; setTimeout(advance, 600) }
+        later(600)
+      } else { line.waiting = null; line.go = true; later(600) }
       break
     case 'clear': line = { ...blankLine(), work: line.work }; break
     case 'lineUp': say('Added 2 checks from Code', 'success'); break

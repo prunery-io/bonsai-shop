@@ -9,8 +9,9 @@ import { blankLine } from './line.mjs'
 // reads a module's state from the file that names the atom
 const lineAtom = atom({ plugin: 'trellis', key: 'line' }, blankLine(), { shape: 'line-5' })
 // `motion` is how the montage being made moves (gif, video or none), as its check said, and `attachPublic`
-// the montage whose next attach goes ahead on a public repo
-const viewAtom = atom({ plugin: 'trellis', key: 'view' }, { active: false, montage: null, busy: false, notice: null, at: null, motion: null, attachPublic: null }, { shape: 'view-9' })
+// the montage whose next attach goes ahead on a public repo. `isLined` says the repo's usual line was lined
+// up already in this session
+const viewAtom = atom({ plugin: 'trellis', key: 'view' }, { active: false, montage: null, busy: false, notice: null, at: null, motion: null, attachPublic: null, isLined: false }, { shape: 'view-10' })
 const kitsAtom = atom({ plugin: 'trellis', key: 'kits' }, [], { shape: 'kits-1' })
 // Each skill carries its kind, lanes and role from the skill index (skill-files.mjs)
 const skillsAtom = atom({ plugin: 'trellis', key: 'skills' }, [], { shape: 'skills-2' })
@@ -22,6 +23,26 @@ const tonesAtom = atom({ plugin: 'trellis', key: 'tones' }, [], { shape: 'tones-
 const BLANK_WORK = { touched: [], suggests: {}, root: '', icon: null }
 const workAtom = atom({ plugin: 'trellis', key: 'work' }, BLANK_WORK, { shape: 'work-4' })
 
+// Where the app's server listens, so one started after a reload answers the page that's already open
+const doorAtom = atom({ plugin: 'trellis', key: 'door' }, null, { shape: 'door-1' })
+
+// The words between the pergola and its lanes: `told` the role Claude has been told it has, and `held`
+// the notes that go in with the next prompt.
+// `owed` is a handoff the hub hasn't heard about yet
+const wordsAtom = atom({ plugin: 'trellis', key: 'words' }, { told: null, held: [], owed: null }, { shape: 'words-2' })
+
+export async function readWords($) {
+  return read($, wordsAtom)
+}
+export async function updateWords($, fn) {
+  return update($, wordsAtom, fn)
+}
+export async function readDoor($) {
+  return read($, doorAtom)
+}
+export async function saveDoor($, door) {
+  return update($, doorAtom, () => door)
+}
 export async function readLine($) {
   return read($, lineAtom)
 }
@@ -96,7 +117,13 @@ export async function isBusy($) {
   return (await readView($)).busy
 }
 
+// Desktop starts a session before it draws one, and lets go of its screen when the person looks at another.
+// So a Desktop session goes by how it was started
+export async function inDesktop($) {
+  return (await $.env.get('CLAUDE_CODE_ENTRYPOINT')) === 'claude-desktop'
+}
+
 // The terminal can't click any of it, so the bar and the app only show where a pointer reaches
 export async function clickable($) {
-  return (await $.session.surfaces()).some(s => s !== 'terminal')
+  return (await inDesktop($)) || (await $.session.surfaces()).some(s => s !== 'terminal')
 }

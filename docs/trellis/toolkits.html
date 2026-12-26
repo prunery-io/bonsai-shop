@@ -11,14 +11,17 @@
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
 <a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
 <a class="item" href="checks">Work, Moves and Checks</a>
 <a class="item" href="adding">Adding Steps</a>
 <a class="item" href="pieces">Pieces</a>
+<a class="item" href="pergola">The Pergola</a>
 <a class="item" href="montages">Montages</a>
 <div class="lab">Make It Yours</div>
 <a class="item active" aria-current="page" href="toolkits">Toolkits</a>
@@ -26,10 +29,11 @@
 <a class="item" href="tones">Tones</a>
 <div class="lab">Reference</div>
 <a class="item" href="reference">Commands and Files</a>
+</nav>
 <div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#the-built-in-toolkits">The Built-in Toolkits</a><a href="#looking-at-a-toolkit">Looking at a Toolkit</a><a href="#shelves">Shelves</a><a href="#skills-and-commands">Skills and Commands</a><a href="#create">Create</a><a href="#the-toolkit-file">The Toolkit File</a></nav>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Toolkits</h1>
       <p class="sub">A toolkit is a named set of moves and checks you use often enough to want one press away. The Toolkits tab is where you look through them, change them, and grow them from the skills you already have.</p>
@@ -38,9 +42,9 @@
 <div class="tablewrap"><table><thead><tr><th>Toolkit</th><th>For</th><th>What's in it</th></tr></thead><tbody><tr><td>Code</td><td>Passes, gates, review and proof for any repo</td><td>The five review passes, a tone pass, run the gates, code review, QA checklist, PR status, montage and explain, plus the moves: simplify, fix, new branch, new worktree, sync, commit, push and open PR</td></tr><tr><td>Docs</td><td>Keeping the docs in line with the code</td><td>Refresh docs from the diff, check docs match the code, tone pass</td></tr><tr><td>Plan</td><td>Shaping the work before starting it</td><td>Plan it, premortem, ticket check</td></tr><tr><td>Research</td><td>Reading before you build</td><td>Look into, compare, map the repo</td></tr></tbody></table></div>
 <h2 class="head" id="looking-at-a-toolkit">Looking at a Toolkit</h2>
 <p class="body">Pick a toolkit at the top of the tab. Its card shows where it comes from, what it's for, and the file it lives in. <b>View file</b> shows that file as it sits on disk.</p>
-<figure class="shot"><img src="../assets/trellis/toolkit@2x.png" width="700" alt="The Code toolkit, with Run, Default and remove on each row"></figure>
+<figure class="shot"><img src="../assets/trellis/toolkit@2x.png" width="700" alt="The Code toolkit, with Run, Default and remove on each row" loading="lazy"></figure>
 <p class="body">Each row has three controls:</p>
-<ul><li class="named"><b>Run</b> Sends it to Claude right now as work. A row with a <code>{blank}</code> says <b>Fill in</b> instead and drops into your prompt box so you can fill the blank before sending.</li><li class="named"><b>Default</b> A starred row is part of the toolkit's starter set. Press it to add or drop that row.</li><li class="named"><b>Trash</b> Removes it from the toolkit.</li></ul>
+<ul><li class="named"><b>Run</b> Sends it to Claude right now as work. A row with a <code>{blank}</code> says <b>Fill in</b> instead, and drops into your prompt box to fill in before sending.</li><li class="named"><b>Default</b> A starred row is part of the toolkit's starter set. Press it to add or drop that row.</li><li class="named"><b>Trash</b> Removes it from the toolkit.</li></ul>
 <p class="body"><b>Add defaults</b> on the Work tab lines up the starter set of the toolkit you picked here, or the first one when you haven't picked.</p>
 <p class="body">The field at the bottom adds a check: a <code>/command</code>, or a prompt with <code>{blanks}</code> in it. To make it a move, set its <code>kind</code> in <a href="#the-toolkit-file">the toolkit's file</a>.</p>
 <h2 class="head" id="shelves">Shelves</h2>
@@ -49,15 +53,15 @@
 <p class="body"><b>Copy to This repo</b> at the bottom of a toolkit copies it onto the repo's shelf, ready to commit for your team. To tailor a built-in toolkit, copy it to the repo first and change the copy there, out of reach of plugin updates.</p>
 <h2 class="head" id="skills-and-commands">Skills and Commands</h2>
 <p class="body">Below the toolkit is every skill and slash command in your session, sorted into groups like <b>Passes and reviews</b>, <b>Tests and QA</b>, <b>Build and ship</b> and <b>Writing and voice</b>. When three or more come from the same plugin, they fold under the plugin's name.</p>
-<figure class="shot"><img src="../assets/trellis/skills@2x.png" width="700" alt="Skills and commands, filtered to All, with the Passes and reviews group open"></figure>
+<figure class="shot"><img src="../assets/trellis/skills@2x.png" width="700" alt="Skills and commands, filtered to All, with the Passes and reviews group open" loading="lazy"></figure>
 <ul><li class="named"><b>Search</b> Filters by name and description.</li><li class="named"><b>Lane filter</b> Shows only what fits a lane, like Backend or UX.</li><li class="named"><b>Add</b> Puts that skill into the picked toolkit. <b>In Code</b> means it's already there.</li></ul>
 <p class="body">Trellis sorts a skill by its name and description. Anything the words can't place goes to Haiku once, in the background, and the answer is kept.</p>
 <h2 class="head" id="create">Create</h2>
-<figure class="shot"><img src="../assets/trellis/create@2x.png" width="700" alt="The Create card, with New toolkit and New skill"></figure>
+<figure class="shot"><img src="../assets/trellis/create@2x.png" width="700" alt="The Create card, with New toolkit and New skill" loading="lazy"></figure>
 <ul><li class="named"><b>New toolkit</b> Name it and press <b>Create toolkit</b>. It lands on your Personal shelf, empty and ready to fill.</li><li class="named"><b>New skill</b> Write <code>name: what it should do</code> and press <b>Create skill</b>. Claude writes the skill, using your existing skills as the pattern, and adds it to the picked toolkit.</li></ul>
 <p class="body">You can also ask from the prompt: <code>/trellis tag code-review Code</code> adds a skill to a toolkit, and <code>/trellis skill &lt;name&gt;: &lt;what it does&gt;</code> drafts a new one.</p>
 <h2 class="head" id="the-toolkit-file">The Toolkit File</h2>
-<p class="body">A toolkit is one JSON file. Its <code>moves</code> list holds moves and checks alike, and each entry is a check unless it says <code>"kind": "move"</code>.</p>
+<p class="body">A toolkit is one JSON file whose <code>moves</code> list holds moves and checks alike. Each entry is a check unless it says <code>"kind": "move"</code>.</p>
 <pre><code class="lang-json">{
   "id": "code",
   "label": "Code",

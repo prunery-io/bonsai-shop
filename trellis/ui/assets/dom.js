@@ -116,7 +116,7 @@ export function ago(iso) {
 
 export function routeOf(path) {
   var r = path.replace(/^\/+|\/+$/g, '')
-  return r === 'montage' || r === 'toolkits' || r === 'steps' || r === 'tones' ? r : 'checks'
+  return r === 'pergola' || r === 'montage' || r === 'toolkits' || r === 'steps' || r === 'tones' ? r : 'checks'
 }
 
 export function field(drafts, key, attrs) {

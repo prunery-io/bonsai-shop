@@ -51,7 +51,7 @@ Accessibility: the export button now has a name for screen readers. Security: th
 
 If it can't tell what changed, or the queue has no room for every check, the line stops there and says why.
 
-The Passes check has its own toggle: **Run them** lets the suggested passes run straight through. **Review first** stops before the first one so you can look the list over, drop any, and press Continue.
+The Passes check has its own toggle: **Run them** lets the suggested passes run straight through. **Review first** stops before the first one. Look the list over, drop any, and press Continue.
 
 A pass that finds something it can't fix holds the next move in the queue, such as a commit. See [When a Check Finds Something](checks.md#when-a-check-finds-something).
 
@@ -75,6 +75,6 @@ Press **Use mine** to open the picker.
 - **Use ours** Hands a step back to Shears.
 - **Use the step** Next to a lane chip, gives that lane back to the step's usual skill.
 
-Trellis also offers what it finds. A skill of yours with the step's name shows up as **Use your /security**. One that fits a lane shows up as **Use your /api-review for Backend**. Either takes one press.
+Trellis also offers what it finds. A skill of yours with the step's name shows up as **Use your /security**, and one that fits a lane as **Use your /api-review for Backend**. Either takes one press.
 
-When the work spans lanes that go to different skills, Trellis splits the pass between them. Trellis only records which skill runs each step and never writes into your skills. Without Shears installed, a step that still points at Shears says so and runs as a plain prompt.
+When the work spans lanes that go to different skills, Trellis splits the pass between them. It only records which skill runs each step and never writes into your skills. Without Shears installed, a step that still points at Shears says so and runs as a plain prompt.

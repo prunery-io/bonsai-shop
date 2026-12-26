@@ -2,9 +2,10 @@
 // describes, read once per load.
 
 import { ownPlaces, parseLanes } from './lanes.mjs'
+import { waysOf } from './ways.mjs'
 
 const RULES_FILE = 'lanes/lanes.json'
-// The repo's own settings: which lane its files are in, and what each lane suggests
+// The repo's own settings: which lane its files are in, what each lane suggests, and how it works
 const POLICY_FILE = '.trellis.json'
 
 // The most characters that file may hold
@@ -50,8 +51,9 @@ export async function policyOf($, root) {
   const { raw, problems } = parsePolicy(text)
   // With lanes.json itself broken there are no lanes to name, and the file isn't what's wrong
   const own = ownPlaces(ids, ids.size ? raw?.lanes : null)
-  problems.push(...own.problems)
-  policy = { path, text, raw, own: own.rules }
+  const asked = waysOf(raw)
+  problems.push(...own.problems, ...asked.problems)
+  policy = { path, text, raw, own: own.rules, ways: asked.ways }
   tell($, path, problems)
   return policy
 }
@@ -72,6 +74,10 @@ function tell($, path, problems) {
   const said = problems.length ? `${POLICY_FILE}: ${problems.slice(0, 2).join('; ')}${problems.length > 2 ? `, and ${problems.length - 2} more` : ''}` : ''
   if (said && told !== path + said) $.ui.toast(said)
   told = said && path + said
+}
+
+export async function waysHere($) {
+  return (await policyOf($, (await rootOf($)).root)).ways
 }
 
 // Lane ids from what a person typed or picked: ids or labels, any case, comma or space apart

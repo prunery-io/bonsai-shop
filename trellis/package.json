@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint": "claude plugin validate . && node --check ui/server.mjs && node --check ui/encode.mjs && node --check ui/mp4.mjs && node --check scripts/app.mjs",
-    "test": "node --test tests/server.test.mjs tests/pages.test.mjs tests/lanes.test.mjs tests/montage.test.mjs tests/tones.test.mjs tests/explain.test.mjs tests/line.test.mjs tests/limits.test.mjs && claude plugin test .",
+    "lint": "claude plugin validate . && node --check hub/server.mjs && node --check hub/start.mjs && node --check ui/server.mjs && node --check ui/encode.mjs && node --check ui/mp4.mjs && node --check scripts/app.mjs",
+    "test": "node --test tests/server.test.mjs tests/pages.test.mjs tests/lanes.test.mjs tests/montage.test.mjs tests/tones.test.mjs tests/explain.test.mjs tests/line.test.mjs tests/pergola.test.mjs tests/ways.test.mjs tests/limits.test.mjs && claude plugin test .",
     "app": "node scripts/app.mjs"
   }
 }

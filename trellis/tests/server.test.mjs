@@ -181,3 +181,22 @@ test('Exits once the process that started it is gone', async () => {
   await next('ready')
   assert.equal(await exited, 0)
 })
+
+test('A server started after a reload answers the page the last one opened', async t => {
+  const run = door => {
+    const child = spawn(process.execPath, [SERVER, '--door'], { stdio: ['pipe', 'pipe', 'inherit'] })
+    child.stdin.end(JSON.stringify(door))
+    t.after(() => child.kill())
+    return { child, ready: new Promise(resolve => child.stdout.once('data', d => resolve(JSON.parse(String(d).split('\n')[0])))) }
+  }
+  const first = run(null)
+  const door = await first.ready
+  const second = run({ port: door.port, token: door.token })
+  setTimeout(() => first.child.kill(), 250)
+  const again = await second.ready
+  assert.deepEqual([again.port, again.token], [door.port, door.token])
+  const cookie = `trellis-${door.port}=${door.token}`
+  assert.equal((await call(again.port, '/api/act', { method: 'POST', headers: { cookie, 'x-trellis': 'page' }, body: '{"type":"refresh"}' })).status, 204)
+  // Nonsense on stdin is a fresh start
+  assert.match((await run({ port: 'x', token: '../' }).ready).token, /^[0-9a-f]{48}$/)
+})

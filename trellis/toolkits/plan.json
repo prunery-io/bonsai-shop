@@ -17,6 +17,13 @@
       "id": "ticket",
       "label": "Ticket check",
       "run": "Read {ticket} and check the branch against it: what the ticket asks that the diff does not do yet, and what the diff does that the ticket never asked for. Change nothing."
+    },
+    {
+      "id": "handoff",
+      "label": "Hand off",
+      "kind": "move",
+      "icon": "share",
+      "run": "/trellis:handoff"
     }
   ]
 }

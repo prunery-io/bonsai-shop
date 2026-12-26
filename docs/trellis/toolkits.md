@@ -21,7 +21,7 @@ Pick a toolkit at the top of the tab. Its card shows where it comes from, what i
 
 Each row has three controls:
 
-- **Run** Sends it to Claude right now as work. A row with a `{blank}` says **Fill in** instead and drops into your prompt box so you can fill the blank before sending.
+- **Run** Sends it to Claude right now as work. A row with a `{blank}` says **Fill in** instead, and drops into your prompt box to fill in before sending.
 - **Default** A starred row is part of the toolkit's starter set. Press it to add or drop that row.
 - **Trash** Removes it from the toolkit.
 
@@ -68,7 +68,7 @@ You can also ask from the prompt: `/trellis tag code-review Code` adds a skill t
 <!-- kicker: By hand -->
 ## The Toolkit File
 
-A toolkit is one JSON file. Its `moves` list holds moves and checks alike, and each entry is a check unless it says `"kind": "move"`.
+A toolkit is one JSON file whose `moves` list holds moves and checks alike. Each entry is a check unless it says `"kind": "move"`.
 
 ```json
 {

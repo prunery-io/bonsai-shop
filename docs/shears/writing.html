@@ -11,18 +11,21 @@
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
 <a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">The Kit</div>
 <a class="item active" aria-current="page" href="writing">Writing</a>
 <a class="item" href="reviewers">Reviewers</a>
 <a class="item" href="doc-builders">Doc Builders</a>
+</nav>
 <div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#tone">Tone</a><a href="#the-pieces-tone-uses">The Pieces Tone Uses</a><a href="#hot-pockets">Hot Pockets</a></nav>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Writing</h1>
       <p class="sub">Rewrite any text in a tone and strip what reads like AI wrote it, or write something new the same way.</p>
@@ -47,7 +50,7 @@
 <div class="tablewrap"><table><thead><tr><th>Tone</th><th>For</th></tr></thead><tbody><tr><td><code>deslop</code></td><td>Any text that reads like AI wrote it. Keeps the writer's own voice</td></tr><tr><td><code>peer</code></td><td>A teammate who already knows the background</td></tr><tr><td><code>brief</code></td><td>A quick answer in the fewest words</td></tr><tr><td><code>teaching</code></td><td>Someone capable learning something they'll use</td></tr><tr><td><code>outsider</code></td><td>People new to the project, its names and shorthand</td></tr><tr><td><code>customer</code></td><td>People using what you made, trying to get unstuck</td></tr><tr><td><code>executive</code></td><td>Leadership: business, risk, cost and dates without the code</td></tr></tbody></table></div>
 <p class="body">Add <code>stitch</code> after the tone to have GPT smooth the joins between sentences once the scrub is done. It runs through your own Codex login and only when you ask.</p>
 <h3 class="sub2" id="your-own-tones">Your Own Tones</h3>
-<p class="body">A tone is a small JSON file. Put yours in <code>~/.claude/tones/&lt;id&gt;.json</code>. One with a built-in's id replaces that built-in, and <code>from</code> starts from another tone and changes only what you set.</p>
+<p class="body">A tone is a small JSON file you put in <code>~/.claude/tones/&lt;id&gt;.json</code>. One with a built-in's id replaces that built-in, and <code>from</code> starts from another tone and changes only what you set.</p>
 <pre><code class="lang-json">{
   "label": "Release Notes",
   "about": "What shipped, for the people who use it",

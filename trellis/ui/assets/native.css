@@ -12,6 +12,8 @@
   --fill-quiet: color-mix(in srgb, var(--ink) 5%, transparent);
   /* Teal as words, pulled toward the ink so it reads on every ground in both themes */
   --teal-ink: color-mix(in srgb, var(--teal) 68%, var(--ink));
+  /* Red as words: the plain one is a mark's color and too faint to read */
+  --bad-ink: color-mix(in srgb, var(--bad) 58%, var(--ink));
 }
 body { font-size: 13.5px; letter-spacing: 0; }
 
@@ -39,7 +41,7 @@ body { font-size: 13.5px; letter-spacing: 0; }
 .chip { border: 0; border-radius: 6px; height: 20px; padding: 0 7px; background: var(--fill-quiet); font-weight: 500; }
 .chip-lane, .chip-sm, .move-chip { border: 0; border-radius: 6px; }
 
-.field { border: 0; background: var(--fill-quiet); border-radius: var(--r-sm); height: 32px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+.field { border: 0; background: var(--fill-quiet); border-radius: var(--r-sm); height: 32px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 52%, transparent); }
 .field:focus { box-shadow: inset 0 0 0 1px var(--focus-line), 0 0 0 3px var(--focus); }
 
 .card, .kit-card { border: 0; box-shadow: none; border-radius: var(--r); background: var(--surface); }
@@ -80,3 +82,9 @@ body { font-size: 13.5px; letter-spacing: 0; }
 .move-chip:active { transform: none; }
 .move-chip:disabled { background: var(--ok-bg); border: 0; }
 .move-chip .icon { width: 13px; height: 13px; margin-left: -2px; }
+
+/* High contrast drops grounds and shadows, which are all the edge a field or a button has here */
+@media (forced-colors: active) {
+  .field, .btn { border: 1px solid ButtonBorder; }
+  .field:focus { outline: 2px solid Highlight; outline-offset: 1px; }
+}

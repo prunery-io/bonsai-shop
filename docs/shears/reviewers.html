@@ -11,23 +11,26 @@
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
 <a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">The Kit</div>
 <a class="item" href="writing">Writing</a>
 <a class="item active" aria-current="page" href="reviewers">Reviewers</a>
 <a class="item" href="doc-builders">Doc Builders</a>
+</nav>
 <div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#who-checks-what">Who Checks What</a><a href="#a-pass-in-action">A Pass in Action</a><a href="#what-comes-back">What Comes Back</a><a href="#questions">Questions</a></nav>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Reviewers</h1>
       <p class="sub">Five review passes over your uncommitted work, or a whole branch, that fix what they find, then report.</p>
     </div>
-<figure class="shot"><img src="../assets/shears/review-squad.jpg" alt="Helen Keller, Paul Blart, Gordon Ramsay and Simon Cowell at the judges&#x27; table"></figure>
+<figure class="shot"><img src="../assets/shears/review-squad.jpg" alt="Helen Keller, Paul Blart, Gordon Ramsay and Simon Cowell at the judges&#x27; table" loading="lazy"></figure>
 <h2 class="head" id="who-checks-what">Who Checks What</h2>
 <div class="tablewrap"><table><thead><tr><th>Skill</th><th>Pass</th><th>What it looks for</th></tr></thead><tbody><tr><td><code>/housekeeping</code></td><td>Cleanup</td><td>Dead code, leftover debug lines, names that lie, copy-paste, stale docs and comments that narrate history</td></tr><tr><td><code>/gordon-ramsay</code></td><td>Durability</td><td>Double runs, races, work that dies halfway, missing null handling, things that never get cleaned up</td></tr><tr><td><code>/paul-blart</code></td><td>Security</td><td>Untrusted input, leaked secrets and customer data, missing auth checks, the other door into the same room</td></tr><tr><td><code>/helen-keller</code></td><td>Accessibility</td><td>Names for every control, keyboard paths, focus, contrast in both themes, anything only color or hover carries</td></tr><tr><td><code>/simon-cowell</code></td><td>Acceptance</td><td>Every line of the ask with proof, anything added that nobody asked for, and every guess the work made</td></tr></tbody></table></div>
 <p class="body">Ask for a pass by what it checks, like <b>run a security review</b> or <b>check this for accessibility</b>, and Claude picks the right one. You can also call one by name. Each one reviews the uncommitted work unless you add <code>branch</code>, which covers every commit since the branch split from its base, for a merge request. A path narrows either: <code>/paul-blart branch src/api</code>.</p>
@@ -55,7 +58,7 @@
 <p class="body"><b>Will a pass commit or push?</b></p>
 <p class="body">No. Every pass stops after its report and asks before any commit, push or pull request.</p>
 <p class="body"><b>Can I run them together?</b></p>
-<p class="body">Run them one after another. Each pass edits files, so two at once can trip over each other.</p>
+<p class="body">Run them one after another because each pass edits files, and two at once can trip over each other.</p>
     <footer>Bonsai Shop &middot; by Prunery</footer>
   </main>
   <script src="../assets/session.js" defer></script>

@@ -87,6 +87,11 @@ li.named{margin-bottom:12px}
 li.named > b:first-child{display:block}
 em{color:var(--ink)}
 .wrap a{color:var(--teal);text-decoration:none}
+/* Color alone doesn't set a link apart from the words around it */
+.wrap a:not(.anchor){text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.wrap:focus{outline:none}
+.skip{position:absolute;left:-9999px;top:8px;z-index:20;padding:8px 14px;border-radius:var(--r);background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.skip:focus{left:8px}
 .wrap a:hover{text-decoration:underline}
 
 code{font-family:var(--mono);font-size:.88em;color:var(--code-ink);background:var(--sunk);
@@ -102,6 +107,7 @@ td{color:var(--ink)}
 tr:last-child td{border-bottom:none}
 
 .shot{margin:6px 0 20px}
+:root[data-theme=light] .shot .in-dark,:root[data-theme=dark] .shot .in-light{display:none!important}
 .shot img{display:block;max-width:100%;border-radius:var(--r);border:1px solid var(--line)}
 
 .callout{background:var(--warn-wash);border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--amber);

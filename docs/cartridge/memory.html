@@ -11,8 +11,10 @@
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
 <a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
 <div class="lab">Use It</div>
@@ -23,10 +25,11 @@
 <div class="lab">Reference</div>
 <a class="item" href="commands">Commands</a>
 <a class="item" href="how-it-works">How It Works</a>
+</nav>
 <div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#infinite-lives">Infinite Lives</a><a href="#things-to-say">Things to Say</a><a href="#finding-a-value">Finding a Value</a><a href="#freezing-and-cheats">Freezing and Cheats</a><a href="#questions">Questions</a></nav>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Memory and Cheats</h1>
       <p class="sub">Find where a game keeps a value like lives or money, then pin it or switch on the game's known cheats.</p>
@@ -52,14 +55,14 @@
 <p class="body">Start from the number on screen, change it in the game, and search for the new number. Each round keeps only the addresses that now hold it, and a few rounds usually leave one.</p>
 <p class="body">A value you can't see, like a hidden timer, starts from every address. Each round then narrows by how the value moved: less, more, the same, changed, or up or down by a set amount.</p>
 <h2 class="head" id="freezing-and-cheats">Freezing and Cheats</h2>
-<ul><li class="named"><b>Freeze</b> Pins a value at a number you choose. The game restarts right where you were. Not on PS2, and on PSP the value can drift for a few frames between rewrites.</li><li class="named"><b>Known cheats</b> Claude looks up libretro's cheat database for the running game and switches on the one you ask for. Not on PS2.</li><li class="named"><b>Change it once</b> On DS and PS1, a single write that only goes through if the value there is what Claude expects. On PSP, freeze it and then let it go.</li></ul>
+<ul><li class="named"><b>Freeze</b> Pins a value at a number you choose, then restarts the game right where you were. Not on PS2, and on PSP the value can drift for a few frames between rewrites.</li><li class="named"><b>Known cheats</b> Claude looks up libretro's cheat database for the running game and switches on the one you ask for. Not on PS2.</li><li class="named"><b>Change it once</b> On DS and PS1, a single write that only goes through if the value there is what Claude expects. On PSP, freeze it and then let it go.</li></ul>
 <div class="qa">
 </div>
 <h2 class="head" id="questions">Questions</h2>
 <p class="body"><b>Does this change my game file?</b></p>
 <p class="body">No. Freezes and cheats live in the emulator session, and your game file stays as it was.</p>
 <p class="body"><b>Why does the game restart when I freeze something?</b></p>
-<p class="body">The emulator's cheat engine loads with the game, so Cartridge saves your spot, restarts with the cheat on and puts you back.</p>
+<p class="body">Because the emulator's cheat engine only loads with the game, Cartridge saves your spot, restarts with the cheat on and puts you back.</p>
     <footer>Bonsai Shop &middot; by Prunery</footer>
   </main>
   <script src="../assets/session.js" defer></script>

@@ -1709,7 +1709,7 @@ test("The repo's own file places its files, follows an edit to it, and survives 
   const lanes = JSON.stringify({ lanes: { frontend: { label: 'Frontend', suggests: ['accessibility'], types: ['.tsx'] }, backend: { label: 'Backend', suggests: ['security'], types: ['.cs'] } } })
   const git = { exitCode: 0 }
   const own = '/repo/.trellis.json'
-  const m = modal(on, { dirty: ['bff/Cart.tsx'], git, files: { LANES: lanes, [own]: '{ "lanes": { "backend": ["bff/"] } }' } })
+  const m = modal(on, { dirty: ['api/Cart.tsx'], git, files: { LANES: lanes, [own]: '{ "lanes": { "backend": ["api/"] } }' } })
   const toasts: string[] = []
   on('ui.toast', (_, e) => {
     toasts.push(JSON.stringify(e))
@@ -1730,7 +1730,7 @@ test("The repo's own file places its files, follows an edit to it, and survives 
   expect(await due()).toEqual(['security Due · Backend changed'])
   git.exitCode = 0
   // An edit to the file counts from the next look, for both what it says
-  m.disk.set(own, '{ "lanes": { "frontend": ["bff/"] }, "suggests": { "frontend": ["durability"] } }')
+  m.disk.set(own, '{ "lanes": { "frontend": ["api/"] }, "suggests": { "frontend": ["durability"] } }')
   expect(await due()).toEqual(['durability Due · Frontend changed'])
   // A mistake is said, and the generics stand
   m.disk.set(own, '{ "lanes": ')

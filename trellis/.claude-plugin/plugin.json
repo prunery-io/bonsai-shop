@@ -1,6 +1,6 @@
 {
   "name": "trellis",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Work in steps: moves and checks lined up around the work, pieces that run side by side, and montages that prove it. Runs shears' passes and tones.",
   "author": {
     "name": "Prunery"

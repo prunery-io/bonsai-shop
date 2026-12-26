@@ -8,11 +8,14 @@
 
 import { scratchRoot } from './scratch.mjs'
 import { onAct, onAsk } from './app.mjs'
+import { inDesktop, readDoor, saveDoor } from './state.mjs'
 
 const PANE_SERVERS = ['Claude Browser', 'Claude Preview']
 // Opening a tab doesn't put the browser pane on screen; Desktop's view server does
 const VIEW_SERVER = 'ccd_view'
 const BOOT_MS = 8000
+const PANE_TRIES = 8
+const PANE_WAIT_MS = 1000
 
 let bridge = null
 let booting = null
@@ -48,7 +51,7 @@ export async function startBridge($) {
 async function boot($) {
   let ready
   const port = new Promise((resolve, reject) => (ready = { resolve, reject }))
-  const feed = $.process.spawn({ argv: ['node', `${$.plugin.root}/ui/server.mjs`, '--scratch', await scratchRoot($)] })
+  const feed = $.process.spawn({ argv: ['node', `${$.plugin.root}/ui/server.mjs`, '--scratch', await scratchRoot($), '--door'], input: JSON.stringify(await readDoor($)) })
   const self = { key: null }
   void listen($, feed, self, ready)
   const timeout = $.clock.sleep(BOOT_MS).then(() => {
@@ -59,12 +62,13 @@ async function boot($) {
     const at = await Promise.race([port, timeout])
     bridge = { port: at.port, key: at.token }
     self.key = at.token
+    await saveDoor($, { port: at.port, token: at.token })
   } catch (err) {
     // A server that missed its start is ended, so a retry never leaves two running
     await feed.return?.()
     throw err
   }
-  // A new server has a new port and token: a tab opened on the last one only shows it reconnecting
+  // The same port and token as before a reload when they could be had, so an open page picks up again
   tab = null
   lastSent = ''
   return bridge
@@ -166,9 +170,36 @@ async function showPane($) {
 
 // Fronts the app's tab and sends it to the route, else opens a new one in the browser pane; off
 // Desktop, or where the pane refuses, the system browser opens it instead
+// Opens the page in the session's own browser pane, under whichever name it has here. False without one
+async function openPane($, url) {
+  for (const server of paneServer ? [paneServer] : PANE_SERVERS) {
+    try {
+      const opened = await $.mcp.call(server, 'preview_start', { url })
+      if (opened.isError) continue
+      paneServer = server
+      tab = tabIdOf(opened)
+      return true
+    } catch {
+      // Not this session's pane, or not there yet
+    }
+  }
+  return false
+}
+
+// Presses while a page is still opening only change which page it lands on
+let opening = null
 export async function openPage($, route) {
-  const { port, key } = await startBridge($)
   nav = { id: ++navSeq, route }
+  opening ??= openOnce($, route)
+  try {
+    await opening
+  } finally {
+    opening = null
+  }
+}
+
+async function openOnce($, route) {
+  const { port, key } = await startBridge($)
   const url = `http://127.0.0.1:${port}/${route}?t=${key}`
   if (tab && paneServer) {
     try {
@@ -179,16 +210,11 @@ export async function openPage($, route) {
     }
     tab = null
   }
-  for (const server of paneServer ? [paneServer] : PANE_SERVERS) {
-    try {
-      const opened = await $.mcp.call(server, 'preview_start', { url })
-      if (opened.isError) continue
-      paneServer = server
-      tab = tabIdOf(opened)
-      return showPane($)
-    } catch {
-      // Not this session's pane; try the next name, then the system browser
-    }
+  // A session Desktop has only just started doesn't have its pane yet, so it's asked again for a moment
+  const tries = (await inDesktop($)) ? PANE_TRIES : 1
+  for (let n = 1; n <= tries; n++) {
+    if (await openPane($, url)) return showPane($)
+    if (n < tries) await $.clock.sleep(PANE_WAIT_MS)
   }
   const windows = (await $.env.get('OS')) === 'Windows_NT'
   await $.process.run(windows ? ['rundll32', 'url.dll,FileProtocolHandler', url] : ['open', url])

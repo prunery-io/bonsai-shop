@@ -56,7 +56,7 @@ A put-back is the step that writes your edits into a copy of the game.
 
 Claude gets art out of a game in two ways. Ripping reads the standard formats straight off the game file: DS Nitro graphics, PS1 TIM, PSP GIM, TIM2 on PSP and PS2, PNG and BMP, including inside gzip archives. A game with its own format comes back with nothing found; grab from the running game instead.
 
-Grabbing works on any game whatever its format, because it captures what's loaded at that moment. Move to the screen with the art you want, then grab. Grab a few spots to collect a full set.
+Grabbing works on any game whatever its format, because it captures what's loaded at that moment. Move to the screen with the art you want, then grab. Repeat in a few spots to collect a full set.
 
 ### Textures and Upscaling
 
@@ -64,15 +64,15 @@ On PSP, Claude can dump what's on screen as a texture pack, and edited PNGs go b
 
 ## Text
 
-Claude finds the text you saw first, then exports the game's text to a file you edit. DS text can grow. PS1 and PSP text has to fit the space it had, and a failure says how much to cut. Text that isn't stored as letters is a picture, so it's changed as art.
+Claude finds the text you saw first, then exports the game's text to a file you edit. DS text can grow. PS1 and PSP text has to fit the space it had, and a failure says how much to cut. Text that isn't stored as letters is a picture, and it's changed as art.
 
 ## Sound and Music
 
-Sounds and music come out as WAV files, plus MIDI for DS music. Only the WAVs you change go back. DS and PS1 CD tracks can be any length; other PS1 and PSP sounds are cut to fit their old slot. PSP `.at3` audio can't go back in.
+Sounds and music come out as WAV files, plus MIDI for DS music, but only the WAVs you change go back. DS and PS1 CD tracks can be any length; other PS1 and PSP sounds are cut to fit their old slot. PSP `.at3` audio can't go back in.
 
 ## Video
 
-Movies come out as MP4. Edited clips go back at the original's length and size, squeezed to fit. That works for PS1 STR and PSP PMF; DS movies are export only.
+Movies come out as MP4, and edited clips go back at the original's length and size, squeezed to fit. That works for PS1 STR and PSP PMF; DS movies are export only.
 
 <!-- kicker: Per console -->
 ## Console Notes

@@ -59,6 +59,10 @@ export const REVIEW = 'review'
 // The check that turns into the checks the work's lanes suggest, once the work is done
 export const SUGGESTED = '/trellis suggested'
 export const isSuggested = step => String(step.text || '').trim() === SUGGESTED
+// The check that waits for the repo's pipeline. It's never sent either
+export const PIPELINE = '/trellis pipeline'
+export const isPipeline = step => String(step.text || '').trim() === PIPELINE
+const OWN_LABELS = { [SUGGESTED]: 'Passes', [PIPELINE]: 'Pipeline' }
 const FEATURES = [
   {
     id: REVIEW,
@@ -109,14 +113,14 @@ export const makeStep = raw => {
     .slice(0, 4000)
   if (!text) return null
   const command = commandOf(text)
-  // A check never runs Trellis's own command, which would turn the line on itself; the Passes check
-  // is the one placeholder that names it and is never sent
-  if (command === '/trellis' && text !== SUGGESTED) return null
+  // A check never runs Trellis's own command, which would turn the line on itself. The Passes and
+  // Pipeline checks name it as placeholders and are never sent
+  if (command === '/trellis' && !Object.hasOwn(OWN_LABELS, text)) return null
   const fills = {}
   for (const blank of blanksOf(text)) fills[blank] = clean(raw.fills?.[blank], 2000)
   return {
     id: newId(),
-    label: clean(raw.label, 48) || (text === SUGGESTED ? 'Passes' : clean(command || text, 48)),
+    label: clean(raw.label, 48) || OWN_LABELS[text] || clean(command || text, 48),
     text,
     command,
     fills,
@@ -430,6 +434,7 @@ export function rowView(line, step) {
 }
 
 const SUGGESTED_SUB = 'The passes and checks this work calls for, picked when it ends'
+const PIPELINE_SUB = 'Waits for the checks this push started'
 
 // A prompt split at its blanks: plain text, and each blank with what fills it
 export function partsOf(step) {
@@ -450,7 +455,7 @@ export function stepsView(line) {
   return line.steps.map((step, i) => ({
     id: step.id,
     label: step.label,
-    sub: isSuggested(step) ? SUGGESTED_SUB : resolved(step).replace(/\s+/g, ' '),
+    sub: isSuggested(step) ? SUGGESTED_SUB : isPipeline(step) ? PIPELINE_SUB : resolved(step).replace(/\s+/g, ' '),
     suggested: !!step.from,
     text: step.text,
     command: step.command,
