@@ -16,6 +16,8 @@ html {
   background: var(--bg);
   /* The sticky top bar and tabs: a tabbed-to control never lands under them */
   scroll-padding-top: 112px;
+  /* The scrollbar's room is always kept, so nothing moves sideways when a page grows tall enough for one */
+  scrollbar-gutter: stable;
 }
 body {
   margin: 0;
@@ -3088,13 +3090,14 @@ button.slim-name:focus-visible {
 }
 @media (max-width: 560px) {
   .lane-head {
-    grid-template-columns: minmax(0, 1fr) 52px 84px 28px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
     gap: 8px;
   }
   .lane-head .lane-name {
     grid-column: 1 / -1;
   }
   .lane-head .lane-status {
+    grid-column: 1 / -1;
     text-align: left;
   }
 }
@@ -3233,49 +3236,101 @@ button.slim-name:focus-visible {
 }
 .lane-line {
   list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  /* Three columns whatever the titles say, so the steps line up down the card */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px 0;
   margin: 12px 0 0;
   padding: 0;
 }
 .lane-line > li {
+  position: relative;
   display: flex;
-  align-items: center;
-  max-width: 100%;
+  align-items: stretch;
+  min-width: 0;
 }
-/* The room a + takes between two waiting steps, kept between the others so they line up */
-.lane-line > li:has(.lane-step):has(+ li .lane-step) {
-  margin-right: 24px;
+/* The room a + takes after a step, kept where there is none so the steps line up */
+.lane-line > li:not(:has(.lane-plus:not(.at-start))) {
+  padding-right: 22px;
+}
+/* A quiet chevron to the next step. It gives way to the + that shares its spot */
+.lane-line > li:is(:not(:last-child), .drop-gap)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid var(--mute);
+  border-width: 1.5px 1.5px 0 0;
+  opacity: 0.7;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.lane-line > li:has(.lane-plus:not(.at-start):is(:hover, :focus-visible, .ins-here))::after {
+  opacity: 0;
+}
+/* Where a dragged step will land: the chevron in that gap turns blue */
+.lane-line > li.drop-gap::after {
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  margin-top: -5px;
+  border-color: var(--teal);
+  border-width: 2.5px 2.5px 0 0;
+  opacity: 1;
+}
+.lane-line > li.drop-gap .lane-plus:not(.at-start) .icon {
+  opacity: 0;
+}
+.lane-line > li.drop-start .lane-plus.at-start .icon {
+  opacity: 1;
 }
 .lane-step {
-  display: inline-flex;
+  flex: 1;
+  display: flex;
   align-items: center;
   gap: 6px;
   min-height: 30px;
-  max-width: 100%;
-  padding: 3px 11px;
+  min-width: 0;
+  padding: 3px 9px;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: transparent;
   color: var(--body);
   font-size: 13.5px;
   text-align: left;
+  line-height: 1.25;
 }
 button.lane-step {
   cursor: pointer;
+}
+button.lane-step[draggable="true"] {
+  cursor: grab;
+}
+.lane-step.dragging {
+  opacity: 0.45;
 }
 button.lane-step:hover,
 .lane-step[aria-expanded="true"] {
   background: var(--fill-quiet);
 }
+/* A long title takes a second line, then trails off. All of it shows on hover and in the open row */
+.lane-step > span:not(.sr-only) {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .lane-step .icon {
+  flex: none;
   width: 13px;
   height: 13px;
 }
 .lane-step[data-state="done"] {
-  border-color: var(--line);
   color: var(--ok-ink);
 }
 .lane-step[data-state="skipped"] {
@@ -3293,35 +3348,48 @@ button.lane-step:hover,
 }
 /* The spot between two steps: its + shows on hover and focus, and the one at the end always does */
 .lane-plus {
+  flex: none;
   position: relative;
   top: auto;
   bottom: auto;
   left: auto;
-  width: 24px;
-  height: 30px;
+  width: 22px;
+  min-height: 30px;
   border-radius: 6px;
 }
 .lane-plus .icon {
   left: 2px;
 }
+/* The spot ahead of the first step sits in the card's margin, so the first row starts where the others do */
+.lane-plus.at-start {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -18px;
+  width: 18px;
+}
+.lane-plus.at-start .icon {
+  left: 0;
+}
 .lane-plus:is(:hover, :focus-visible, .ins-here) .icon,
-.at-end .lane-plus .icon {
+.lane-plus.at-end .icon {
   opacity: 1;
-}
-.at-end .lane-plus {
-  width: 30px;
-  margin-left: 6px;
-}
-.at-end .lane-plus .icon {
-  left: 6px;
 }
 @media (hover: none) {
   .lane-plus .icon {
     opacity: 0.55;
   }
+  .lane-line > li:has(.lane-plus:not(.at-start))::after {
+    opacity: 0;
+  }
 }
-.lane-line.is-adding .lane-plus {
+/* Only the spot the sheet is open on stays lit */
+.lane-plus.ins-here {
   z-index: calc(var(--z-top) + 2);
+}
+/* A lane's steps in a narrow panel, out to the card's edges like the Work page's */
+.lane-list {
+  margin: 8px -16px 0;
 }
 .lane-found {
   margin: 10px 0 0;

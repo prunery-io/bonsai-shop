@@ -1659,7 +1659,7 @@ function modal(on, { files = {}, dirty = [], commands = [], git = { exitCode: 0 
   return { sent, ran, asked, disk }
 }
 
-test('A Passes check turns into the checks the touched lanes suggest, waits before them in review, and suggests again next round', { options: { alwaysOn: true } }, async ($, on) => {
+test('Pick reviews turns into the checks the touched lanes suggest, waits before them in review, and suggests again next round', { options: { alwaysOn: true } }, async ($, on) => {
   const m = modal(on, { dirty: ['web/Cart.tsx'] })
   const clock = mock.clock(on)
   const app = child(on)
@@ -1670,7 +1670,7 @@ test('A Passes check turns into the checks the touched lanes suggest, waits befo
   await $.command.run({ command: 'trellis', args: 'suggested' })
   await settled(clock)
   const suggested = app.last().line.steps[1]
-  expect(suggested).toMatchObject({ label: 'Passes', feature: { id: 'review', value: 'run' } })
+  expect(suggested).toMatchObject({ label: 'Pick reviews', feature: { id: 'review', value: 'run' } })
   app.send({ type: 'feature', id: suggested.id })
   await settled(clock)
   expect(app.last().line.steps[1].feature).toMatchObject({ value: 'review', label: 'Review first' })
@@ -1683,7 +1683,7 @@ test('A Passes check turns into the checks the touched lanes suggest, waits befo
   let line = app.last().line
   expect(line.steps.map(x => [x.label, x.state, x.suggested])).toEqual([
     ['Run lint, the tests, and the production build.', 'done', false],
-    ['Passes', 'done', false],
+    ['Pick reviews', 'done', false],
     ['Review my diff', 'next', true],
   ])
   expect(line.waiting).toBe('hold')
@@ -1701,7 +1701,7 @@ test('A Passes check turns into the checks the touched lanes suggest, waits befo
   app.send({ type: 'refresh' })
   await settled(clock)
   line = app.last().line
-  expect(line.steps.map(x => x.label)).toEqual(['Run lint, the tests, and the production build.', 'Passes'])
+  expect(line.steps.map(x => x.label)).toEqual(['Run lint, the tests, and the production build.', 'Pick reviews'])
   app.close()
 })
 
@@ -1740,7 +1740,7 @@ test("The repo's own file places its files, follows an edit to it, and survives 
   app.close()
 })
 
-test('The Passes check and the bar take the passes from the same list, so one already run stays off', { options: { alwaysOn: true } }, async ($, on) => {
+test('Pick reviews and the bar take the passes from the same list, so one already run stays off', { options: { alwaysOn: true } }, async ($, on) => {
   const lanes = JSON.stringify({ lanes: { frontend: { label: 'Frontend', about: 'Client code', suggests: ['accessibility', 'review'], types: ['.tsx'] } } })
   const library = JSON.stringify({ skills: [
     { name: 'shears:helen-keller', id: 'accessibility', kind: 'skill', what: 'an accessibility pass', pass: true, aliases: ['a11y'] },
@@ -1760,12 +1760,12 @@ test('The Passes check and the bar take the passes from the same list, so one al
   expect(await bar.find({ type: 'Button', key: 'bar-passes', text: /^Run passes$/ })).toBeTruthy()
   await bar.unmount()
 
-  // Housekeeping runs from the prompt, so the Passes check lines up only what is still due
+  // Housekeeping runs from the prompt, so Pick reviews lines up only what is still due
   await $.prompt.submit({ text: '/shears:housekeeping', origin: { kind: 'composer' } })
   await $.command.run({ command: 'trellis', args: 'suggested' })
   await $.command.run({ command: 'trellis', args: 'done' })
   await settled(clock)
-  expect(app.last().line.steps.map(x => x.label)).toEqual(['Passes', 'Accessibility pass', 'Review my diff'])
+  expect(app.last().line.steps.map(x => x.label)).toEqual(['Pick reviews', 'Accessibility pass', 'Review my diff'])
   expect(m.sent.join('\n')).not.toContain('/shears:housekeeping on')
 
   // Once the last pass runs, the bar has none to offer
@@ -2057,6 +2057,45 @@ test('An add aimed at a spot that ran on the way lands at the end of the line, a
   app.close()
 })
 
+test('Taking off the step with a blank leaves the line paused on the next one, with Continue', { options: { alwaysOn: true } }, async ($, on) => {
+  const sent = []
+  engine(on, sent, [])
+  on('turn.complete', () => ({ text: '' }))
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await $.command.run({ command: 'trellis', args: 'add Fix this: {problem}' })
+  await $.command.run({ command: 'trellis', args: 'add Run the tests' })
+  await settled(clock)
+  app.send({ type: 'act', action: 'done', lineKey: app.last().line.key })
+  await settled(clock)
+  expect(app.last().line.waiting).toBe('fill')
+  app.send({ type: 'remove', id: app.last().line.steps[0].id })
+  await settled(clock)
+  expect(app.last().line.waiting).toBe('you')
+  expect(app.last().summary.pageAction).toBe('continue')
+  app.send({ type: 'act', action: 'continue', lineKey: app.last().line.key })
+  await settled(clock)
+  expect(app.last().line.steps[0].state).toBe('run')
+  app.close()
+})
+
+test("Pick reviews skips a review already lined up as the person's own command", { options: { alwaysOn: true } }, async ($, on) => {
+  const lanes = JSON.stringify({ lanes: { frontend: { label: 'Frontend', about: 'Client code', suggests: ['accessibility'], types: ['.tsx'] } } })
+  const library = JSON.stringify({ skills: [{ name: 'shears:helen-keller', id: 'accessibility', kind: 'skill', what: 'an accessibility pass', pass: true }] })
+  modal(on, { dirty: ['web/Cart.tsx'], commands: ['shears:helen-keller', 'helen-keller'], files: { LANES: lanes, LIBRARY: library } })
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await settled(clock)
+  await $.command.run({ command: 'trellis', args: 'suggested' })
+  await $.command.run({ command: 'trellis', args: 'add /helen-keller' })
+  await $.command.run({ command: 'trellis', args: 'done' })
+  await settled(clock)
+  expect(app.last().line.steps.map(x => x.text)).toEqual(['/trellis suggested', '/helen-keller'])
+  app.close()
+})
+
 // A line on the page's own terms: steps added, the work marked done, and turns started and ended by hand
 async function lined($, on, { sent = [], ran = [], ...opts } = {}) {
   engine(on, sent, ran, { kit: true, ...opts })
@@ -2113,7 +2152,7 @@ test("A message typed while a check runs is its own turn, and its end never pass
   l.app.close()
 })
 
-test('A line with no room for every check due stops at Passes and says so', { options: { alwaysOn: true } }, async ($, on) => {
+test('A line with no room for every check due stops at Pick reviews and says so', { options: { alwaysOn: true } }, async ($, on) => {
   const m = modal(on, { dirty: ['web/Cart.tsx'] })
   const clock = mock.clock(on)
   const app = child(on)
@@ -2130,7 +2169,7 @@ test('A line with no room for every check due stops at Passes and says so', { op
   app.close()
 })
 
-test("Passes stops the line when git can't say what changed", { options: { alwaysOn: true } }, async ($, on) => {
+test("Pick reviews stops the line when git can't say what changed", { options: { alwaysOn: true } }, async ($, on) => {
   const l = await lined($, on, { repo: { root: '/repo', remote: null, internal: false, name: 'repo' }, run: argv => (argv.includes('status') ? { exitCode: 1, stdout: '' } : { exitCode: 0, stdout: 'main\n' }) })
   await $.command.run({ command: 'trellis', args: 'suggested' })
   await l.add('Say what is left')

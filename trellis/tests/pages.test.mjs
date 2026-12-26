@@ -76,7 +76,9 @@ test('Every spot between rows opens an add row there, and nothing in it is ever 
   assert.doesNotMatch(open, /class="ins-sug[^"]*"[^>]* disabled/)
   // The whole toolkit is right there, says what already ran, and stays pickable
   const all = open
-  assert.match(all, /aria-label="Add Run the gates, check, Ran above"/)
+  assert.match(all, /aria-label="Add Run the gates, check, Already above"/)
+  const ran = { ...state().line, steps: [step({ state: 'done' }), state().line.steps[1]] }
+  assert.match(checksView(state({ line: ran }), ctx({ ins: at })), /aria-label="Add Run the gates, check, Ran above"/)
   assert.match(all, /aria-label="Add Fix, check, Right below"/)
   // The line keeps its place: the spot is a marker in it, and the sheet comes after the list and says where
   assert.match(open, /<li class="ins-gap ins-here"[^>]*><span>Add here<\/span><\/li>/)
@@ -121,7 +123,7 @@ test('A due step waits in the line where it would run, until it is added, turned
   assert.deepEqual(names(draw()), ['Add security pass before Commit. Due · Backend changed', 'Add durability pass before Commit. Due · Backend changed'])
   assert.match(draw(), /class="due-add" data-act="addMove" data-args='[^']*&quot;before&quot;:&quot;c1&quot;/)
   assert.ok(draw().indexOf('is-due') < draw().indexOf('data-step="c1"'))
-  // One already waiting isn't offered, and a waiting Passes check brings them all itself
+  // One already waiting isn't offered, and a waiting Pick reviews brings them all itself
   assert.doesNotMatch(names(draw({ steps: [step({ id: 's', text: '/shears:security' }), commit] })).join(), /security/)
   assert.doesNotMatch(names(draw({ steps: [step({ id: 'p', text: '/trellis suggested' }), commit] })).join(), /security|durability|acceptance/)
   // Turned away, it stays away for this work and this reason, and new work brings it back
@@ -166,7 +168,7 @@ test('The montage rides with the passes: a card of its own, and its icon in the 
   const kits = [{ ...kit, moves: [...kit.moves, montage] }]
   const line = { ...state().line, steps: [step({ id: 'm', label: 'Create montage', text: '/trellis:montage' }), step({ id: 'o', label: 'Mine', text: 'My own words' })] }
   const html = checksView(state({ kits, line }), ctx({ ins: { key: ':end', before: null, piece: null, kit: null, q: '', active: 0 } }))
-  assert.match(html, /class="ins-sug ins-card[^"]*"[^>]*aria-label="Add Create montage, check, Ran above".*<span class="ins-label">Montage</)
+  assert.match(html, /class="ins-sug ins-card[^"]*"[^>]*aria-label="Add Create montage, check, Already above".*<span class="ins-label">Montage</)
   assert.match(html, /data-step="m"[^>]*><span class="marker grip"[^>]*><svg/)
   assert.match(html, /data-step="o"[^>]*><span class="marker grip"[^>]*>2</)
 })
@@ -174,7 +176,7 @@ test('The montage rides with the passes: a card of its own, and its icon in the 
 test('A toolkit names its own icon for a step, and every step Trellis ships has one', () => {
   for (const id of ['code', 'docs', 'plan', 'research']) {
     const file = JSON.parse(readFileSync(new URL(`../toolkits/${id}.json`, import.meta.url), 'utf8'))
-    for (const m of file.moves) if (m.id !== 'suggested') assert.match(stepIcon(m), /<svg/, `${id} ${m.id}`)
+    for (const m of file.moves) assert.match(stepIcon(m), /<svg/, `${id} ${m.id}`)
   }
   const icons = ['star', '🧪 lab', '<b>', 'not-a-thing', undefined].map(icon => ({ id: 'mine', run: 'Do it', icon }))
   const made = kitFromJson({ id: 'k', moves: icons }, 'mine', null).moves

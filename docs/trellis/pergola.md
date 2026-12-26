@@ -7,7 +7,7 @@ One session looks after up to four others. They're all on one page, and you stop
 <!-- kicker: Starting -->
 ## Raise One
 
-Run `/pergola` in a session on Claude Desktop to make that session the pergola. Then run `/trellis` in any other session, on any project, and it goes under the pergola as a **lane**. The **Pergola** tab also lists your other open sessions, and you can add one from there.
+Run `/pergola` in a session on Claude Desktop to make that session the pergola. Then run `/trellis` in any other session, on any project, and it goes under the pergola as a **lane**. The **Pergola** tab also lists the other sessions on this computer that have Trellis, by name, folder and where each one runs: Desktop, a terminal or the background. You can add one from there.
 
 A session in a terminal can be a lane too. Only the pergola itself needs Desktop.
 
@@ -24,6 +24,14 @@ Each card shows what the lane is after, under **Win**, and the last thing it sai
 | **Tend** | Sends the lane a note. It reads **Answer** when the lane has asked something |
 | **Start fresh** | Starts a new session on the job, when a lane handed off or closed |
 | **x** | Takes the lane off and puts it back where it was |
+
+- **Move a step** Drag it. The arrow in the gap turns blue where it'll land. A step that's running or finished stays put, and a step can't change lanes. From the keyboard, press the step and use the up and down buttons.
+- **Add a step** Press the **+** at the end, or the one that shows between two steps.
+- **Remove a step** Press the step, then the trash can.
+
+In a narrow panel each lane is an up-and-down list, the same as on its own Work tab.
+
+![A lane in a narrow panel, as a list: Work running, then Accessibility, then Commit with its pause](../assets/trellis/pergola-slim@2x.png)
 
 The bar above the pergola's prompt has a row for each lane, with its name and where it stands. **Open** is always there and brings up the Pergola page. When a lane asks something, **Answer** opens its card with the box ready. When one is stopped on a question in its own session, **Go to** takes you there. The **?** opens this page.
 

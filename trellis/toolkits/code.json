@@ -5,7 +5,7 @@
   "moves": [
     {
       "id": "suggested",
-      "label": "Passes",
+      "label": "Pick reviews",
       "group": "Passes",
       "run": "/trellis suggested"
     },

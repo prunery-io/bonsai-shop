@@ -21,7 +21,7 @@ For anything else, pick the spot first:
 
 ![The add sheet open for the spot above Commit, on the Passes tab, with a tab for each toolkit and Write your own in the footer](../assets/trellis/add-all@2x.png)
 
-Type in **Filter** to search every toolkit by name. The arrow keys walk the list, Enter adds the pick, and Escape closes the sheet. A step that's already above says **Ran above**, and you can add it again. Running housekeeping a second time after a fix is a normal thing to want.
+Type in **Filter** to search every toolkit by name. The arrow keys walk the list, Enter adds the pick, and Escape closes the sheet. A step that already ran above says **Ran above**, one still waiting there says **Already above**, and you can add it again. Running housekeeping a second time after a fix is a normal thing to want.
 
 **Write your own** in the sheet's footer takes a prompt or a `/command` instead. What you write goes in as a check, except `/trellis:commit` and `/trellis:open-pr`, which are always moves.
 

@@ -77,7 +77,7 @@ function laneCard(lane, ctx, noteMax) {
     (lane.attach && !lane.desktopId ? '<p class="lane-attach">Open it in a terminal: <code>claude attach ' + esc(lane.attach) + '</code></p>' : '') +
     (isTending ? tendTray(lane, ctx, noteMax) : '') +
     (parts
-      ? '<ol class="lane-line' + (own.ins ? ' is-adding' : '') + '" aria-label="Steps">' + parts.chips + '</ol>' +
+      ? (parts.list ? '<div class="lane-list slim">' + parts.list + '</div>' : '<ol class="lane-line" aria-label="Steps">' + parts.chips + '</ol>') +
         parts.found.map(function (note) { return '<p class="lane-found">' + esc(note) + '</p>' }).join('') +
         (parts.row ? '<div class="lane-row slim">' + parts.row + '</div>' : '') +
         // Desktop's own question comes first, and only that session can answer it
@@ -86,10 +86,16 @@ function laneCard(lane, ctx, noteMax) {
     '</section>'
 }
 
+var WHERE = { desktop: 'Desktop', terminal: 'Terminal', background: 'Background' }
+// A session's folder, and where it's running when it said
+function placeOf(s) {
+  return [s.folder, WHERE[s.where]].filter(Boolean).join(' · ')
+}
+
 function adder(pergola) {
   if (pergola.lanes.length >= pergola.max) return ''
   var rows = pergola.open.map(function (s) {
-    return '<li><button type="button" class="lane-pick" data-act="laneAdd"' + args({ lane: s.id }) + named('Add ' + s.title) + '>' + icon('plus') + '<span class="lane-pick-name">' + esc(s.title) + '</span><span class="lane-folder">' + esc(s.folder) + '</span></button></li>'
+    return '<li><button type="button" class="lane-pick" data-act="laneAdd"' + args({ lane: s.id }) + named('Add ' + s.title + ', ' + placeOf(s)) + '>' + icon('plus') + '<span class="lane-pick-name">' + esc(s.title) + '</span><span class="lane-folder">' + esc(placeOf(s)) + '</span></button></li>'
   }).join('')
   return '<section class="section lanes-add" aria-labelledby="lanes-add"><div class="section-head"><h2 id="lanes-add" tabindex="-1">Add a lane <span class="chip">' + pergola.lanes.length + ' of ' + pergola.max + '</span></h2></div>' +
     (rows ? '<ul class="card lane-picks">' + rows + '</ul>' : '<p class="lanes-none">Open another session with Trellis and it shows up here.</p>') + '</section>'

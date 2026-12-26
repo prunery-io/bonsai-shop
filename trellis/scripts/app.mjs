@@ -240,7 +240,7 @@ const lanes = [
   sampleLane('site', 'New pricing page', 'site', [fromKit('accessibility'), fromKit('commit')], { busy: true, status: 'waiting', waitingFor: 'permission prompt', own: { phase: 'work' } }),
   sampleLane('search', 'Search is slow', 'store-api', [], { desktopId: null, handoff: '~/.claude/trellis/handoffs/store-api-search.md', win: 'Results in under a second', own: { phase: 'work' } }),
 ]
-const openSessions = [{ id: 'icon', title: 'App icon', folder: 'mobile' }, { id: 'tickets', title: 'Ticket search', folder: 'helpdesk' }]
+const openSessions = [{ id: 'icon', title: 'App icon', folder: 'mobile', where: 'desktop' }, { id: 'tickets', title: 'Ticket search', folder: 'helpdesk', where: 'terminal' }]
 
 function onLane(id, run) {
   const lane = lanes.find(l => l.id === id)
