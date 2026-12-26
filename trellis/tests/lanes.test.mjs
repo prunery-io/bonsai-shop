@@ -55,7 +55,7 @@ test('A file has one lane or none, whatever it is', () => {
 })
 
 test("A repo's own word replaces the generic one and never adds to it", () => {
-  const { rules: own, problems } = ownPlaces(rules.ids, { backend: ['*.js', 'connectors/', './apps/bff'], Frontend: ['connectors/ui/**/*.js', 'app/[id]/(shop)/'], none: ['legacy', 'data.tsx'], data: ['yarn.lock'] })
+  const { rules: own, problems } = ownPlaces(rules.ids, { backend: ['*.js', 'server/', './apps/api'], Frontend: ['server/admin/**/*.js', 'app/[id]/(shop)/'], none: ['legacy', 'data.tsx'], data: ['yarn.lock'] })
   assert.deepEqual(problems, [])
   const at = rel => { const r = lanesOf(rules, rel, '', own); return `${r.lanes.join('+') || 'none'} ${r.by}` }
   // A bare type says what that type is here, over a generic type or folder
@@ -67,27 +67,27 @@ test("A repo's own word replaces the generic one and never adds to it", () => {
   assert.equal(at('node_modules/x/index.js'), 'none shared')
   assert.equal(at('vite.config.js'), 'frontend generic')
   // A path is the last word on everything in it, at any depth when it's a name alone
-  assert.equal(at('connectors/hubspot/logo.svg'), 'backend repo')
-  assert.equal(at('packages/connectors/a.test.js'), 'backend repo')
-  assert.equal(at('apps/bff/Page.tsx'), 'backend repo')
-  assert.equal(at('other/apps/bff/Page.tsx'), 'frontend generic')
+  assert.equal(at('server/stripe/logo.svg'), 'backend repo')
+  assert.equal(at('packages/server/a.test.js'), 'backend repo')
+  assert.equal(at('apps/api/Page.tsx'), 'backend repo')
+  assert.equal(at('other/apps/api/Page.tsx'), 'frontend generic')
   assert.equal(at('app/[id]/(shop)/load.py'), 'frontend repo')
   assert.equal(at('old/legacy/Cart.tsx'), 'none repo')
   assert.equal(at('yarn.lock'), 'data repo')
   // The more specific path wins, whichever lane was written first
-  assert.equal(at('connectors/ui/menu/item.js'), 'frontend repo')
+  assert.equal(at('server/admin/menu/item.js'), 'frontend repo')
   // Anything it doesn't mention is still the generics' to place
   assert.equal(at('web/Cart.tsx'), 'frontend generic')
 })
 
 test("The repo's file beats the registry's entry for it, and the entry beats the generics", () => {
-  const r = parseLanes({ lanes: { frontend: { types: ['.tsx'] }, backend: { types: ['.cs'] } }, projects: { Portal: { backend: ['apps/bff/**'], nope: ['x/**'] } } })
-  const own = ownPlaces(r.ids, { frontend: ['apps/bff/ui/**'] }).rules
-  assert.deepEqual(lanesOf(r, 'apps/bff/Page.tsx', 'portal'), { lanes: ['backend'], by: 'project' })
-  assert.deepEqual(lanesOf(r, 'apps/bff/ui/Page.cs', 'portal', own), { lanes: ['frontend'], by: 'repo' })
+  const r = parseLanes({ lanes: { frontend: { types: ['.tsx'] }, backend: { types: ['.cs'] } }, projects: { Portal: { backend: ['apps/api/**'], nope: ['x/**'] } } })
+  const own = ownPlaces(r.ids, { frontend: ['apps/api/ui/**'] }).rules
+  assert.deepEqual(lanesOf(r, 'apps/api/Page.tsx', 'portal'), { lanes: ['backend'], by: 'project' })
+  assert.deepEqual(lanesOf(r, 'apps/api/ui/Page.cs', 'portal', own), { lanes: ['frontend'], by: 'repo' })
   assert.deepEqual(lanesOf(r, 'apps/web/Page.tsx', 'portal'), { lanes: ['frontend'], by: 'generic' })
   // Even a bare type from the repo beats a path from the registry
-  assert.deepEqual(lanesOf(r, 'apps/bff/x.js', 'portal', ownPlaces(r.ids, { frontend: ['*.js'] }).rules), { lanes: ['frontend'], by: 'repo' })
+  assert.deepEqual(lanesOf(r, 'apps/api/x.js', 'portal', ownPlaces(r.ids, { frontend: ['*.js'] }).rules), { lanes: ['frontend'], by: 'repo' })
   assert.deepEqual(lanesOf(r, 'x/Page.tsx', 'portal'), { lanes: ['frontend'], by: 'generic' })
 })
 

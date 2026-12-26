@@ -43,7 +43,7 @@ The icons next to the title do the same thing every time, whatever state the mon
 
 The arrows step through the montage, and the thumbnails along the bottom jump straight to a step. A thumbnail with an X failed, and one with a flag is flagged.
 
-Press a screenshot to open it as big as the window. The arrows there step through the montage too. If it's still too small to read, press the screenshot again or press **Actual size** to see it at full size and scroll around. The same press goes back, and Escape closes it.
+Press a screenshot to open it as big as the window, where the arrows step through the montage too. If it's still too small to read, press the screenshot again or press **Actual size** to see it at full size and scroll around. The same press goes back, and Escape closes it.
 
 ![Step 1 opened big, with Actual size, the arrows and Close along the top](../assets/trellis/shot-big@2x.png)
 
@@ -66,9 +66,9 @@ Press **Add flag** under a step, write what needs fixing, and save it. The flag 
 
 When Trellis takes a screenshot, it also records where the sensitive things on the page sit: names, emails, phone numbers, logins, tokens and other secrets. It reads them from the live page, by field type, label and column header, and by spotting what an email or a key looks like. The screenshot itself is kept as it was.
 
-Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. A box drawn over an image in a PDF still has the real image underneath. A baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back.
+Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. A box drawn over an image in a PDF still has the real image underneath, but a baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back.
 
-The PDF's text gets the same care. It leaves out what the image check saw and cuts each address off after the path. Captions, flags and the QA checklist print as written. Read those before you share it.
+The PDF's text gets the same care: it leaves out what the image check saw and cuts each address off after the path. Captions, flags and the QA checklist print as written. Read those before you share it.
 
 Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first.
 
@@ -92,7 +92,7 @@ Press the attach icon, or run `/trellis attach`, and the montage goes up as one 
 |---|---|
 | GitLab | The PDF, and the video or GIF. Needs `glab`, signed in |
 | GitHub | The video or GIF, since `gh` can't upload a PDF. Needs `gh` 2.99 or later, signed in |
-| Anywhere else | Nothing. The PDF shows in its folder so you can add it yourself |
+| Anywhere else | Nothing. The PDF opens in its folder, ready to add yourself |
 
 When the repo is public, or its host won't say, the first press stops and warns you that anyone may be able to open what you attach. Scrub the montage, or press again to post it as it is.
 
@@ -107,14 +107,14 @@ A Create montage check in the queue has a format button that cycles through thre
 | Video | A captioned video of the whole walkthrough, a GIF of it, and the PDF. Claude records while it walks and keeps a steady pace through the flow |
 | Pictures only | Just the screenshots and the PDF |
 
-Run the **QA checklist** check from the Code toolkit and the checklist goes into the branch's montage PDF too. It's written so a tester can follow it without reading the code.
+Run the **QA checklist** check from the Code toolkit and the checklist goes into the branch's montage PDF too. A tester can follow it without reading the code.
 
 <!-- qa -->
 ## Questions
 
 **Where do montages live?**
 
-Under `~/.claude/trellis/montages/` on your machine, never in your repo. Trellis keeps the newest 10 PDFs, and screenshots for 3 days so a scrub can rebuild from them. A montage goes when its branch is deleted. [Commands and Files](reference.md#where-files-live) has the full list.
+Under `~/.claude/trellis/montages/` on your machine, never in your repo. Trellis keeps the newest 10 PDFs. Screenshots stay 3 days, in case a scrub needs to rebuild from them. A montage goes when its branch is deleted. [Commands and Files](reference.md#where-files-live) has the full list.
 
 **Does Claude see the screenshots?**
 

@@ -146,10 +146,25 @@
       "run": "/trellis:open-pr"
     },
     {
+      "id": "pipeline",
+      "label": "Pipeline",
+      "group": "Git",
+      "icon": "refresh",
+      "run": "/trellis pipeline"
+    },
+    {
       "id": "pr-status",
       "label": "PR status",
       "group": "Git",
       "run": "/trellis:pr-status"
+    },
+    {
+      "id": "handoff",
+      "label": "Hand off",
+      "kind": "move",
+      "group": "Handoff",
+      "icon": "share",
+      "run": "/trellis:handoff"
     }
   ],
   "checks": [
@@ -167,6 +182,7 @@
     "Review",
     "Proof",
     "Change",
-    "Git"
+    "Git",
+    "Handoff"
   ]
 }

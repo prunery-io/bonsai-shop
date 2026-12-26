@@ -102,12 +102,12 @@ A queue holds up to 16 steps. Each row reads left to right:
 | Trash | Remove the step |
 | Mark done | Replaces the buttons while a step runs. Press it when you're happy with what Claude did |
 
-Only a waiting step can move. A running or finished one stays put. **Clear all** empties the queue and only shows before the line starts.
+Only a waiting step can move, while a running or finished one stays put. **Clear all** empties the queue and only shows before the line starts.
 
 <!-- kicker: Something turned up -->
 ## When a Check Finds Something
 
-Each check ends with a verdict: it passed, or it found something it couldn't fix. A finding doesn't stop the line on the spot. The rest of that move's checks run first. Then the line stops in front of the move, which reads **Blocked**, and you see everything they found at once.
+Each check ends with a verdict: it passed, or it found something it couldn't fix. A finding doesn't stop the line on the spot. The rest of that move's checks run first, then the line stops in front of the move, which reads **Blocked**, and you see everything they found at once.
 
 ![Security pass marked Found, with the leak it found, and Commit marked Blocked](../assets/trellis/blocked-queue@2x.png)
 

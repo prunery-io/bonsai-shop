@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { request } from 'node:http'
+import { createServer, request } from 'node:http'
 import { fileURLToPath } from 'node:url'
 
 const SERVER = fileURLToPath(new URL('../ui/server.mjs', import.meta.url))
@@ -180,4 +180,37 @@ test('Exits once the process that started it is gone', async () => {
   const { next, exited } = start(TOKEN, ['--parent', String(parent.pid)])
   await next('ready')
   assert.equal(await exited, 0)
+})
+
+test('A server started after a reload answers the page the last one opened', async t => {
+  const run = door => {
+    const child = spawn(process.execPath, [SERVER, '--door'], { stdio: ['pipe', 'pipe', 'inherit'] })
+    child.stdin.end(JSON.stringify(door))
+    t.after(() => child.kill())
+    return { child, ready: new Promise(resolve => child.stdout.once('data', d => resolve(JSON.parse(String(d).split('\n')[0])))) }
+  }
+  const first = run(null)
+  const door = await first.ready
+  const second = run({ port: door.port, token: door.token })
+  setTimeout(() => first.child.kill(), 250)
+  const again = await second.ready
+  assert.deepEqual([again.port, again.token], [door.port, door.token])
+  const cookie = `trellis-${door.port}=${door.token}`
+  assert.equal((await call(again.port, '/api/act', { method: 'POST', headers: { cookie, 'x-trellis': 'page' }, body: '{"type":"refresh"}' })).status, 204)
+  // Nonsense on stdin is a fresh start
+  assert.match((await run({ port: 'x', token: '../' }).ready).token, /^[0-9a-f]{48}$/)
+})
+
+test('A server that can\'t have its old port back never uses the old token', async t => {
+  const squatter = createServer(() => undefined)
+  await new Promise(resolve => squatter.listen(0, '127.0.0.1', resolve))
+  t.after(() => squatter.close())
+  const old = { port: squatter.address().port, token: 'a'.repeat(48) }
+  const child = spawn(process.execPath, [SERVER, '--door'], { stdio: ['pipe', 'pipe', 'inherit'] })
+  child.stdin.end(JSON.stringify(old))
+  t.after(() => child.kill())
+  const ready = await new Promise(resolve => child.stdout.once('data', d => resolve(JSON.parse(String(d).split('\n')[0]))))
+  assert.notEqual(ready.port, old.port)
+  assert.notEqual(ready.token, old.token)
+  assert.equal((await call(ready.port, `/checks?t=${old.token}`)).status, 403)
 })

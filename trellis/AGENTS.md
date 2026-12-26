@@ -23,7 +23,8 @@ npm run app    # Only when you changed the UI: open the printed URL and use what
 ### Rules
 
 - **Plain `.mjs`.** TypeScript only where a tool requires it (`tests/trellis.test.ts`, `types/index.d.ts`). No build step, and no new dependencies.
-- **`hooks/` reaches the outside only through `$`.** No Node imports there. Anything Node does lives in `ui/` (`server.mjs`, `encode.mjs`, `mp4.mjs`).
+- **`hooks/` reaches the outside only through `$`.** No Node imports there. Anything Node does lives in `ui/` (`server.mjs`, `encode.mjs`, `mp4.mjs`) and `hub/`.
+- **Older sessions talk to a newer hub.** Add to what `hub/server.mjs` takes, and keep what's there working. Bump the version in `plugin.json` when `hub/` changes, or the running hub keeps its old code.
 - **State goes through `hooks/state.mjs`.** When you change what an atom holds, bump its shape tag and handle the old value.
 - **Pure logic goes in modules with no engine calls** (`line.mjs`, `lanes.mjs`, `*-files.mjs`) and gets tested under `node --test`. Engine behavior is tested in `tests/trellis.test.ts`.
 - **The page policy forbids inline scripts and style attributes.** Put data-driven geometry in a `data-` attribute and apply it in `app.js` after the paint.
@@ -53,7 +54,7 @@ PDFs come from `--print-to-pdf`. GIFs and redaction come from a page run with `-
 
 ### Inherit, and Store Only the Difference
 
-A tone file holds only what it changes from the tone it starts from, so updates to the base still reach it. A save drops any field that matches what it would inherit anyway. See `hooks/tone-files.mjs`.
+A tone file holds only what it changes from the tone it starts from. Updates to the base still reach it. A save drops any field that matches what it would inherit anyway. See `hooks/tone-files.mjs`.
 
 ### Controls That Never Change Meaning
 
@@ -65,4 +66,4 @@ The server binds to 127.0.0.1. The URL's token becomes an HttpOnly cookie before
 
 ### Long Work as Jobs in the State
 
-A press that takes time starts a job, the state carries its progress, and the page draws it. Only one job runs per item at a time, so a second press can't start duplicate work. See `hooks/jobs.mjs`.
+A press that takes time starts a job, the state carries its progress, and the page draws it. Only one job runs per item at a time, and a second press can't start duplicate work. See `hooks/jobs.mjs`.

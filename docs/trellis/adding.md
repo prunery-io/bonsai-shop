@@ -17,7 +17,7 @@ For anything else, pick the spot first:
 - **Between two rows** Hover the gap and press the **+**.
 - **From the keyboard** Press **A** on any button of a waiting row to add just above it.
 
-**Add here** marks the spot in the line, and a sheet opens at the bottom of the panel. It starts on **Passes**, a card for each of the five reviewers and one for the montage. What that spot calls for comes first, lit up and with the reason. Each toolkit has a tab beside it, and the ones that don't fit go in a **More** menu. The line stays where it is. While the sheet is open, every other spot shows its **+**. Press one to move there instead.
+**Add here** marks the spot in the line, and a sheet opens at the bottom of the panel. It starts on **Passes**, a card for each of the five reviewers and one for the montage. What that spot calls for comes first, lit up and with the reason. Each toolkit has a tab beside it, and the ones that don't fit go in a **More** menu. The line stays where it is. While the sheet is open, every other spot shows its **+**, which you can press to move there instead.
 
 ![The add sheet open for the spot above Commit, on the Passes tab, with a tab for each toolkit and Write your own in the footer](../assets/trellis/add-all@2x.png)
 
@@ -41,7 +41,7 @@ Words you wrote show in blue in the queue, whether they fill a blank or make up 
 <!-- kicker: Branch to pull request -->
 ## Git Moves
 
-The Code toolkit carries the everyday git steps. They aren't in the starter set. Add the ones you want.
+The Code toolkit carries the everyday git steps, which aren't in the starter set. Add the ones you want.
 
 | Step | When it runs | What it does |
 |---|---|---|

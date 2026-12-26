@@ -11,4 +11,4 @@ Ways of working with Claude Code that you copy and make your own, each with a wo
 <!-- kicker: How they work -->
 ## Copy, Then Edit
 
-A pattern isn't installed like a plugin. Each one is a folder in [`patterns/`](https://github.com/prunery-io/bonsai-shop/tree/main/patterns) holding the idea and starter files. Copy the folder into your own `~/.claude`, then change the steps, names and rules to fit how you work.
+A pattern isn't installed like a plugin. Each one is a folder in [`patterns/`](https://github.com/prunery-io/bonsai-shop/tree/main/patterns) holding the idea and starter files. Copy it into your own `~/.claude`, then change the steps, names and rules to fit how you work.

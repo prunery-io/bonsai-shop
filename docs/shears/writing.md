@@ -32,7 +32,7 @@ Add `stitch` after the tone to have GPT smooth the joins between sentences once 
 
 ### Your Own Tones
 
-A tone is a small JSON file. Put yours in `~/.claude/tones/<id>.json`. One with a built-in's id replaces that built-in, and `from` starts from another tone and changes only what you set.
+A tone is a small JSON file you put in `~/.claude/tones/<id>.json`. One with a built-in's id replaces that built-in, and `from` starts from another tone and changes only what you set.
 
 ```json
 {

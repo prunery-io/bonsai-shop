@@ -116,7 +116,7 @@ export function ago(iso) {
 
 export function routeOf(path) {
   var r = path.replace(/^\/+|\/+$/g, '')
-  return r === 'montage' || r === 'toolkits' || r === 'steps' || r === 'tones' ? r : 'checks'
+  return r === 'pergola' || r === 'montage' || r === 'toolkits' || r === 'steps' || r === 'tones' ? r : 'checks'
 }
 
 export function field(drafts, key, attrs) {
@@ -137,7 +137,7 @@ export function grow(el) {
   // The add sheet's box fills the sheet instead
   if (el.closest('.ins-open')) return
   el.style.height = 'auto'
-  el.style.height = Math.min(GROW_MAX, Math.max(GROW_MIN, el.scrollHeight + 2)) + 'px'
+  el.style.height = Math.min(GROW_MAX, Math.max(el.rows === 1 ? 0 : GROW_MIN, el.scrollHeight + 2)) + 'px'
 }
 
 // The hover card for a check or skill: the same lookup as hooks/explain.mjs, over the index the

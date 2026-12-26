@@ -5,8 +5,8 @@ What Cartridge runs under the hood, and what it will never do with your games.
 <!-- kicker: Under the hood -->
 ## The Pieces
 
-- **Toolchains run in Docker** Pinned by digest, so every platform produces the same builds.
-- **Games run in RetroArch** One core per console and a config of their own, so your existing RetroArch setup stays as it is.
+- **Toolchains run in Docker** Pinned by digest, which gives every platform the same builds.
+- **Games run in RetroArch** One core per console and a config of their own. Your existing RetroArch setup stays as it is.
 - **Claude checks its work without a window** The same emulator core runs in the background with no window or sound. It can run while you play, and never touches your window or your saves. It starts from a copy of your in-game save. On Windows it plays muted in a window.
 - **Memory tools read save states** Value searches pull the console's memory out of a save state, which is why they work on every emulator.
 - **Your files stay untouched** Every put-back writes a new `-mod` copy next to the original.
@@ -29,7 +29,7 @@ A failed command prints its own fix. For anything else, [FIXES.md](https://githu
 Cartridge is for making your own games and modifying copies of games you own. It ships no games.
 
 - It never downloads games, BIOS files or keys, and the repository holds no copyrighted game data.
-- It doesn't decrypt anything. Encrypted files inside a game are skipped and reported.
+- It doesn't decrypt anything, and encrypted files inside a game are skipped and reported.
 - Modified games are written as new files next to the originals. To share a mod, share a patch.
 - Nintendo DS is a trademark of Nintendo. PlayStation, PS1, PSP and PlayStation 2 are trademarks of Sony Interactive Entertainment. Cartridge isn't affiliated with or endorsed by either company.
 

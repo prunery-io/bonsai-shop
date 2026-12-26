@@ -10,7 +10,7 @@ Tell Claude the jump feels floaty, and it changes the code, rebuilds the game, p
 Under the hood it's one command line tool, `cart`, that knows every toolchain, emulator and file format involved.
 
 - **Make games** Start a homebrew game for DS, PS1, PSP or PS2 from a small working project. Bring a PNG and it becomes a sprite; describe a sound or a tune and it gets generated.
-- **Play and test** Games run in RetroArch. Claude presses buttons, takes screenshots, and saves and loads states.
+- **Play and test** Games run in RetroArch, where Claude presses buttons, takes screenshots, and saves and loads states.
 - **Mod games you own** Pull out art, text, sound, music and video, edit them anywhere, and get a modified copy back.
 - **Find values** Lives, health or money, narrowed down as they change in the game. Works on every console.
 - **Cheats and freezes** Switch on a game's known cheats, or pin any value you found.
@@ -66,7 +66,7 @@ PS2 also needs a BIOS from your own console, dropped in the folder setup named. 
 <!-- kicker: Step 3 -->
 ## Make Something
 
-Say what you want in plain words. The project Claude makes is a regular folder of C code, so you can open it and edit it too.
+Say what you want in plain words. The project Claude makes is a regular folder of C code you can open and edit yourself.
 
 <!-- demo: first-game -->
 ```text
@@ -105,7 +105,7 @@ Mid-jump on the right side of the screen, about two squares off the ground.
 | Freeze and cheats | Yes | Yes | Yes | No |
 | Needs a BIOS | No | No | No | Yes |
 
-Mods are tested in emulators. They aren't checked on real consoles.
+Mods are tested in emulators and aren't checked on real consoles.
 
 <!-- kicker: Later -->
 ## Update and Uninstall

@@ -7,7 +7,7 @@ A Claude Code plugin that shows your plan limits above the prompt, with your pac
 <!-- kicker: Above the prompt -->
 ## The Band
 
-On Claude Desktop, a card for each limit sits above the prompt box. They fill in after Claude's first reply.
+On Claude Desktop, a card for each limit sits above the prompt box and fills in after Claude's first reply.
 
 - **Top bar** The model, the folder and branch you're in, and how full the context is.
 - **5hr and 7d** The 5-hour and weekly limits. Each card has how much you've used and when it resets. The solid line is your use so far, and the dashed one is where your pace is headed.
@@ -45,7 +45,7 @@ Then start a new session.
 - **What it took** `/quota` lists the share each finished step used.
 - **Pausing** Trellis stops before a step that won't fit in what's left, and **Continue** goes ahead anyway. See [Where It Stands](../trellis/checks.md#where-it-stands).
 
-Each estimate is the average of what steps took before. None show until three have finished, and a step that has run three times under the same name gets its own.
+Each estimate is the average of what steps took before, and none show until three have finished. A step that has run three times under the same name gets its own.
 
 > Estimates are rough. Your other sessions draw on the same limit, and Claude reports it in whole percents.
 
@@ -66,7 +66,7 @@ It's off to start with because it uses your Claude login:
 - **Where it goes** Only to `api.anthropic.com`, every few minutes, to ask for your usage.
 - **What it keeps** The percentages and reset times, in `~/.claude/quota-cache.json`.
 
-> On a Mac, Claude Code keeps the login in the keychain, so these cards don't show there.
+> These cards don't show on a Mac, where Claude Code keeps the login in the keychain.
 
 ### Full Reset
 

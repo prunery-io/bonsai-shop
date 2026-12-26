@@ -17,6 +17,13 @@
       "id": "tone",
       "label": "Tone pass",
       "run": "/shears:tone {what to tone}"
+    },
+    {
+      "id": "handoff",
+      "label": "Hand off",
+      "kind": "move",
+      "icon": "share",
+      "run": "/trellis:handoff"
     }
   ]
 }

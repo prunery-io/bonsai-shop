@@ -162,7 +162,7 @@ const PROBLEMS_MAX = 20
 // A placing with nothing in it
 const nothing = () => ({ paths: [], types: new Map() })
 
-// A repo's own placing, `{ "backend": ["*.js", "connectors/"], "none": ["legacy/"] }`: the rules, and
+// A repo's own placing, `{ "backend": ["*.js", "server/"], "none": ["legacy/"] }`: the rules, and
 // in words anything it asked for that can't be used. Bad entries are dropped and the rest still count.
 //   paths  a folder, a file or a glob: the last word on everything it matches
 //   types  a bare *.js: what that type is in this repo, where a generic type would be read. A test

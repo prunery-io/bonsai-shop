@@ -46,7 +46,7 @@ A value you can't see, like a hidden timer, starts from every address. Each roun
 <!-- kicker: Pin it -->
 ## Freezing and Cheats
 
-- **Freeze** Pins a value at a number you choose. The game restarts right where you were. Not on PS2, and on PSP the value can drift for a few frames between rewrites.
+- **Freeze** Pins a value at a number you choose, then restarts the game right where you were. Not on PS2, and on PSP the value can drift for a few frames between rewrites.
 - **Known cheats** Claude looks up libretro's cheat database for the running game and switches on the one you ask for. Not on PS2.
 - **Change it once** On DS and PS1, a single write that only goes through if the value there is what Claude expects. On PSP, freeze it and then let it go.
 
@@ -59,4 +59,4 @@ No. Freezes and cheats live in the emulator session, and your game file stays as
 
 **Why does the game restart when I freeze something?**
 
-The emulator's cheat engine loads with the game, so Cartridge saves your spot, restarts with the cheat on and puts you back.
+Because the emulator's cheat engine only loads with the game, Cartridge saves your spot, restarts with the cheat on and puts you back.

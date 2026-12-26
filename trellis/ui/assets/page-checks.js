@@ -29,6 +29,22 @@ function stageLabel() {
   return at && at.kind === 'move' && line.waiting !== 'found' ? 'Move' : 'Checks'
 }
 
+// The presses that move the line on, wherever it's drawn. `onRow` and `workHasIt` leave out what a row
+// in the slim view already shows
+function pressesOf(onRow, workHasIt) {
+  var s = state.summary
+  var line = state.line
+  var steps = line.steps
+  var key = line.key
+  var acts = ''
+  if (s.pageAction && !onRow) acts += '<button class="btn btn-primary" data-act="act"' + args({ action: s.pageAction, lineKey: key }) + '>' + icon(s.pageAction === 'next' || s.pageAction === 'done' ? 'check' : s.pageAction === 'fix' ? 'refresh' : 'play') + esc(s.pageLabel) + '</button>'
+  if (s.also && !onRow) acts += '<button class="btn btn-quiet" data-act="act"' + args({ action: s.also, lineKey: key }) + '>' + esc(s.alsoLabel) + '</button>'
+  if (s.action === 'done' && s.pageAction !== 'done' && !line.pieces.length && !workHasIt) acts += '<button class="btn ' + (acts ? '' : 'btn-primary') + '" data-act="act"' + args({ action: 'done', lineKey: key }) + '>' + icon('check') + 'Done' + (steps.length ? ', run the line' : '') + '</button>'
+  if (line.phase === 'checks' && !line.waiting) acts += '<button class="btn btn-quiet" data-act="pause"' + args({ lineKey: key }) + '>' + icon('pause') + 'Pause</button>'
+  if (line.phase === 'checks' && line.current) acts += '<button class="btn btn-quiet" data-act="skip"' + args({ lineKey: key }) + '>' + icon('skip') + 'Skip</button>'
+  return acts
+}
+
 // Where the line stands: the stage, what's happening, the rail, and the one or two presses that
 // move it on
 function standing() {
@@ -45,12 +61,7 @@ function standing() {
   var live = ui.slim ? liveStep() : null
   var onRow = !!live && (live.state !== 'run' || s.pageAction === 'next')
   var workHasIt = ui.slim && line.work && line.work.state === 'run'
-  var acts = ''
-  if (s.pageAction && !onRow) acts += '<button class="btn btn-primary" data-act="act"' + args({ action: s.pageAction, lineKey: key }) + '>' + icon(s.pageAction === 'next' || s.pageAction === 'done' ? 'check' : s.pageAction === 'fix' ? 'refresh' : 'play') + esc(s.pageLabel) + '</button>'
-  if (s.also && !onRow) acts += '<button class="btn btn-quiet" data-act="act"' + args({ action: s.also, lineKey: key }) + '>' + esc(s.alsoLabel) + '</button>'
-  if (s.action === 'done' && s.pageAction !== 'done' && !line.pieces.length && !workHasIt) acts += '<button class="btn ' + (acts ? '' : 'btn-primary') + '" data-act="act"' + args({ action: 'done', lineKey: key }) + '>' + icon('check') + 'Done' + (steps.length ? ', run the line' : '') + '</button>'
-  if (line.phase === 'checks' && !line.waiting) acts += '<button class="btn btn-quiet" data-act="pause"' + args({ lineKey: key }) + '>' + icon('pause') + 'Pause</button>'
-  if (line.phase === 'checks' && line.current) acts += '<button class="btn btn-quiet" data-act="skip"' + args({ lineKey: key }) + '>' + icon('skip') + 'Skip</button>'
+  var acts = pressesOf(onRow, workHasIt)
   return '<section class="standing card" data-tone="' + esc(s.tone) + '" aria-labelledby="standing-stage">' +
     '<div class="standing-row"><div class="standing-main">' +
     (phase !== s.stage ? '<p class="kicker">' + esc(phase) + '</p>' : '') +
@@ -256,7 +267,7 @@ function stepRow(x, n) {
   var tone = x.blocked || x.finding ? 'critical' : STATE_TONE[x.state]
   var kind = move ? 'move' : 'check'
   var cls = 'step is-' + kind + (x.piece ? ' in-piece' : '') + (x.stem ? ' in-gate gate-' + x.stem : '') + (x.fixed ? ' is-fixed' : '')
-  var drag = next ? ' draggable="true" data-drag="' + esc(x.id) + '"' : ''
+  var drag = next && !ui.inLane ? ' draggable="true" data-drag="' + esc(x.id) + '"' : ''
   var spot = next ? ' data-ins="' + esc(JSON.stringify(spotArgs({ piece: x.piece || null, before: x.id }))) + '"' : ''
   var attrs = ' data-state="' + esc(x.state) + '" data-step="' + esc(x.id) + '" data-group="' + esc(x.piece || '') + '"' + drag + spot
   if (ui.slim && !rowIsOpen(x.id)) {
@@ -795,4 +806,60 @@ export function checksView(s, ctx) {
 
 export function checksParts(state) {
   return { summary: state.summary, line: state.line, kits: state.kits, lanes: state.lanes, explain: state.explain, due: state.due, montage: state.montage, at: state.at }
+}
+
+// ---------- a line on the pergola's page ----------
+
+var CHIP_MARK = { done: 'check', failed: 'x', skipped: 'skip', run: 'play' }
+
+// A step as a chip. Pressing it opens the step's own row under the line
+function stepChip(x) {
+  var state = x.finding ? 'failed' : x.state
+  var word = x.status || STATE_TEXT[x.state] || (x.hold ? 'Pauses before this' : 'Waiting')
+  return '<li><button type="button" class="lane-step" data-state="' + esc(state) + '" data-ui="rowOpen"' + args({ id: x.id }) + ' aria-expanded="' + rowIsOpen(x.id) + '" title="' + esc(word) + '">' +
+    (CHIP_MARK[state] ? icon(CHIP_MARK[state]) : x.hold ? icon('hand') : '') + '<span>' + esc(cardName(x.label)) + '</span><span class="sr-only">, ' + esc(word) + '</span></button></li>'
+}
+
+function lanePlus(seq, g, at) {
+  var here = ui.ins && ui.ins.key === gapKey(at)
+  if (here) sheet = addSheet(seq, g, at)
+  var below = seq[g]
+  return '<li role="none"' + (below ? '' : ' class="at-end"') + '><button type="button" class="ins-plus lane-plus' + (here ? ' ins-here' : '') + '" data-ui="ins"' + args(spotArgs(at)) +
+    named('Add ' + (below ? 'before ' + below.label : 'at the end')) + ' title="Add ' + (below ? 'here' : 'a step') + '">' + icon('plus') + '</button></li>'
+}
+
+// One lane's line in parts: its chips, what a check found, its open step, its presses and the add sheet.
+// The spots and the sheet are the Work page's own, so a step added here lands as it would there
+export function laneParts(s, ctx) {
+  state = s
+  sheet = ''
+  ui = Object.assign({}, ctx.ui, { slim: true, inLane: true })
+  drafts = ctx.drafts
+  var line = state.line
+  var main = line.steps.filter(function (x) { return !x.piece })
+  var w = line.work
+  var seq = main.filter(function (x) { return x.before }).map(seqEntry)
+    .concat(w || line.pieces.length || line.phase !== 'work' ? [{ work: true, edits: true, label: w ? w.label : 'The work', html: '' }] : [], main.filter(function (x) { return !x.before }).map(seqEntry))
+  var workState = w ? w.state : line.phase === 'work' ? 'next' : 'done'
+  var pieces = line.pieces.length ? line.pieces.filter(function (p) { return p.state === 'done' }).length + ' of ' + plural(line.pieces.length, 'piece') : ''
+  var chips = ''
+  seq.forEach(function (e, g) {
+    if (e.work) {
+      chips += '<li><span class="lane-step" data-state="' + esc(workState) + '" title="' + esc(e.label) + '">' + (CHIP_MARK[workState] ? icon(CHIP_MARK[workState]) : '') + '<span>Work' + (pieces ? ' · ' + pieces : '') + '</span><span class="sr-only">, ' + esc(STATE_TEXT[workState] || 'Waiting') + '</span></span></li>'
+      return
+    }
+    if (e.step.state === 'next' && (!e.step.before || workState === 'next')) chips += lanePlus(seq, g, { piece: null, before: e.step.id })
+    chips += stepChip(e.step)
+  })
+  chips += lanePlus(seq, seq.length, { piece: null, before: null })
+  var open = main.filter(function (x) { return rowIsOpen(x.id) })[0]
+  var live = liveStep()
+  return {
+    chips: chips,
+    found: main.filter(function (x) { return x.finding && x.verdict && x.verdict.note && x !== open }).map(function (x) { return x.verdict.note }),
+    row: open ? '<ol class="steps">' + stepRow(open, main.indexOf(open) + 1) + '</ol>' : '',
+    // An open row carries its own presses
+    acts: open && live && open.id === live.id && open.state !== 'run' ? '' : pressesOf(false, false),
+    sheet: sheet,
+  }
 }

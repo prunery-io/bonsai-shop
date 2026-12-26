@@ -5,7 +5,7 @@ The Tones tab rewrites text in a tone and lets you build tones of your own. The 
 <!-- kicker: Quick rewrite -->
 ## Apply a Tone
 
-Paste text into **Text**, pick a tone, and press **Apply tone**. Claude rewrites it in that tone. The line under the buttons says what the picked tone is for.
+Paste text into **Text**, pick a tone, and press **Apply tone** to have Claude rewrite it in that tone. The line under the buttons says what the picked tone is for.
 
 ![Apply a tone, with a paragraph pasted in and Deslop picked](../assets/trellis/tone-apply@2x.png)
 
@@ -45,7 +45,7 @@ Press **New tone**, or press a tone's copy button to start from it. To change a 
 
 ![The tone editor for Release notes, which starts from Brief](../assets/trellis/tone-edit@2x.png)
 
-A tone only keeps what it changes. Any field you leave blank inherits from the tone it starts from, and the greyed text in a blank field shows what it inherits. When the tone underneath gets an update, yours picks it up.
+Because a tone only keeps what it changes, any field you leave blank inherits from the tone it starts from. The greyed text in a blank field shows what it inherits. When the tone underneath gets an update, yours picks it up.
 
 | Field | What it sets |
 |---|---|

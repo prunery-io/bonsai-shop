@@ -4,20 +4,26 @@
 // montage.mjs own their pages, app.mjs turns Trellis on and routes the app's presses, questions
 // and jobs, and bridge.mjs carries them to the pages in ui/.
 
-import { SUGGESTED, current, pieceOfAgent, reset, turnStarted, typedByPerson } from './line.mjs'
+import { PIPELINE, SUGGESTED, current, pieceOfAgent, reset, turnStarted, typedByPerson } from './line.mjs'
 import { ACTION_LABEL, act, addStep, advance, done, lineKey, run, runMove, workHint } from './checks.mjs'
 import { ROUTES, activate, open, publish } from './app.mjs'
 import { MONTAGE_TOOL, attachCurrent, buildMontage, montageTool, refreshMontages } from './montage.mjs'
+import { HANDOFF_TOOL, handoffTool } from './handoff.mjs'
+import { askForLane, dropPergola, forgetTold, leavePergola, noteHeard, noteState, noteTurn, pergolaPress, raisePergola, role, tellTool, tendTool, watchPergola, wordsBeside } from './pergola.mjs'
 import { SPLIT_TOOL, orphanedPieces, pieceDone, pieceEnded, pieceFor, splitTool } from './pieces.mjs'
-import { clickable, isActive, readLine, updateLine, updateView } from './state.mjs'
+import { barPress } from './pergola-bar.mjs'
+import { clickable, isActive, readLanes, readLine, saveLanes, updateLine, updateView } from './state.mjs'
 import { where } from './montage-files.mjs'
 import { refreshSteps } from './steps.mjs'
+import { resumePipeline } from './pipeline.mjs'
 import { summary } from './summary.mjs'
+import { openOutside } from './system.mjs'
 import { refreshTones } from './tones.mjs'
 import { bootstrapSkill, refreshKits, tagSkill } from './toolkits.mjs'
-import { barIcon, refreshTouched, refreshWork } from './work.mjs'
+import { barIcon, helpIcon, pergolaIcon, refreshTouched, refreshWork } from './work.mjs'
 import { forThis, forgetStatus, hasPerson, moveOf, noteAsk, noteFile, passesNow, startLibrary, statusFor, suggestCommand, suggestion, takePasses } from './library.mjs'
 import { passesPrompt, shortName } from './library-match.mjs'
+import { docsFor } from '../ui/assets/docs-link.js'
 
 // With a person at the session, the file an edit touched can bubble a tool up in Trellis's UI, after
 // the edit is done; the edit and Claude's read of it are unchanged
@@ -75,25 +81,94 @@ const DOT = {
   held: { glyph: '‖', color: 'warning' },
 }
 
+// The way to the docs, at the top right of either bar. An icon alone, or a plain ? where no icon can draw
+function helpButton($, e, route, icon) {
+  const { Button, Svg } = $.ui.resolve(e)
+  const { label, url } = docsFor(route)
+  const onPress = () => void openOutside($, url).catch(err => $.ui.toast(`The docs didn't open: ${err.message}`))
+  const mark = icon && Svg ? h(Svg, { source: icon, width: MARK_PX, height: MARK_PX, alt: label }) : '?'
+  return h(Button, { key: 'bar-help', plain: true, label, onPress }, mark)
+}
+
+// The pergola's bar. Every column but the last has a set width, so the names line up, and a word that
+// doesn't fit is cut instead of pushing the rest
+function pergolaBar($, e, lanes, icon, help) {
+  const { Box, Text, Button, Svg } = $.ui.resolve(e)
+  const page = (lane = null) => open($, 'pergola', lane)
+  const press = barPress(lanes)
+  const go = work => () => void work().catch(err => $.ui.toast(`Trellis: ${err.message}`))
+  const row = l => h(Box, { key: `lane-${l.id}`, flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 0, overflow: 'hidden' },
+    h(Text, { color: TONE[l.tone] }, '●'),
+    h(Box, { width: '34%', flexShrink: 0, overflow: 'hidden' }, h(Text, { color: 'text', weight: 'semibold', wrap: 'truncate-end' }, l.title)),
+    h(Box, { flexGrow: 1, flexShrink: 1, minWidth: 0, overflow: 'hidden' }, h(Text, { color: TONE[l.tone], wrap: 'truncate-end' }, l.note ? `${l.status}: ${l.note}` : l.status)),
+  )
+  return h(Box, { flexDirection: 'column', gap: 1 },
+    h(Box, { flexDirection: 'row', alignItems: 'flex-start', gap: 1, flexShrink: 0 },
+      icon && Svg ? h(Svg, { source: icon, width: MARK_PX, height: MARK_PX, alt: 'Pergola' }) : null,
+      h(Box, { flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0 }, ...(lanes.length ? lanes.map(row) : [h(Text, { color: 'subtle' }, 'No lanes yet. Open the pergola to add one')])),
+      helpButton($, e, 'pergola', help),
+    ),
+    h(Box, { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 1, flexShrink: 0 },
+      press ? h(Button, { key: 'bar-lane', variant: 'primary', onPress: go(() => (press.kind === 'answer' ? page(press.lane) : pergolaPress($, { type: 'laneOpen', lane: press.lane }))) }, press.label) : null,
+      h(Button, { key: 'bar-pergola', variant: press ? 'secondary' : 'primary', onPress: go(() => page()) }, 'Open'),
+    ),
+  )
+}
+
 export const register = (on, options = {}) => {
   on('session.start', async ($, e, next) => {
     startLibrary(e)
     await $.command.register({
       name: 'trellis',
-      description: 'Turn Trellis on and open it (checks, montage, toolkits, steps, tones), or: on, done, run, attach, add <check>, suggested, skill <name: purpose>, tag <skill> <toolkit>',
-      argumentHint: '[on | checks | montage | toolkits | steps | tones | done | run | attach | add <check> | suggested | skill <name: purpose> | tag <skill> <toolkit>]',
+      description: 'Turn Trellis on and open it (checks, montage, toolkits, steps, tones), or: on, done, run, attach, add <check>, suggested, pipeline, skill <name: purpose>, tag <skill> <toolkit>',
+      argumentHint: '[on | checks | montage | toolkits | steps | tones | done | run | attach | add <check> | suggested | pipeline | skill <name: purpose> | tag <skill> <toolkit>]',
+    })
+    await $.command.register({
+      name: 'pergola',
+      description: 'Make this session the pergola: up to four other sessions under it, with their Trellis lines and buttons on one page',
+      argumentHint: '[off]',
     })
     await $.tool.register(MONTAGE_TOOL)
     await $.tool.register(TAG_TOOL)
+    await $.tool.register(HANDOFF_TOOL)
     const started = await next(e)
+    // Whoever was the pergola before a restart hears it from the hub again
+    await saveLanes($, null)
     await updateView($, v => ({ ...v, active: false, busy: false, notice: null, attachPublic: null }))
     await refreshKits($)
     await refreshMontages($)
     await refreshSteps($)
     await refreshWork($).catch(err => $.ui.log(`Trellis: work: ${err.message}`, { to: 'debug' }))
     await orphanedPieces($)
+    await resumePipeline($)
     if (options.alwaysOn === true) await activate($)
+    watchPergola($)
     return started
+  })
+
+  on('session.end', async ($, e, next) => {
+    await leavePergola($)
+    return next(e)
+  })
+
+  on('session.state', async ($, e, next) => {
+    noteState($, e)
+    return next(e)
+  })
+
+  on('command.run', { command: 'pergola' }, async ($, e) => {
+    const verb = e.args.trim().toLowerCase()
+    try {
+      if (verb === 'off') return { text: await dropPergola($) }
+      if (verb) return { text: `Unknown command: ${verb}. Try /pergola or /pergola off` }
+      if (!(await clickable($))) return { text: 'The pergola needs Claude Desktop. A session in a terminal can still be one of its lanes' }
+      await raisePergola($)
+    } catch (err) {
+      return { text: `The pergola didn't start: ${err.message}` }
+    }
+    $.clock.after(0, () => void open($, 'pergola').catch(err => $.ui.toast(`Trellis didn't open: ${err.message}`)))
+    const context = await wordsBeside($).catch(() => [])
+    return { text: 'This session is the pergola', ...(context.length ? { context } : {}) }
   })
 
   on('command.run', { command: 'trellis' }, async ($, e) => {
@@ -106,6 +181,8 @@ export const register = (on, options = {}) => {
       if (hasPerson()) $.clock.after(0, () => void bubble($))
       return { text: said }
     }
+    // Only the first time, so a lane taken off stays off
+    if (!(await isActive($))) $.clock.after(0, () => void askForLane($).catch(err => $.ui.log(`Trellis: pergola: ${err.message}`, { to: 'debug' })))
     await activate($)
     if (!verb || ROUTES.has(verb)) {
       if (!(await clickable($))) {
@@ -113,7 +190,7 @@ export const register = (on, options = {}) => {
         const picks = await suggestion($)
         return { text: `Trellis is on. ${s.stage} · ${s.note}${picks ? ` · ${picks}` : ''}` }
       }
-      $.clock.after(0, () => void open($, verb || 'checks').catch(err => $.ui.toast(`Trellis didn't open: ${err.message}`)))
+      $.clock.after(0, () => void open($, verb || (role() === 'pergola' ? 'pergola' : 'checks')).catch(err => $.ui.toast(`Trellis didn't open: ${err.message}`)))
       return { text: 'Opening Trellis' }
     }
     if (verb === 'on') return { text: 'Trellis is on' }
@@ -124,6 +201,7 @@ export const register = (on, options = {}) => {
     }
     if (verb === 'add') return { text: await addStep($, { text: tail, own: true }) }
     if (verb === 'suggested') return { text: await addStep($, { text: SUGGESTED }) }
+    if (verb === 'pipeline') return { text: await addStep($, { text: PIPELINE }) }
     if (verb === 'skill') {
       $.clock.after(0, () => void bootstrapSkill($, tail).then(said => $.ui.toast(said)))
       return { text: 'Bootstrapping a skill' }
@@ -133,7 +211,7 @@ export const register = (on, options = {}) => {
       const [skill = '', kit = null] = rest
       return { text: await tagSkill($, skill, kit) }
     }
-    return { text: `Unknown command: ${verb}. Try on, suggest, checks, montage, toolkits, steps, done, run, attach, add, suggested, skill or tag.` }
+    return { text: `Unknown command: ${verb}. Try on, suggest, checks, montage, toolkits, steps, done, run, attach, add, suggested, pipeline, skill or tag.` }
   })
 
   on('turn.start', async ($, e, next) => {
@@ -163,14 +241,24 @@ export const register = (on, options = {}) => {
     $.clock.after(0, () => void advance($, ended))
     // What the work touched decides the checks its lanes suggest
     $.clock.after(0, () => void isActive($).then(active => (active ? refreshTouched($).then(() => publish($)) : undefined)).catch(() => undefined))
+    $.clock.after(0, () => void noteTurn($).catch(() => undefined))
     // A tone Claude just changed shows on the Tones tab without a refresh
     $.clock.after(0, () => void refreshTones($).then(() => publish($)).catch(() => undefined))
     return out
   })
 
+  on('session.compact', async ($, e, next) => {
+    const out = await next(e)
+    if (e.trigger !== 'precompute' && !('skip' in out)) await forgetTold($)
+    return out
+  })
+
   // Typing into a finished line reopens the work, with every check back to next
-  on('prompt.submit', async ($, e, next) => {
+  on('prompt.submit', async ($, asked, next) => {
+    const beside = await wordsBeside($).catch(() => [])
+    const e = beside.length ? { ...asked, context: [...(asked.context ?? []), ...beside] } : asked
     const fromPerson = PERSON.has(e.origin.kind)
+    if (fromPerson) noteHeard($)
     // A prompt that runs passes, the person's or a check's, takes them off the line
     const took = await takePasses($, e.text, fromPerson)
     if (took.changed && !fromPerson) $.clock.after(0, () => void bubble($))
@@ -236,6 +324,32 @@ export const register = (on, options = {}) => {
     }
   })
 
+  on('tool.run', { tool: 'mcp__trellis__handoff' }, async ($, e) => {
+    try {
+      return { result: await handoffTool($, e) }
+    } catch (err) {
+      return { deny: `The handoff wasn't saved: ${err.message}` }
+    }
+  })
+
+  on('tool.run', { tool: 'mcp__trellis__tend' }, async ($, e) => {
+    if (e.agentId !== undefined) return { result: 'Only the pergola itself tends its lanes' }
+    try {
+      return { result: await tendTool($, e) }
+    } catch (err) {
+      return { deny: err.message }
+    }
+  })
+
+  on('tool.run', { tool: 'mcp__trellis__tell' }, async ($, e) => {
+    if (e.agentId !== undefined) return { result: 'Report to the conversation that started you, and it tells the pergola' }
+    try {
+      return { result: await tellTool($, e) }
+    } catch (err) {
+      return { deny: err.message }
+    }
+  })
+
   on('tool.run', { tool: 'mcp__trellis__tag' }, async ($, e) => {
     const said = await tagSkill($, String(e.skill || ''), String(e.toolkit || '') || null, e.label)
     void publish($)
@@ -249,6 +363,8 @@ export const register = (on, options = {}) => {
     const { Box, Text, Button, Svg } = $.ui.resolve(e)
     // No bar until /trellis asks for the app
     if (!(await isActive($))) return next(e)
+    const lanes = await readLanes($)
+    if (lanes) return pergolaBar($, e, lanes, await pergolaIcon($), await helpIcon($))
     const line = await readLine($)
     const s = summary(line)
     const key = lineKey(line)
@@ -273,6 +389,7 @@ export const register = (on, options = {}) => {
           h(Text, { color: 'text', weight: 'semibold' }, s.stage),
           h(Text, { color: TONE[s.tone], wrap: 'truncate-end' }, s.note),
         ),
+        helpButton($, e, 'checks', await helpIcon($)),
       ),
       // The buttons sit at the bottom right, the way other mods place their actions
       h(Box, { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 1, flexShrink: 0 },

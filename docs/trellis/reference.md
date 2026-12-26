@@ -13,6 +13,7 @@ Every command, the settings a repo can change, and where Trellis keeps what it m
 | `/trellis run` | Starts the line now, or continues after a pause or a failure |
 | `/trellis add <prompt or /command>` | Adds a check at the end of the line. `/trellis:commit` and `/trellis:open-pr` go in as moves |
 | `/trellis suggested` | Adds the Passes check |
+| `/trellis pipeline` | Adds the Pipeline check |
 | `/trellis suggest on`, `/trellis suggest off` | Shows or hides due passes in the status line |
 | `/trellis skill <name>: <what it does>` | Drafts a new skill |
 | `/trellis tag <skill> <toolkit>` | Adds a skill to a toolkit |
@@ -21,6 +22,8 @@ Every command, the settings a repo can change, and where Trellis keeps what it m
 | `/trellis:commit` | Commits the work in your voice |
 | `/trellis:open-pr` | Opens a pull request or merge request |
 | `/trellis:pr-status` | Says where it stands |
+| `/trellis:handoff` | Leaves the work ready for another session to pick up |
+| `/pergola`, `/pergola off` | Makes this session [the pergola](pergola.md), or lets its lanes go |
 
 In plain words, `trellis passes` runs every pass that's due, and `trellis passes a11y and security` runs the ones you name.
 
@@ -33,6 +36,9 @@ In plain words, `trellis passes` runs every pass that's due, and `trellis passes
 | `split` | Splits work into pieces when you ask for several things at once |
 | `montage` | Adds steps to a montage. Trellis takes the screenshots |
 | `tag` | Adds a skill to a toolkit |
+| `handoff` | Saves a handoff |
+| `tend` | Leads the lanes. Only on the pergola |
+| `tell` | Tells the pergola or another lane something. Only on a lane |
 
 `done` and `split` only exist once the app is open in the session.
 
@@ -41,17 +47,39 @@ In plain words, `trellis passes` runs every pass that's due, and `trellis passes
 
 **On in every session**, in the plugin settings under `/config`, opens the app as each session starts. With the setting off, the app waits for `/trellis`.
 
+### How a Repo Works
+
+Install Trellis once and it works in every repo you open, with nothing added to any of them. A repo that works differently says so in a `.trellis.json` at its root, and only what's different:
+
+```json
+{
+  "merge": "Safe any time. Releasing is its own step.",
+  "line": ["housekeeping", "gates", "commit", "push"],
+  "proof": "pipeline",
+  "pergola": "The server goes out before its apps."
+}
+```
+
+| Setting | What it does | Without it |
+|---|---|---|
+| `line` | The steps lined up when Trellis turns on. Each is a toolkit step's id, `toolkit:id` when two share one, or a slash command. A slash command, or a step from a toolkit in the repo, waits for you before it runs | Nothing is lined up |
+| `proof` | `pipeline` waits for the pipeline after the last step that pushes | `local` |
+| `merge` | What a merge costs here, told to the pergola and to the lanes in this repo | Nothing is said |
+| `pergola` | Anything else they should know | Nothing is said |
+
+The **Pipeline** check asks GitHub through `gh`, or GitLab through `glab`, until the commit's checks finish. Waiting costs no tokens. When one fails, the line stops there with its name and link, and Claude reads the log and fixes it without pushing. Once the fix is pushed, press **Retry** to look again.
+
 ### Lanes
 
 Every file is in one lane or none, and Trellis goes by its path. The rules it ships with only cover what's true in any repo: a `.tf` file is Infra, a `.sql` file is Data, and anything in `tests/` is a test. A type that could be anything, like a `.js` file outside a telling folder, has no lane.
 
-Your repo can settle the rest in a `.trellis.json` at its root. What it says replaces the usual answer:
+Your repo can settle the rest in a `.trellis.json` at its root, replacing the usual answer:
 
 ```json
 {
   "lanes": {
-    "backend": ["*.js", "connectors/"],
-    "frontend": ["connectors/ui/"],
+    "backend": ["*.js", "server/"],
+    "frontend": ["server/admin/"],
     "none": ["legacy/"]
   },
   "suggests": { "data": ["security", "durability"] }
@@ -60,7 +88,7 @@ Your repo can settle the rest in a `.trellis.json` at its root. What it says rep
 
 | Write | What it does |
 |---|---|
-| A path, like `connectors/` or `src/**/*.gen.ts` | Settles every file it matches. When two match, the more specific one wins |
+| A path, like `server/` or `src/**/*.gen.ts` | Settles every file it matches. When two match, the more specific one wins |
 | A bare type, like `*.js` | Says what that type is in your repo. Tests stay tests, and installed packages stay out of it |
 | `none` | Gives a file no lane |
 | `suggests` | Changes the passes a lane suggests |

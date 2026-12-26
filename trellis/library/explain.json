@@ -155,6 +155,16 @@
       "what": "Where the pull request stands.",
       "does": "Reports the checks, the reviews, and whether it can merge, naming anything that failed.",
       "for": "Checking in without opening the browser."
+    },
+    "/trellis pipeline": {
+      "what": "Waits for the checks a push started.",
+      "does": "Asks GitHub or GitLab until they finish, with no tokens spent waiting. When one fails, the line stops there and Claude looks into it.",
+      "for": "After a push or a pull request, in a repo whose pipeline has to pass before a merge."
+    },
+    "/trellis:handoff": {
+      "what": "Leaves the work so another session can pick it up.",
+      "does": "Writes down the problem, where it stands, what didn't work and the next move. Trellis adds the branch, the changed files and the line.",
+      "for": "Any stop: a break, a dead end, a wait, or a session low on context."
     }
   }
 }
