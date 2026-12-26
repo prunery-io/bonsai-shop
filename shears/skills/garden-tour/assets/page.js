@@ -540,9 +540,13 @@
     if (!product) return;
     if (productTabs.length) openProduct(productTabs.findIndex((tab) => productOf(tab) === product));
     if (target === product) return;
-    const reveal = () => target.scrollIntoView({ behavior: 'instant' });
-    target.tabIndex = -1;
-    target.focus({ preventScroll: true, focusVisible: false });
+    const heading = target.querySelector('h1, h2') || target;
+    heading.tabIndex = -1;
+    // The browser goes to the address itself once the page loads, which drops the focus.
+    const reveal = () => {
+      target.scrollIntoView({ behavior: 'instant' });
+      heading.focus({ preventScroll: true, focusVisible: false });
+    };
     reveal();
     if (document.readyState !== 'complete') addEventListener('load', reveal, { once: true });
   };
@@ -555,6 +559,7 @@
     list.className = 'all-products';
     list.id = 'all-products';
     list.popover = 'auto';
+    list.setAttribute('role', 'group');
     list.setAttribute('aria-label', 'Every product');
     const rows = productTabs.map((tab, i) => {
       const row = document.createElement('button');

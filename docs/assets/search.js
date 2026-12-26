@@ -1,12 +1,13 @@
 /*
   The search box in the sidebar. It loads assets/search.json the first time somebody uses it, then
   looks through every heading and paragraph in the docs. A result opens its page at that section.
-  / moves to the box from anywhere on the page.
+  Cmd+K or Ctrl+K moves to the box from anywhere on the page.
 */
 (function () {
   var MOST = 8;
   var AROUND = 60; // letters of a paragraph to show before the word that matched
   var LONGEST = 150;
+  var GAP = 6;
   var base = document.currentScript.dataset.base;
   var pages = null;
   var active = -1;
@@ -14,7 +15,9 @@
   function init() {
     var box = document.querySelector(".search");
     var input = box.querySelector("input");
-    var list = box.querySelector(".results");
+    var panel = box.querySelector(".results");
+    var list = panel.querySelector("[role=listbox]");
+    var status = panel.querySelector("[role=status]");
     box.hidden = false;
 
     function load() {
@@ -62,15 +65,19 @@
       input.setAttribute("aria-activedescendant", options[active].id);
       options[active].scrollIntoView({ block: "nearest" });
     }
+    function open() {
+      panel.style.setProperty("--under", input.getBoundingClientRect().bottom + GAP + "px");
+      panel.hidden = false;
+      input.setAttribute("aria-expanded", true);
+    }
     function close() {
-      list.hidden = true;
+      panel.hidden = true;
       input.setAttribute("aria-expanded", false);
       input.removeAttribute("aria-activedescendant");
     }
-    function say(text) {
-      var none = document.createElement("p");
-      none.textContent = text;
-      list.replaceChildren(none);
+    function say(text, onlyHeard) {
+      status.textContent = text;
+      status.classList.toggle("only-heard", onlyHeard);
     }
     function show() {
       var words = wordsOf(input.value);
@@ -90,24 +97,24 @@
           link.addEventListener("click", close);
           return link;
         }));
-        if (!found.length) say("Nothing matches.");
-        list.hidden = false;
-        input.setAttribute("aria-expanded", true);
+        say(found.length ? found.length + (found.length === 1 ? " result" : " results") : "Nothing matches.", found.length > 0);
+        open();
         setActive(found.length ? 0 : -1);
       }).catch(function () {
         pages = null; // The next key tries again.
-        say("Search didn't load. Try again.");
-        list.hidden = false;
+        list.replaceChildren();
+        say("Search didn't load. Try again.", false);
+        open();
       });
     }
 
     input.addEventListener("focus", function () { load().catch(function () { pages = null; }); show(); });
     input.addEventListener("input", show);
     input.addEventListener("blur", close);
-    list.addEventListener("pointerdown", function (event) { event.preventDefault(); });
+    panel.addEventListener("pointerdown", function (event) { event.preventDefault(); });
     input.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && !list.hidden) { event.preventDefault(); close(); return; }
-      if (list.hidden || active < 0) return;
+      if (event.key === "Escape" && !panel.hidden) { event.preventDefault(); close(); return; }
+      if (panel.hidden || active < 0) return;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         setActive(active + (event.key === "ArrowDown" ? 1 : -1));
@@ -115,7 +122,7 @@
       if (event.key === "Enter") { event.preventDefault(); list.querySelectorAll("a")[active].click(); }
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
       event.preventDefault();
       input.focus();
     });

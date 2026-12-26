@@ -336,8 +336,13 @@ class Tour:
     def changes(self, block):
         if len(block["lines"]) > MAX_LINES:
             raise SpecError(f"{MAX_LINES} lines at most")
-        return '<ul class="changes">' + "".join(
-            f'<li{" class=has-icon" if line.get("icon") else ""}>{self.line_icon(line)}<b>{self.copy({"name": line["tag"]}, "name")}</b><span>{self.copy(line, "text")}{self.where(line)}</span></li>' for line in block["lines"]) + "</ul>"
+        return f'<ul class="changes">{"".join(map(self.change, block["lines"]))}</ul>'
+
+    def change(self, line):
+        icon = self.line_icon(line)
+        tag = self.copy({"name": line["tag"]}, "name")
+        has_icon = ' class="has-icon"' if icon else ""
+        return f'<li{has_icon}>{icon}<b>{tag}</b><span>{self.copy(line, "text")}{self.where(line)}</span></li>'
 
     def line_icon(self, line):
         """An app's own icon, or a drawn one that takes the theme's colors."""
@@ -412,12 +417,13 @@ class Tour:
                 self.themes += [name for name in self.brand.themes if name in offered and name not in self.themes]
         rendered = [self._render_block(block, kind, at) for at, (block, kind) in enumerate(zip(blocks, kinds))]
         icon, icon_keys = self._icon()
-        opener = ""
-        if kinds and kinds[0] in self.OPENERS and not blocks[0].get("title"):
+        opener = opener_id = ""
+        if kinds and self._opens(blocks[0], kinds[0], 0):
             opener, rendered = rendered[0], rendered[1:]
+            opener_id = f' id="{self._block_id(0)}"'
         about = f'{icon}{self._version()}<h1>{self.copy(self.spec, "title")}</h1><p>{self.copy(self.spec, "lead")}</p>{self._platforms()}'
         buttons = self._changes_button(blocks, kinds) + self._text_button()
-        header = f'<header><div class="top"><div>{about}</div><div class="top-buttons">{buttons}</div></div>{opener}</header>'
+        header = f'<header{opener_id}><div class="top"><div>{about}</div><div class="top-buttons">{buttons}</div></div>{opener}</header>'
         brand = self._brand_line()
         if self.problems:
             raise SpecError("\n".join(dict.fromkeys(self.problems)))
@@ -469,9 +475,16 @@ class Tour:
             self.problems.append(f"{kind} is missing {error}: {json.dumps(block)[:90]}")
             return ""
         heading = "" if kind == "figs" else self.heading(block)
-        if kind in self.OPENERS and not heading:
+        if self._opens(block, kind, at):
             return body
-        return f'<section id="tour-{self.id}-{at}"{" data-changes" if kind == "lines" else ""}>{heading}{body}</section>'
+        return f'<section id="{self._block_id(at)}"{" data-changes" if kind == "lines" else ""}>{heading}{body}</section>'
+
+    def _opens(self, block, kind, at):
+        """Pictures with no title of their own go at the top, under the tour's title."""
+        return at == 0 and kind in self.OPENERS and not block.get("title")
+
+    def _block_id(self, at):
+        return f"tour-{self.id}-{at}"
 
     @staticmethod
     def _changes_button(blocks, kinds):
@@ -599,8 +612,8 @@ def page_html(tours, title, lang="en", theme_files=None):
         "TITLE": escape(title),
         "BRAND": brand_line,
         "CSS": "\n".join([asset("page.css"), asset("devices.css"), asset("theme-menu.css"), *other_themes, *own_css]),
-        "PRODUCTS": f'<nav class="products"><div class="product-tabs" role="tablist" aria-label="Products">{"".join(tabs)}</div>'
-                    '<button type="button" class="more-products" aria-expanded="false" hidden>More</button></nav>' if several else "",
+        "PRODUCTS": f'<div class="products"><div class="product-tabs" role="tablist" aria-label="Products">{"".join(tabs)}</div>'
+                    '<button type="button" class="more-products" aria-expanded="false" aria-label="More products" hidden>More</button></div>' if several else "",
         "TOURS": "".join(articles),
         "PICTURES": script_json(pictures),
         "MEDIA": script_json(merged(tours, "media")),

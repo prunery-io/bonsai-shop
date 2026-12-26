@@ -305,9 +305,9 @@ def looks():
             f'<label>Light or Dark<select data-pick-mode>{modes}</select></label></div>')
 
 
-SEARCH = ('<div class="search" hidden><input type="search" placeholder="Search" aria-label="Search the docs" role="combobox" aria-autocomplete="list" '
+SEARCH = ('<div class="search" hidden><input type="search" placeholder="Search" aria-label="Search the docs" role="combobox" aria-autocomplete="list" aria-keyshortcuts="Meta+K Control+K" '
           'aria-expanded="false" aria-controls="results" autocomplete="off" spellcheck="false">'
-          '<div class="results" id="results" role="listbox" aria-label="Results" hidden></div></div>')
+          '<div class="results" hidden><div id="results" role="listbox" aria-label="Results"></div><p role="status"></p></div></div>')
 
 
 def plain(markup):

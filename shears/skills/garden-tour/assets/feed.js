@@ -241,6 +241,8 @@
   const searchBox = document.querySelector('.search');
   const searchInput = searchBox.querySelector('input');
   const results = searchBox.querySelector('.results');
+  const resultList = results.querySelector('[role=listbox]');
+  const resultStatus = results.querySelector('[role=status]');
   let active = -1;
   const findTours = (words) => {
     const titles = [];
@@ -283,7 +285,7 @@
   };
   const optionFor = (parts, onPick) => {
     const option = element('div', 'result');
-    option.role = 'option';
+    option.setAttribute('role', 'option');
     option.append(...parts);
     option.onclick = () => {
       closeResults();
@@ -307,16 +309,21 @@
       return optionFor([icon, about, element('time', '', nameOf(day))], () => {
         loaded = ''; // Goes to the spot again when it's already the address.
         goTo(address);
+        frame.focus();
       });
     });
     if (count > 1) {
       options.push(optionFor([element('span', 'every', `See all ${count} tours`)], () => {
         archiveSearch.value = searchInput.value;
         goTo(ARCHIVE);
+        route(); // The address changes a moment later, and the list has to be up to take the focus.
+        archiveSearch.focus();
       }));
     }
     options.forEach((option, i) => { option.id = `result-${i}`; });
-    results.replaceChildren(...(options.length ? options : [element('p', 'none', 'Nothing matches.')]));
+    resultList.replaceChildren(...options);
+    resultStatus.textContent = options.length ? `${hits.length} ${hits.length === 1 ? 'result' : 'results'}` : 'Nothing matches.';
+    resultStatus.classList.toggle('only-heard', options.length > 0);
     results.hidden = false;
     searchInput.setAttribute('aria-expanded', true);
     setActive(options.length ? 0 : -1);

@@ -243,6 +243,12 @@ class GardenTour(unittest.TestCase):
         with open(f"{self.dir}/home/me/site/{day['file']}") as f:
             self.assertIn(f'<section id="tour-{tour["id"]}-0"', f.read())
 
+    def test_a_search_result_for_the_opening_pictures_has_somewhere_to_land(self):
+        done, page = self.build(id="opens", blocks=[{"shots": [PHONE]}, {"shots": [PHONE]}])
+        self.assertEqual(done.returncode, 0, page)
+        self.assertRegex(page, r'<header id="tour-[^"]*opens-0"')
+        self.assertRegex(page, r'<section id="tour-[^"]*opens-1"')
+
     def test_a_tour_can_go_on_another_day_or_on_several(self):
         spec = self.spec(blocks=[{"lines": [{"tag": "New", "text": "A thing you can do."}]}])
         for day in ("2020-01-01", "2020-01-02", "2020-01-01..2020-01-02"):
