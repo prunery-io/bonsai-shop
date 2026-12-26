@@ -317,6 +317,11 @@ function findKey(key, lane) {
   return null
 }
 
+// A step at either end of its line can't go further that way, so focus crosses to its other Move button
+function otherMove(el) {
+  return el.getAttribute('data-act') === 'move' ? el.parentElement.querySelector('[data-act="move"]:not([disabled])') : null
+}
+
 function laneCards() {
   return Array.prototype.slice.call(page.querySelectorAll('.lane-card'))
 }
@@ -424,7 +429,7 @@ function render() {
     if (target || Date.now() > ui.refocusUntil) ui.refocus = null
   } else if (inPage) {
     target = findKey(focusKey, focusLane)
-    if (target && target.disabled) target = null
+    if (target && target.disabled) target = otherMove(target)
     if (!target && route === 'pergola') target = nearLane(focusKey, focusLane, laneIndex)
     if (!target) target = page.querySelector('[data-autofocus]') || (inStatus && page.querySelector('.standing-acts .btn')) || page
   }
@@ -1247,18 +1252,50 @@ function applyTone(form, act) {
 // to go to the end of that piece, or onto Then for the end of the main line. The up and down
 // buttons stay for the keyboard
 var stepDrag = null
-var DROP_CLASSES = ['drop-before', 'drop-after', 'drop-into']
+// The lane the drag started in, on the pergola's page
+var dragLane = null
+var DROP_CLASSES = ['drop-before', 'drop-after', 'drop-into', 'drop-gap', 'drop-start']
 
 function clearDrop() {
-  page.querySelectorAll('.drop-before, .drop-after, .drop-into').forEach(function (el) {
+  page.querySelectorAll('.drop-before, .drop-after, .drop-into, .drop-gap, .drop-start').forEach(function (el) {
     DROP_CLASSES.forEach(function (c) { el.classList.remove(c) })
   })
 }
 
+// A chip lands beside another waiting chip on its own lane, on whichever side the pointer is nearer.
+// The whole cell counts, so the gap between two chips takes a drop too. Over a step that has already
+// run, or the gap after it, the drop goes in front of the next step still waiting
+function chipDropAt(cell, x) {
+  var from = page.querySelector('.lane-line [data-drag="' + CSS.escape(stepDrag) + '"]')
+  if (!from || laneAround(cell) !== dragLane || cell.contains(from)) return null
+  var side = from.getAttribute('data-side')
+  var cells = Array.prototype.slice.call(cell.parentElement.children)
+  var waiting = cells.map(function (c) {
+    var step = c.querySelector('[data-drag][data-side="' + side + '"]')
+    return step === from ? null : step
+  })
+  var at = cells.indexOf(cell)
+  var chip = waiting[at]
+  var next = waiting.slice(at + 1).filter(Boolean)[0]
+  var idOf = function (c) { return c ? c.getAttribute('data-drag') : null }
+  // The chevron in the gap is what lights up. Ahead of the first step there isn't one, so its + does
+  var ahead = function (c) {
+    var li = c.closest('li')
+    return li.previousElementSibling ? { el: li.previousElementSibling, how: 'drop-gap' } : { el: li, how: 'drop-start' }
+  }
+  if (!chip) return next ? Object.assign({ piece: null, before: idOf(next) }, ahead(next)) : null
+  var box = chip.getBoundingClientRect()
+  return x < box.left + box.width / 2
+    ? Object.assign({ piece: null, before: idOf(chip) }, ahead(chip))
+    : { piece: null, before: idOf(next), el: cell, how: 'drop-gap' }
+}
+
 // Where a drop over this element lands: { piece, before, el, how }, or null where nothing can land
 function dropAt(event) {
+  var cell = event.target.closest && event.target.closest('.lane-line > li')
+  if (cell && stepDrag) return chipDropAt(cell, event.clientX)
   var row = event.target.closest && event.target.closest('.steps > li')
-  if (!row || !stepDrag) return null
+  if (!row || !stepDrag || laneAround(row) !== dragLane) return null
   if (row.hasAttribute('data-into')) return { piece: row.getAttribute('data-into') || null, before: null, el: row, how: 'drop-into' }
   if (!row.hasAttribute('data-drag')) return null
   var group = row.getAttribute('data-group') || null
@@ -1277,6 +1314,7 @@ page.addEventListener('dragstart', function (event) {
   var row = event.target.closest && event.target.closest('[data-drag]')
   if (!row) return
   stepDrag = row.getAttribute('data-drag')
+  dragLane = laneAround(row)
   event.dataTransfer.effectAllowed = 'move'
   event.dataTransfer.setData('text/plain', stepDrag)
   row.classList.add('dragging')
@@ -1285,7 +1323,10 @@ page.addEventListener('dragstart', function (event) {
 
 page.addEventListener('dragover', function (event) {
   var at = dropAt(event)
-  if (!at || at.before === stepDrag) return
+  if (!at || at.before === stepDrag) {
+    clearDrop()
+    return
+  }
   event.preventDefault()
   event.dataTransfer.dropEffect = 'move'
   if (at.el.classList.contains(at.how)) return
@@ -1300,7 +1341,8 @@ page.addEventListener('drop', function (event) {
   var id = stepDrag
   stepDrag = null
   clearDrop()
-  post({ type: 'drop', id: id, piece: at.piece, before: at.before }).catch(function (err) { toast(err.message, 'critical') })
+  var act = { type: 'drop', id: id, piece: at.piece, before: at.before }
+  post(dragLane ? { type: 'lane', lane: dragLane, act: act } : act).catch(function (err) { toast(err.message, 'critical') })
 })
 
 page.addEventListener('dragend', function () {

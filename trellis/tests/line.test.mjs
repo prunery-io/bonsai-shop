@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { summary } from '../hooks/summary.mjs'
-import { blankLine, dropStep } from '../hooks/line.mjs'
+import { blankLine, dropStep, removeStep, unstick } from '../hooks/line.mjs'
 
 const line = () => ({
   pieces: [{ id: 'A', state: 'run' }, { id: 'B', state: 'done' }],
@@ -187,4 +187,21 @@ test('A move that runs ahead of the work goes where it was added once the work h
   const at = l => insertStep(l, branch).steps.map(s => `${s.id}${s.before ? ' ahead' : ''}`)
   assert.deepEqual(at(line), ['b ahead', 'l'])
   assert.deepEqual(at({ ...line, work: { text: 'Fix it' } }), ['l', 'b'])
+})
+
+test('A stop for a blank goes when nothing next has one, and stays while something does', () => {
+  const blank = makeStep({ text: 'Fix {problem}' })
+  const plain = makeStep({ text: 'Run lint' })
+  const at = steps => ({ ...blankLine(), phase: 'checks', waiting: 'fill', steps })
+  assert.equal(unstick(at([blank, plain])).waiting, 'fill')
+  assert.equal(unstick(at([plain, blank])).waiting, 'you')
+  assert.equal(removeStep(at([blank, plain]), blank.id).waiting, 'you')
+  assert.equal(removeStep(at([blank, plain]), plain.id).waiting, 'fill')
+})
+
+test('A check dropped before one that started since goes next after it', () => {
+  const l = line()
+  const states = { m1: 'run', m3: 'next' }
+  const started = { ...l, steps: l.steps.map(s => ({ ...s, state: states[s.id] || s.state })) }
+  assert.equal(order(dropStep(started, 'm3', null, 'm1')), 'a1:A m1:- m3:- m2:-')
 })

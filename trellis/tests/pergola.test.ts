@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 // Stands in for the engine, Claude Desktop and the hub beneath the plugin
-function engine(on, { surfaces = ['desktop'], hub = true, role = 'open', entry = '', launch = '', gone = false } = {}) {
+function engine(on, { surfaces = ['desktop'], hub = true, role = 'open', entry = '', launch = '', gone = false, record = null } = {}) {
   const posts: any[] = []
   const desk: any[] = []
   const ran: any[] = []
@@ -21,7 +21,13 @@ function engine(on, { surfaces = ['desktop'], hub = true, role = 'open', entry =
   on('ui.toast', () => ({ value: undefined }))
   on('command.list', () => ({ value: [] }))
   on('fs.exists', (_, e) => ({ value: e.path === '/code/orchard' ? !gone : hub && String(e.path).endsWith('/hub.json') }))
+  on('fs.list', (_, e) => {
+    if (record && e.path === '/home/me/.claude/sessions') return { value: [{ name: '8.json', isFile: true, isDirectory: false }, { name: '9.json', isFile: true, isDirectory: false }] }
+    throw new Error('missing')
+  })
   on('fs.read', (_, e) => {
+    if (String(e.path).endsWith('/8.json')) return { value: 'half writ' }
+    if (String(e.path).endsWith('/9.json')) return { value: JSON.stringify({ sessionId: 'one', ...record }) }
     if (String(e.path).endsWith('.md')) return { value: `the ${String(e.path).split('/').pop()} text` }
     if (String(e.path).endsWith('/hub.json')) return { value: '{"port":4321,"token":"t"}' }
     throw new Error('missing')
@@ -106,9 +112,21 @@ test('a lane in the background stays connected with nobody looking at it', async
 test('a session is listed by its Desktop name, and moves nothing until it is picked', async ($, on) => {
   const at = engine(on)
   await begin($, at)
-  expect(at.posted('join')).toEqual([{ id: 'one', desktopId: 'local_9', title: 'Sleep timer', folder: 'orchard', root: '/code/orchard', mode: '', ways: '' }])
+  expect(at.posted('join')).toEqual([{ id: 'one', desktopId: 'local_9', title: 'Sleep timer', folder: 'orchard', where: '', root: '/code/orchard', mode: '', ways: '' }])
   expect(at.desk.some(c => c[0] === 'move_sessions')).toBe(false)
   expect(at.posted('news').some(n => n.line)).toBe(false)
+})
+
+test('a terminal session is listed by the name Claude Code gave it, and a background one says so', async ($, on) => {
+  const at = engine(on, { surfaces: ['terminal'], record: { name: 'Translations plan', kind: 'interactive' } })
+  await begin($, at)
+  expect(at.posted('join')[0]).toMatchObject({ title: 'Translations plan', where: 'terminal' })
+})
+
+test('a background session says so', async ($, on) => {
+  const at = engine(on, { surfaces: ['terminal'], record: { name: 'Trellis', kind: 'bg' } })
+  await begin($, at)
+  expect(at.posted('join')[0]).toMatchObject({ title: 'Trellis', where: 'background' })
 })
 
 test('picked as a lane it files itself, sends its line, and takes a press', async ($, on) => {

@@ -60,7 +60,7 @@ The line stops when the next step usually takes more of the 5-hour limit than yo
 
 Run `/pergola` in a session to make it the pergola. After that, running `/trellis` in another session puts it under the pergola as a lane, on any project. It holds four. The **Pergola** tab also lists the other sessions you have open, and you can add one from there.
 
-Each lane's line is there with its own buttons. Press **+** between two steps to add a check there, press a step to change it, or press **Fix and recheck** when something was found. The lane does the work, and you never leave the pergola. **Open** takes you to that session.
+Each lane's line is there with its own buttons. Press **+** between two steps to add a check there, press a step to change it, drag a waiting step to another spot, or press **Fix and recheck** when something was found. The lane does the work, and you never leave the pergola. **Open** takes you to that session.
 
 On Claude Desktop the lanes file themselves under a **Pergola** section on the left, with the pergola on top. Taking a lane off puts it back where it was.
 
@@ -92,13 +92,13 @@ Lanes speak up when they're blocked, done, changing the plan or touching another
 
 ### The Slim View
 
-In a panel up to 560 pixels wide, the Work tab is the whole line at a glance: one row per step, with what each check said and the next press on the step it's about. Press a name to open that row's full controls. A wider panel gets the full view.
+In a panel up to 560 pixels wide, the Work tab is the whole line at a glance, and each lane on the Pergola tab is that same list: one row per step, with what each check said and the next press on the step it's about. Press a name to open that row's full controls. A wider panel gets the full view.
 
 ### Adding Where It Runs
 
 A due step shows up in the line by itself, dashed, at the spot it would run and with its reason: a pass the changed files call for, housekeeping after an edit, or a check the move below it usually wants. Press it to add it, or **x** for not now, which holds until there's new work or a new reason. Two show at most, never one that's already waiting, and none before the work starts or after the line is done.
 
-For anything else, press **Add** at the end of the line or of a piece, hover the timeline between two waiting rows and press **+**, or press **A** on any control of a waiting row to add just above it. **Add here** marks the spot, and a sheet opens at the foot of the panel without moving the line. The sheet opens on **Passes**, a card for each of the five and one for the montage. What that spot calls for comes first, lit and with the reason, and the rest say what they cover. Each toolkit has a tab beside it, checks on one side and moves on the other. Its filter searches every toolkit by name. Nothing is grayed out for having run; it says **Ran above**. **Write your own**, in the sheet's footer, takes a prompt or a /command. While the sheet is open, every other spot shows its **+**, and pressing one moves the sheet there. The arrows walk the picks, Enter adds one, and **x**, Escape or a click off the sheet cancels and puts focus back where it was.
+For anything else, press **Add** at the end of the line or of a piece, hover the timeline between two waiting rows and press **+**, or press **A** on any control of a waiting row to add just above it. **Add here** marks the spot, and a sheet opens at the foot of the panel without moving the line. The sheet opens on **Passes**, a card for each of the five and one for the montage. What that spot calls for comes first, lit and with the reason, and the rest say what they cover. Each toolkit has a tab beside it, checks on one side and moves on the other. Its filter searches every toolkit by name. Nothing is grayed out for having run; it says **Ran above**, or **Already above** while it waits. **Write your own**, in the sheet's footer, takes a prompt or a /command. While the sheet is open, every other spot shows its **+**, and pressing one moves the sheet there. The arrows walk the picks, Enter adds one, and **x**, Escape or a click off the sheet cancels and puts focus back where it was.
 
 Words you wrote, a prompt of your own or what you filled into a blank, show in blue in the step's prompt line. Press them while the step is waiting to change them; a toolkit's prompt stays as the toolkit wrote it.
 
@@ -122,7 +122,7 @@ Work made of separate changes can split into up to four pieces that run at the s
 | Security | `/shears:paul-blart` |
 | Durability | `/shears:gordon-ramsay` |
 
-Each lane suggests the passes that suit it: accessibility and acceptance for UX and frontend, security for frontend too, security and durability for backend, data and infra, a tone pass for docs. Housekeeping is due after any edit. The **Passes** check stands in the queue until the work is done, then turns into the passes the changed files call for. `trellis passes` in a prompt runs every pass due, and `trellis passes a11y and security` runs the ones it names.
+Each lane suggests the passes that suit it: accessibility and acceptance for UX and frontend, security for frontend too, security and durability for backend, data and infra, a tone pass for docs. Housekeeping is due after any edit. The **Pick reviews** check stands in the queue until the work is done, then turns into the passes the changed files call for, minus any you've lined up. `trellis passes` in a prompt runs every pass due, and `trellis passes a11y and security` runs the ones it names.
 
 On the Steps tab, give a pass to a skill of your own, for all work or for one lane. An API reviewer of yours can take Security for Backend while shears keeps the rest. Trellis only records the name and never writes into your skills.
 
@@ -148,7 +148,7 @@ A montage is a step-by-step walkthrough that proves a change did its job. Claude
 | `/trellis done` | Finish the work, or the open step |
 | `/trellis run` | Start the line now, or continue after a pause or a failure |
 | `/trellis add <prompt or /command>` | Add a check at the end of the line |
-| `/trellis suggested` | Add the Passes check |
+| `/trellis suggested` | Add Pick reviews |
 | `/trellis pipeline` | Add the Pipeline check |
 | `/trellis suggest on`, `/trellis suggest off` | Status line suggestions on or off |
 | `/trellis skill <name>: <what it does>` | Draft a new skill |

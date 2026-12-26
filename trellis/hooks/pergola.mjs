@@ -80,11 +80,39 @@ async function post($, verb, body = {}, timeoutMs = 15_000) {
   return value
 }
 
-// A name for a session Desktop has none for, from its work. Before there is any, it goes by its folder
-async function nameOf($) {
+// What Claude Code keeps about this session while it runs: the name it gave it, and whether it runs in
+// the background. It isn't a documented file, so anything unexpected reads as nothing known
+async function ownRecord($) {
+  try {
+    const dir = `${(await $.env.get('CLAUDE_CONFIG_DIR')) || `${await homeOf($)}/.claude`}/sessions`
+    const id = await $.session.id()
+    for (const entry of await $.fs.list(dir)) {
+      if (!entry.name.endsWith('.json')) continue
+      const kept = await $.fs.read(`${dir}/${entry.name}`).then(JSON.parse).catch(() => null)
+      if (kept?.sessionId === id) return kept
+    }
+  } catch {
+    // No such folder, or this session can't read it
+  }
+  return null
+}
+
+// A name for a session Desktop has none for: Claude Code's own, else one from its work. Before there is
+// either, it goes by its folder
+async function nameOf($, kept) {
+  if (typeof kept?.name === 'string' && kept.name.trim()) return kept.name
   const { work } = await readLine($)
   return nameFrom(work?.text)
 }
+
+async function whereOf($, kept) {
+  if (await inDesktop($)) return 'desktop'
+  if (kept?.kind === 'bg') return 'background'
+  return (await $.session.surfaces()).includes('terminal') ? 'terminal' : ''
+}
+
+// Desktop gives a session with no folder one of its own, named by date
+const isScratch = root => /[\\/]scratch-workspaces[\\/]/.test(root)
 
 // Whether a person has this session open, and it isn't a script's `claude -p`
 async function hasPerson($) {
@@ -102,8 +130,9 @@ async function connect($, begin) {
   if (!isAttended && !(await post($, 'expected', { id })).isExpected) return false
   const root = await $.session.root()
   const { desktopId, title } = await self($)
-  const folder = baseName(root)
-  const joined = await post($, 'join', { id, desktopId, title: title || (await nameOf($)) || folder, folder, root, mode: await modeOf($), ways: waysInWords(await waysHere($).catch(() => undefined)), ...(await statusNow($)) })
+  const kept = await ownRecord($)
+  const folder = isScratch(root) ? 'No folder' : baseName(root)
+  const joined = await post($, 'join', { id, desktopId, title: title || (await nameOf($, kept)) || (isScratch(root) ? '' : folder), folder, where: await whereOf($, kept), root, mode: await modeOf($), ways: waysInWords(await waysHere($).catch(() => undefined)), ...(await statusNow($)) })
   me = { id, root, role: joined.role }
   if (joined.takeover) await takePlace($, joined.takeover)
   lastSent = ''
@@ -317,7 +346,7 @@ export async function noteTurn($) {
     await leavePergola($)
     return void (await join($))
   }
-  const title = (await self($)).title || (await nameOf($))
+  const title = (await self($)).title || (await nameOf($, await ownRecord($)))
   if (title && title !== PERGOLA_TITLE) await post($, 'news', { title })
 }
 

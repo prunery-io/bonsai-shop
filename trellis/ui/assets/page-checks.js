@@ -107,7 +107,7 @@ export function rowAfterPress(line, open, id) {
 function rowIsOpen(id) {
   if (ui.rowOpen === id || (ui.rowOpen && pieceOfStep(state.line, ui.rowOpen) === id)) return true
   var live = state.line.waiting === 'fill' ? liveStep() : null
-  return !!live && live.id === id
+  return !!live && live.id === id && live.blanks.length > 0
 }
 
 // The work's row, by the name an open row is kept under
@@ -478,7 +478,9 @@ function pick(hit, at, why, i) {
 function nearby(seq, g, m) {
   var below = seq[g]
   if (below && below.step && below.step.text === m.text) return 'Right below'
-  return seq.slice(0, g).some(function (e) { return e.step && e.step.text === m.text }) ? 'Ran above' : ''
+  var above = seq.slice(0, g).filter(function (e) { return e.step && e.step.text === m.text })
+  if (!above.length) return ''
+  return above.some(function (e) { return e.step.state === 'done' || e.step.state === 'failed' }) ? 'Ran above' : 'Already above'
 }
 
 // The toolkit's whole list: checks on one side, moves on the other, each in the toolkit's groups.
@@ -621,8 +623,10 @@ export function dueKey(id, why, work) {
 }
 
 // The steps the line is missing, by the spot each would run at. A step that's already waiting is
-// never offered, and neither is one a waiting Passes check will bring
+// never offered, and neither is one a waiting Pick reviews will bring
 function dueSpots(seq) {
+  // A lane on the pergola shows only what's lined up on it
+  if (ui.isLaneList) return {}
   var line = state.line
   var spots = {}
   if (line.phase === 'done' || (line.work && line.work.state === 'next') || (!line.work && !line.forking)) return spots
@@ -813,19 +817,40 @@ export function checksParts(state) {
 var CHIP_MARK = { done: 'check', failed: 'x', skipped: 'skip', run: 'play' }
 
 // A step as a chip. Pressing it opens the step's own row under the line
-function stepChip(x) {
+function stepChip(x, isOpen) {
   var state = x.finding ? 'failed' : x.state
   var word = x.status || STATE_TEXT[x.state] || (x.hold ? 'Pauses before this' : 'Waiting')
-  return '<li><button type="button" class="lane-step" data-state="' + esc(state) + '" data-ui="rowOpen"' + args({ id: x.id }) + ' aria-expanded="' + rowIsOpen(x.id) + '" title="' + esc(word) + '">' +
-    (CHIP_MARK[state] ? icon(CHIP_MARK[state]) : x.hold ? icon('hand') : '') + '<span>' + esc(cardName(x.label)) + '</span><span class="sr-only">, ' + esc(word) + '</span></button></li>'
+  // The step that picks others by itself wears a spark after its name, and says what it does on hover
+  var isAuto = x.text === PASSES_CHECK
+  // A waiting step moves by dragging its chip. `data-side` keeps a step ahead of the work on its side
+  var drag = x.state === 'next' ? ' draggable="true" data-drag="' + esc(x.id) + '" data-side="' + (x.before ? 'before' : 'after') + '"' : ''
+  return '<button type="button" class="lane-step"' + drag + ' data-state="' + esc(state) + '" data-ui="rowOpen"' + args({ id: x.id }) + ' aria-expanded="' + isOpen + '" title="' + esc(x.label + ': ' + word + (isAuto ? '. ' + x.sub : '')) + '">' +
+    (CHIP_MARK[state] ? icon(CHIP_MARK[state]) : x.hold ? icon('hand') : '') + '<span>' + esc(cardName(x.label)) + '</span>' + (isAuto ? icon('spark') : '') + '<span class="sr-only">, ' + esc(word) + '</span></button>'
 }
 
 function lanePlus(seq, g, at) {
   var here = ui.ins && ui.ins.key === gapKey(at)
   if (here) sheet = addSheet(seq, g, at)
   var below = seq[g]
-  return '<li role="none"' + (below ? '' : ' class="at-end"') + '><button type="button" class="ins-plus lane-plus' + (here ? ' ins-here' : '') + '" data-ui="ins"' + args(spotArgs(at)) +
-    named('Add ' + (below ? 'before ' + below.label : 'at the end')) + ' title="Add ' + (below ? 'here' : 'a step') + '">' + icon('plus') + '</button></li>'
+  return '<button type="button" class="ins-plus lane-plus' + (below ? '' : ' at-end') + (here ? ' ins-here' : '') + '" data-ui="ins"' + args(spotArgs(at)) +
+    named('Add ' + (below ? 'before ' + below.label : 'at the end')) + ' title="Add ' + (below ? 'here' : 'a step') + '">' + icon('plus') + '</button>'
+}
+
+// The same line in a narrow panel: the Work page's own slim rows, one under the other. Its rows carry
+// what a check found and the presses about them, so only what has no row is left for the card
+function laneRows(line) {
+  Object.assign(ui, { inLane: false, isLaneList: true })
+  var live = liveStep()
+  var onRow = !!live && (live.state !== 'run' || state.summary.pageAction === 'next')
+  var picked = ui.piece && line.pieces.some(function (p) { return p.id === ui.piece && takesChecks(p) }) ? ui.piece : null
+  var any = line.steps.length || line.pieces.length || line.work
+  return {
+    list: '<ol class="steps' + (ui.ins ? ' is-adding' : '') + '" aria-label="Steps">' + (any ? queueRows(line, picked) : addEnd([], { piece: null, before: null }, 'to the line')) + '</ol>',
+    found: [],
+    row: '',
+    acts: pressesOf(onRow, !!line.work && line.work.state === 'run'),
+    sheet: sheet,
+  }
 }
 
 // One lane's line in parts: its chips, what a check found, its open step, its presses and the add sheet.
@@ -836,23 +861,36 @@ export function laneParts(s, ctx) {
   ui = Object.assign({}, ctx.ui, { slim: true, inLane: true })
   drafts = ctx.drafts
   var line = state.line
+  if (ctx.ui.slim) return laneRows(line)
   var main = line.steps.filter(function (x) { return !x.piece })
   var w = line.work
   var seq = main.filter(function (x) { return x.before }).map(seqEntry)
     .concat(w || line.pieces.length || line.phase !== 'work' ? [{ work: true, edits: true, label: w ? w.label : 'The work', html: '' }] : [], main.filter(function (x) { return !x.before }).map(seqEntry))
   var workState = w ? w.state : line.phase === 'work' ? 'next' : 'done'
   var pieces = line.pieces.length ? line.pieces.filter(function (p) { return p.state === 'done' }).length + ' of ' + plural(line.pieces.length, 'piece') : ''
-  var chips = ''
+  // The row a person opened comes before one the line opened by itself
+  var open = main.filter(function (x) { return x.id === ui.rowOpen })[0] || main.filter(function (x) { return rowIsOpen(x.id) })[0]
+  // Each step is a cell in a grid, with the + for the spot after it behind it. The + ahead of the first
+  // step is in that step's cell too, out in the card's margin
+  var cells = []
+  var first = ''
   seq.forEach(function (e, g) {
     if (e.work) {
-      chips += '<li><span class="lane-step" data-state="' + esc(workState) + '" title="' + esc(e.label) + '">' + (CHIP_MARK[workState] ? icon(CHIP_MARK[workState]) : '') + '<span>Work' + (pieces ? ' · ' + pieces : '') + '</span><span class="sr-only">, ' + esc(STATE_TEXT[workState] || 'Waiting') + '</span></span></li>'
+      cells.push('<span class="lane-step" data-state="' + esc(workState) + '" title="' + esc(e.label) + '">' + (CHIP_MARK[workState] ? icon(CHIP_MARK[workState]) : '') + '<span>Work' + (pieces ? ' · ' + pieces : '') + '</span><span class="sr-only">, ' + esc(STATE_TEXT[workState] || 'Waiting') + '</span></span>')
       return
     }
-    if (e.step.state === 'next' && (!e.step.before || workState === 'next')) chips += lanePlus(seq, g, { piece: null, before: e.step.id })
-    chips += stepChip(e.step)
+    if (e.step.state === 'next' && (!e.step.before || workState === 'next')) {
+      var plus = lanePlus(seq, g, { piece: null, before: e.step.id })
+      if (g) cells[g - 1] += plus
+      else first = plus.replace('lane-plus', 'lane-plus at-start')
+    }
+    cells.push(stepChip(e.step, e.step === open))
   })
-  chips += lanePlus(seq, seq.length, { piece: null, before: null })
-  var open = main.filter(function (x) { return rowIsOpen(x.id) })[0]
+  var end = lanePlus(seq, seq.length, { piece: null, before: null })
+  if (cells.length) cells[cells.length - 1] += end
+  else cells.push(end)
+  cells[0] = first + cells[0]
+  var chips = cells.map(function (c) { return '<li>' + c + '</li>' }).join('')
   var live = liveStep()
   return {
     chips: chips,

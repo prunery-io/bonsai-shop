@@ -17,7 +17,7 @@ export type Step = {
   turnId: string | null
   ended: boolean
   sentAt: number
-  // The Passes check that made this one, when one did
+  // The Pick reviews that made this one, when one did
   from: string | null
   // A move changes something; a check looks and ends with a verdict
   kind: 'move' | 'check'

@@ -80,7 +80,7 @@ export async function workLanes($) {
 }
 
 // The checks the work calls for, as steps, leaving out any the line already has. Read when the line
-// reaches its Passes check, so they are what the finished work called for. The passes are the ones
+// reaches Pick reviews, so they are what the finished work called for. The passes are the ones
 // the status line shows, so a pass already run stays off; the lanes' other suggestions, such as a
 // montage, come after them. With no person at the session nothing tracks passes, so the lanes
 // suggest those too
@@ -99,6 +99,10 @@ export async function dueHere($) {
   return dueList(passes?.ids || [], w.touched || [], w.suggests || {}, label)
 }
 
+// A command without its plugin, so a /security of the person's own counts as the security pass that
+// shears would run
+const bare = text => String(text).trim().replace(/^\/[\w-]+:(?=\S+$)/, '/')
+
 export async function suggestedSteps($) {
   if (!(await refreshTouched($))) throw new Error("git couldn't say what changed")
   const w = await readWork($)
@@ -106,12 +110,12 @@ export async function suggestedSteps($) {
   const passes = await passesNow($)
   const ids = passes ? [...passes.ids, ...fromLanes.filter(id => !passes.all.has(id))] : fromLanes
   const kits = await readKits($)
-  const have = new Set((await readLine($)).steps.filter(s => !s.piece && s.state !== 'skipped').map(s => s.text))
+  const have = new Set((await readLine($)).steps.filter(s => !s.piece && s.state !== 'skipped').map(s => bare(s.text)))
   const out = []
   for (const id of ids) {
     const move = kits.map(k => k.moves.find(m => m.id === id)).find(Boolean) || passMove(passes, id)
-    if (!move || have.has(move.text)) continue
-    have.add(move.text)
+    if (!move || have.has(bare(move.text))) continue
+    have.add(bare(move.text))
     const step = stepFromMove(move)
     if (step) out.push(step)
   }

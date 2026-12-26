@@ -5,11 +5,12 @@ import { NOTE_MAX, STRIKES } from '../hooks/words.mjs'
 
 export const LANES_MAX = 4
 const UNNAMED = 'New session'
+const PLACES = new Set(['desktop', 'terminal', 'background'])
 
 // The presses the pergola can make on a lane. They're the ones a person has on that lane's own Work
 // page, minus starting work, which belongs in the lane's own conversation
 export const PRESSES = new Set([
-  'act', 'pause', 'skip', 'add', 'insert', 'retext', 'remove', 'move', 'hold', 'feature', 'fill',
+  'act', 'pause', 'skip', 'add', 'insert', 'retext', 'remove', 'move', 'drop', 'hold', 'feature', 'fill',
   'addMove', 'lineUp', 'pieceRemove', 'pieceHold', 'pieceGo',
 ])
 
@@ -71,11 +72,12 @@ const clip = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().sli
 export const about = info => ({
   id: String(info.id), title: clip(info.title, 120), folder: clip(info.folder, 120), desktopId: info.desktopId ? String(info.desktopId) : null,
   root: String(info.root ?? ''), mode: clip(info.mode, 40), ways: clip(info.ways, 900),
+  where: PLACES.has(info.where) ? info.where : '',
 })
 
 // What a session said about itself this time, over what it said before. A session from an older
 // version says nothing about its folder's path or its mode
-const over = (was, info) => about({ ...info, title: info.title || was.title, desktopId: info.desktopId || was.desktopId, root: info.root || was.root, mode: info.mode || was.mode, ways: info.ways ?? was.ways })
+const over = (was, info) => about({ ...info, title: info.title || was.title, desktopId: info.desktopId || was.desktopId, root: info.root || was.root, mode: info.mode || was.mode, ways: info.ways ?? was.ways, where: info.where || was.where })
 
 export const laneOf = (board, id) => board.lanes.find(l => l.id === id) ?? null
 
@@ -252,7 +254,7 @@ export function viewOf(board, live) {
       win: l.win ?? '', said: l.said ?? null, isLeaving: !!l.leaving && !l.handoff, handoff: l.handoff ?? null, attach: l.attach ?? null,
       isStarting: isComing(board, l.id, Date.now()),
     })),
-    open: [...live.values()].filter(s => !taken.has(s.id)).map(s => ({ id: s.id, title: s.title || UNNAMED, folder: s.folder })),
+    open: [...live.values()].filter(s => !taken.has(s.id)).map(s => ({ id: s.id, title: s.title || UNNAMED, folder: s.folder, where: s.where ?? '' })),
   }
 }
 

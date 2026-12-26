@@ -1,4 +1,5 @@
 // The pergola under `node --test`: who holds which place, the hub as its own process, and the page.
+import { icon } from '../ui/assets/dom.js'
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -113,6 +114,13 @@ test('A press on the pergola lands on the lane, and the line comes back', async 
   await call('news', { id: 'a', line: { busy: true } })
   const { board } = await next
   assert.deepEqual([board.lanes[0].id, board.lanes[0].line.busy, board.open.map(s => s.id)], ['a', true, ['b']])
+})
+
+test('A step dragged on the pergola lands where it was dropped', async () => {
+  const press = call('poll', { id: 'a' })
+  const act = { type: 'drop', id: 's1', piece: null, before: 's2' }
+  await call('press', { id: 'k', lane: 'a', act })
+  assert.deepEqual((await press).act, act)
 })
 
 test('Only the pergola presses, and only what a line takes', async () => {
@@ -325,6 +333,58 @@ test('What is open in one lane stays closed in the others', () => {
   const html = draw({ lanes: [lane('a'), lane('b')] }, { at: 'b', ins: { key: ':end', q: '' } })
   assert.equal(html.match(/class="ins-open"/g).length, 1)
   assert.ok(html.indexOf('class="ins-open"') > html.indexOf('data-lane="b"'))
+})
+
+test('A pressed step opens over one stopped on a blank, and a stop with no blank opens nothing', () => {
+  const blank = makeStep({ text: 'Fix {problem}' })
+  const plain = makeStep({ text: 'Run lint' })
+  const html = (steps, over) => draw({ lanes: [lane('a', { line: lineOf({ waiting: 'fill', steps }) })] }, { at: 'a', ...over })
+  const opened = h => [...h.matchAll(/ data-step="([^"]+)"/g)].map(m => m[1])
+  assert.deepEqual(opened(html([blank, plain])), [blank.id])
+  assert.deepEqual(opened(html([blank, plain], { rowOpen: plain.id })), [plain.id])
+  assert.equal(html([blank, plain], { rowOpen: plain.id }).match(/lane-step"[^>]*aria-expanded="true"/g).length, 1)
+  assert.deepEqual(opened(html([plain])), [])
+})
+
+test('Only a waiting step in a lane can be dragged, and it says which side of the work it is on', () => {
+  const steps = [{ ...makeStep({ text: 'Branch' }), before: true }, { ...makeStep({ text: 'Lint' }), state: 'done' }, makeStep({ text: 'Commit' })]
+  const html = draw({ lanes: [lane('a', { line: lineOf({ phase: 'work', work: null, steps }) })] })
+  const chips = [...html.matchAll(/draggable="true" data-drag="([^"]+)" data-side="([^"]+)"/g)].map(m => [m[1], m[2]])
+  assert.deepEqual(chips, [[steps[0].id, 'before'], [steps[2].id, 'after']])
+})
+
+test('In a narrow panel a lane is the slim list, and a waiting step still drags', () => {
+  const steps = [{ ...makeStep({ text: 'Lint' }), state: 'done' }, makeStep({ text: 'Commit' }), makeStep({ text: 'Montage' })]
+  const html = draw({ lanes: [lane('a', { line: lineOf({ steps }) })] }, { slim: true })
+  assert.doesNotMatch(html, /class="lane-line"|is-due/)
+  assert.equal(html.match(/ is-slim"/g).length, 4)
+  assert.deepEqual([...html.matchAll(/ data-drag="([^"]+)"/g)].map(m => m[1]), [steps[1].id, steps[2].id])
+})
+
+test('Every step in a lane starts its own cell, with the + behind it', () => {
+  const html = draw({ lanes: [lane('a', { line: lineOf({ steps: [makeStep({ text: 'One' }), makeStep({ text: 'Two' })] }) })] })
+  const cells = html.match(/<ol class="lane-line".*?<\/ol>/s)[0].split('<li>').slice(1)
+  assert.equal(cells.length, 3)
+  for (const c of cells) assert.match(c, /^<(span|button type="button") class="lane-step".*lane-plus/s)
+  // With a step ahead of the work, the first + shares that step's cell
+  const ahead = draw({ lanes: [lane('a', { line: lineOf({ phase: 'work', work: null, steps: [{ ...makeStep({ text: 'Branch' }), before: true }] }) })] })
+  assert.match(ahead, /<ol class="lane-line"[^>]*><li><button type="button" class="ins-plus lane-plus at-start"/)
+})
+
+test('The step that picks reviews wears a spark, done or waiting, and no other step does', () => {
+  const pick = makeStep({ text: '/trellis suggested' })
+  const spark = icon('spark')
+  for (const state of ['next', 'done']) {
+    const html = draw({ lanes: [lane('a', { line: lineOf({ steps: [{ ...pick, state }, makeStep({ text: 'Run lint' })] }) })] })
+    assert.equal(html.split(spark).length - 1, 1)
+    assert.ok(html.includes(`<span>Pick reviews</span>${spark}`))
+  }
+})
+
+test('An open session says which app it is in', () => {
+  const html = draw({ lanes: [], open: [{ id: 'x', title: 'Plan', folder: 'orchard', where: 'terminal' }, { id: 'y', title: 'Old', folder: 'orchard' }] })
+  assert.match(html, /Add Plan, orchard · Terminal"/)
+  assert.match(html, /<span class="lane-folder">orchard<\/span>/)
 })
 
 test('A lane waiting on Desktop offers Open and nothing that competes with it', () => {

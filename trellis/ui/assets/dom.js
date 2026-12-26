@@ -68,7 +68,7 @@ export function iconNamed(name) {
 // The steps Trellis ships whose id isn't already the name of their icon
 const ICON_OF = {
   montage: 'film', review: 'search', 'pr-status': 'mr', drift: 'file', plan: 'steps', premortem: 'flag', look: 'search', compare: 'copy', repo: 'book',
-  worktree: 'copy', sync: 'refresh', push: 'share', pr: 'mr', fix: 'pencil', simplify: 'broom',
+  worktree: 'copy', sync: 'refresh', push: 'share', pr: 'mr', fix: 'pencil', simplify: 'broom', suggested: 'spark',
 }
 
 // A toolkit step's own icon: the one its toolkit names, by name or as an emoji, else the one Trellis

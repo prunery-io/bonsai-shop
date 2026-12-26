@@ -2,7 +2,7 @@
 // person's presses on the line, and what the Work page draws of it.
 
 import {
-  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, callsDone, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isPipeline, isSuggested, isTurnOf, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, noteOf, outgoing, patchStep, pause, piecesIn, removeStep, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, upNext, workStarted, workView,
+  DONE_TOOL, FINISHED, PIECES_MAX, dropStep, REVIEW, STEPS_MAX, blankLine, blanksOf, callsDone, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isMontage, isPipeline, isSuggested, isTurnOf, kindOf, optionOf, mainSteps, makeStep, motionOf, nextValue, noteOf, outgoing, patchStep, pause, piecesIn, removeStep, reset, retext, runAnyway, startChecks, stepFromMove, stepsView, unstick, upNext, workStarted, workView,
 } from './line.mjs'
 import { isPassed, overLimit, passLimit, pauseAtLimit } from './limits.mjs'
 import { isBusy, notice, readBudget, readKits, readLine, readView, updateLine, updateView } from './state.mjs'
@@ -82,7 +82,7 @@ async function sendNext($) {
   // What a move's checks found holds it, ahead of its own pause: Fix and recheck, or Run anyway
   if (isBoundary(next) && findingsOf(line, next.id).length) return void (await updateLine($, l => pause(l, 'found')))
   if (next.hold && !line.go) return void (await updateLine($, l => pause(l, 'hold')))
-  // A Passes check is never sent: it becomes the passes due and the lanes' other suggestions
+  // Pick reviews is never sent: it becomes the passes due and the lanes' other suggestions
   if (isSuggested(next)) return expand($, next)
   if (isPipeline(next)) return startPipeline($, next)
   if (!filled(next)) return void (await updateLine($, l => pause(l, 'fill')))
@@ -178,7 +178,10 @@ async function advanceOnce($, ended) {
     await updateLine($, l => pause(l, 'you'))
     return publish($)
   }
-  if (line.waiting && line.waiting !== 'open') return publish($)
+  if (line.waiting && line.waiting !== 'open') {
+    if (unstick(line) !== line) await updateLine($, unstick)
+    return publish($)
+  }
   await sendNext($)
   return publish($)
 }
@@ -304,7 +307,7 @@ export async function addStep($, raw, at = {}) {
   if (ahead && !step.piece && workStarted(line)) return 'The work has already started, so nothing more goes ahead of it'
   await updateLine($, l => {
     const steps = at.before || at.ahead !== undefined ? insertStep(l, step, at.before || null, { piece: step.piece, before: at.ahead }).steps : placed(l.steps, step)
-    return { ...l, steps, phase: l.phase === 'done' && !step.piece && !step.before ? 'checks' : l.phase }
+    return unstick({ ...l, steps, phase: l.phase === 'done' && !step.piece && !step.before ? 'checks' : l.phase })
   })
   kick($)
   return `${step.label} ${ADDED}`
@@ -361,7 +364,7 @@ async function moveStep($, id, by) {
     if ((steps[at].piece || null) !== (steps[to].piece || null) || !!steps[at].before !== !!steps[to].before) return l
     const [picked] = steps.splice(at, 1)
     steps.splice(to, 0, picked)
-    return { ...l, steps }
+    return unstick({ ...l, steps })
   })
 }
 
@@ -489,11 +492,11 @@ export async function checksPress($, a) {
       const step = (await readLine($)).steps.find(x => x.id === a.id)
       const next = retext(step, String(a.text || ''))
       if (!next) return notice($, !step?.own ? 'Only words you wrote can be changed' : step.state !== 'next' ? 'That step has already run' : 'That would run Trellis on itself, so it was kept as it was', 'critical', a.draft && a.text ? { key: String(a.draft), text: String(a.text) } : null)
-      return updateLine($, l => ({ ...l, steps: l.steps.map(x => (x.id === step.id ? next : x)) }))
+      return updateLine($, l => unstick({ ...l, steps: l.steps.map(x => (x.id === step.id ? next : x)) }))
     }
     case 'remove': return updateLine($, l => removeStep(l, a.id))
     case 'move': return moveStep($, a.id, a.by < 0 ? -1 : 1)
-    case 'drop': return updateLine($, l => dropStep(l, String(a.id || ''), a.piece ? String(a.piece) : null, a.before ? String(a.before) : null))
+    case 'drop': return updateLine($, l => unstick(dropStep(l, String(a.id || ''), a.piece ? String(a.piece) : null, a.before ? String(a.before) : null)))
     case 'hold': return updateLine($, l => patchStep(l, a.id, { hold: !l.steps.find(x => x.id === a.id)?.hold }))
     case 'feature': return updateLine($, l => {
       const step = l.steps.find(x => x.id === a.id)

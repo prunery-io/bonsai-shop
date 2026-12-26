@@ -62,7 +62,7 @@ export const isSuggested = step => String(step.text || '').trim() === SUGGESTED
 // The check that waits for the repo's pipeline. It's never sent either
 export const PIPELINE = '/trellis pipeline'
 export const isPipeline = step => String(step.text || '').trim() === PIPELINE
-const OWN_LABELS = { [SUGGESTED]: 'Passes', [PIPELINE]: 'Pipeline' }
+const OWN_LABELS = { [SUGGESTED]: 'Pick reviews', [PIPELINE]: 'Pipeline' }
 const FEATURES = [
   {
     id: REVIEW,
@@ -113,7 +113,7 @@ export const makeStep = raw => {
     .slice(0, 4000)
   if (!text) return null
   const command = commandOf(text)
-  // A check never runs Trellis's own command, which would turn the line on itself. The Passes and
+  // A check never runs Trellis's own command, which would turn the line on itself. Pick reviews and
   // Pipeline checks name it as placeholders and are never sent
   if (command === '/trellis' && !Object.hasOwn(OWN_LABELS, text)) return null
   const fills = {}
@@ -127,7 +127,7 @@ export const makeStep = raw => {
     hold: Boolean(raw.hold),
     piece: raw.piece || null,
     opts: optsFor(text, raw.opts),
-    // The Passes check that made this one, when one did
+    // The Pick reviews that made this one, when one did
     from: raw.from || null,
     kind: REPORTING.has(command) ? 'move' : KINDS.has(raw.kind) ? raw.kind : 'check',
     // A move that changes the code, so the passes before it are due again after it
@@ -199,7 +199,7 @@ export const upNext = line => mainSteps(line).find(s => s.state === 'next') || n
 export const piecesIn = line => line.pieces.every(p => FINISHED.has(p.state))
 export const reset = line => ({
   ...line,
-  // The checks a Passes check made go, so the next round suggests from what it touches, and so do a
+  // The checks Pick reviews made go, so the next round suggests from what it touches, and so do a
   // fix and its rechecks. A move made before the work stays done: the branch is already there
   steps: line.steps
     .filter(s => !s.from && !s.repairs && !s.recheck)
@@ -266,6 +266,13 @@ export function turnStarted(line, turnId, text) {
 // Whether a turn that ended was the step's own
 export const isTurnOf = (line, step, turnId) => turnId !== line.theirs && (step.turnId === turnId || step.turnId === null)
 
+// A stop for a blank only stands while the next step has one to fill. Once that step is gone, moved or
+// reworded, the line is paused where it is, for Continue to carry on
+export const unstick = line => {
+  const next = upNext(line)
+  return line.waiting === 'fill' && (!next || filled(next)) ? pause(line, 'you') : line
+}
+
 // A step taken off the line. With nothing left to run the line is done, and taking off the step that
 // failed leaves the rest paused, where Retry would have nothing to retry
 export function removeStep(line, id) {
@@ -274,10 +281,10 @@ export function removeStep(line, id) {
   const out = { ...line, steps: line.steps.filter(s => s !== step) }
   if (line.phase !== 'checks' || step.piece) return out
   if (!line.pendingWork && mainSteps(out).every(s => s.state !== 'next' && s.state !== 'run')) return { ...pause(out, null), phase: 'done', sent: null }
-  return line.waiting === 'failed' && step.state === 'failed' ? pause(out, 'you') : out
+  return line.waiting === 'failed' && step.state === 'failed' ? pause(out, 'you') : unstick(out)
 }
 
-// The checks a Passes check stands for, in its place: it's marked done and they follow it. In
+// The checks Pick reviews stands for, in its place: it's marked done and they follow it. In
 // review, the line waits before the first of them
 export function expandSuggested(line, id, made, review) {
   const at = line.steps.findIndex(s => s.id === id)
@@ -293,7 +300,8 @@ export function expandSuggested(line, id, made, review) {
 
 // A waiting check dropped somewhere else: into a piece that can still take checks, or onto the
 // main line with null, and before another waiting check of that group, or at the group's end with
-// no `before`. Only a check that hasn't run moves, so nothing running or finished changes place
+// no `before`. Only a check that hasn't run moves, so nothing running or finished changes place. When
+// the check it was dropped on has started since, it goes next after that one
 export function dropStep(line, id, piece = null, before = null) {
   const step = line.steps.find(s => s.id === id)
   if (!step || step.state !== 'next' || id === before) return line
@@ -308,9 +316,8 @@ export function dropStep(line, id, piece = null, before = null) {
   const rest = line.steps.filter(s => s.id !== id)
   const target = before ? rest.findIndex(s => s.id === before) : -1
   const inGroup = s => (s.piece || null) === to && !!s.before === ahead
-  let at
-  if (target >= 0 && rest[target].state === 'next' && inGroup(rest[target])) at = target
-  else {
+  let at = target >= 0 && inGroup(rest[target]) ? rest.findIndex((s, i) => i >= target && s.state === 'next' && inGroup(s)) : -1
+  if (at < 0) {
     const last = rest.map(inGroup).lastIndexOf(true)
     at = last < 0 ? (ahead ? 0 : rest.length) : last + 1
   }
@@ -433,7 +440,7 @@ export function rowView(line, step) {
   return { kind, status, blocked: false, finding: isFinding(step), stem }
 }
 
-const SUGGESTED_SUB = 'The passes and checks this work calls for, picked when it ends'
+const SUGGESTED_SUB = "Picks the reviews this work needs once it's done, and skips any you've added"
 const PIPELINE_SUB = 'Waits for the checks this push started'
 
 // A prompt split at its blanks: plain text, and each blank with what fills it
