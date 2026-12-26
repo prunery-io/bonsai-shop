@@ -19,14 +19,18 @@ Each command prints a single line: what happened, or what broke and the command 
 |---|---|
 | `cart new <ds\|ps1\|psp\|ps2> <name>` | Starts a project from that console's starter |
 | `cart build [folder]` | Builds the game |
-| `cart play [folder or game file]` | Builds if needed and runs it in RetroArch |
+| `cart play [folder or game file]` | Builds if needed and runs it in RetroArch. `--mute` keeps the sound off |
+| `cart play --headless [folder or game file]` | The same with no window or sound, even while a game window is open. macOS and Linux |
 | `cart look` | Saves a screenshot to `~/.cartridge/look.png` |
 | `cart look --check` | Prints `drawing`, `blank` or `same frame`, with no image |
 | `cart press right:800 cross` | Holds right for 800 ms, then taps cross. `a+b` presses together |
 | `cart press right:10f` | Holds right for exactly 10 frames, then stays paused |
-| `cart pause` | Resumes after a frame-exact press |
+| `cart press a wait:500 look tap:128,96 save` | Runs several steps in one go. Steps can also be `look`, `look:name`, `tap:x,y`, `save` and `load`, and `cart press - < steps.txt` reads a long list |
+| `cart tap <x> <y>` | Touches the DS lower screen, `0 0` to `255 191`. Takes `:ms` or `:10f` like a press |
+| `cart pause` | Pauses, or resumes after a frame-exact press |
 | `cart save` / `cart load` | Saves or loads a state |
 | `cart reset` / `cart stop` | Restarts or closes the game |
+| `cart sheet <out.png> <pictures or folders>` | Puts pictures on one sheet. `--labels` names them, `--distinct` leaves out blanks and repeats, `--across 4` sets the row |
 | `cart sprite <png> [WxH] [colors]` | Turns a PNG into a header the game can draw |
 | `cart sfx <kind> [number]` | Generates a sound effect: coin, jump, laser, explosion, powerup, hit or blip |
 | `cart song <file.txt>` | Turns a song written as text into music |
@@ -52,6 +56,13 @@ Each command prints a single line: what happened, or what broke and the command 
 | `cart rewrite <words folder>` | Puts edited text back |
 | `cart videos <game> [folder]` | Exports movies as MP4 |
 | `cart splice <video folder> [new game]` | Puts edited clips back at the original length |
+| `cart character <who> <new name> <art folder> [game folder]` | Puts drawn art and a new name on a character, in a supported game you build from source |
+| `cart formats [project folder]` | Compares changed pictures and sounds with git's copy and names any in another format |
+| `cart leftovers <folder> <words>` | Lists text a player can read that still has those words. Takes a source project or a `cart words` folder |
+
+A `look` step saves numbered pictures to `~/.cartridge/looks`, which starts over each time. `--to <folder>` keeps them somewhere else.
+
+After `cart play --headless`, commands go to that game until `cart stop --headless`. Add `--window` to any of them to reach the game window instead. A headless game keeps everything it writes in `~/.cartridge/headless`: pictures, saves, cheats, freezes and texture packs.
 
 <!-- kicker: Memory -->
 ## Memory and Cheats

@@ -7,6 +7,7 @@ What Cartridge runs under the hood, and what it will never do with your games.
 
 - **Toolchains run in Docker** Pinned by digest, so every platform produces the same builds.
 - **Games run in RetroArch** One core per console and a config of their own, so your existing RetroArch setup stays as it is.
+- **Claude checks its work without a window** The same emulator core runs in the background with no window or sound. It can run while you play, and never touches your window or your saves. It starts from a copy of your in-game save. On Windows it plays muted in a window.
 - **Memory tools read save states** Value searches pull the console's memory out of a save state, which is why they work on every emulator.
 - **Your files stay untouched** Every put-back writes a new `-mod` copy next to the original.
 - **RetroArch listens on your network** While a game runs, its virtual gamepad port, and on Windows its command port, accept connections from other machines on the same network. Play on a network you trust.

@@ -23,7 +23,8 @@ disc.
   Bring a PNG and it becomes a sprite; describe a sound or a tune and it gets generated. No C
   experience needed.
 - 🎮 **Play and test** in RetroArch. Claude presses buttons, takes screenshots, saves and loads states,
-  and can step input frame by frame so a sequence of presses always plays out the same way.
+  and can step input frame by frame so a sequence of presses always plays out the same way. When Claude
+  checks its own work it plays with no window or sound, even while you're playing in one.
 - 🎨 **Mod games you own.** Pull out art, text, sound, music and video, edit them anywhere, and get a
   modified copy of the game back. Only what you changed gets written.
 - 🔍 **Find values in memory**, like lives, health or money, by narrowing them down as they change.
@@ -41,7 +42,7 @@ disc.
   - macOS with [Homebrew](https://brew.sh)
   - Windows 10 or 11 with `winget` (experimental)
   - x86_64 Linux with Docker Engine and RetroArch from your package manager. ImageMagick is optional
-    and keeps screenshots small. PSP hasn't been tested on Linux yet.
+    and keeps screenshots small. PSP and headless play haven't been tested on Linux yet.
 - About 5 GB of disk space for Docker, RetroArch and the toolchains
 - For PS2 games, a BIOS dumped from your own console. The PS2 core can't boot without one, and a BIOS
   can't be shared.
@@ -138,8 +139,12 @@ line: what happened, or what broke and the command that fixes it.
 ```bash
 cart new psp racer              # start a project from the PSP starter
 cart play racer                 # build it and run it in RetroArch
+cart play --headless racer      # the same, with no window or sound (macOS and Linux)
+                                # commands go to it until `cart stop --headless`; --window picks the window
 cart press right:800 cross      # hold right for 800 ms, then tap cross
 cart press right:10f            # hold right for exactly 10 frames, then stay paused
+cart press a wait:500 look tap:128,96 look    # several steps, with numbered pictures
+cart tap 128 96                 # touch the DS's lower screen
 cart look                       # screenshot to ~/.cartridge/look.png
 cart look --check               # "drawing", "blank" or "same frame", no image needed
 cart save                       # save a state (cart load brings it back)
@@ -168,6 +173,9 @@ cart words "My Game (USA).cue" find "NEW GAME"
 cart sounds "My Game (USA).iso"         # export sound and music as WAV
 cart textures dump                      # PSP: dump what's on screen for a texture pack
 cart upscale bundle "My Game textures"  # package textures for an image model
+cart sheet all.png shots --labels       # put a folder of pictures on one sheet
+cart leftovers my-project "old hero"    # text that still has the old name
+cart formats my-project                 # changed art that no longer matches the format git has
 ```
 
 Run `cart` on its own for the full command list, and `cart doctor` to check your setup.
@@ -195,7 +203,8 @@ breaks. [ARCHITECTURE.md](ARCHITECTURE.md) covers how the pieces fit together.
 
 - **Toolchains run in Docker**, pinned by digest, so every platform produces the same builds.
 - **Games run in RetroArch** with one core per console and a config of their own, so your existing
-  RetroArch setup stays as it is.
+  RetroArch setup stays as it is. With `--headless` the same core runs on its own, keeps its own saves,
+  cheats and texture packs, and can run while you play in a window.
 - **Memory tools read save states.** `find` pulls the console's RAM out of a save state, which is why
   it works where an emulator doesn't share memory with RetroArch.
 - **Your files stay untouched.** Every put-back writes a new `-mod` copy next to the original.
@@ -247,6 +256,10 @@ from the libretro buildbot during setup.
 | [FFmpeg](https://ffmpeg.org) and [x264](https://www.videolan.org/developers/x264.html) | Audio and video | LGPL and GPL |
 | [7-Zip](https://www.7-zip.org) and [xorriso](https://www.gnu.org/software/xorriso/) | Disc images | LGPL and GPL-3.0 |
 | [libretro-database](https://github.com/libretro/libretro-database) | Cheat codes, fetched per game | CC BY-SA 4.0 |
+
+Building from source works with [pokeplatinum](https://github.com/pret/pokeplatinum), a decompilation by
+[pret](https://pret.github.io/) and its contributors. Cartridge doesn't include any of their work and isn't
+affiliated with them.
 
 The sound effect generator follows [sfxr](https://drpetter.se/project_sfxr.html) and its classic
 presets. sfxr is Copyright (c) 2007 Tomas Pettersson, released under the MIT License.

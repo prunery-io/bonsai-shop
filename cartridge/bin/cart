@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -30,13 +31,18 @@ ROOT = Path(__file__).resolve().parent.parent
 HOME = Path(os.environ.get("CARTRIDGE_HOME", Path.home() / ".cartridge"))
 CORES, SYSTEM, SHOTS = HOME / "cores", HOME / "system", HOME / "shots"
 INFO = HOME / "info"  # core info files, fetched on linux only
-STATES, SAVES, SESSION = HOME / "states", HOME / "saves", HOME / "session.json"
+STATES, SAVES = HOME / "states", HOME / "saves"
 CHEATS, FIND = HOME / "cheats", HOME / "find"
+CHEAT_DB = CHEATS / "db"
+HEADLESS = HOME / "headless"  # everything of a game with no window, so it runs beside the player's window
+WINDOW_SESSION, HEADLESS_SESSION = HOME / "session.json", HEADLESS / "session.json"
+SESSION = WINDOW_SESSION
 IS_WIN, IS_MAC = os.name == "nt", sys.platform == "darwin"
 IS_LINUX = not IS_WIN and not IS_MAC
 LOCAL = "127.0.0.1"
 X86 = "linux/amd64"
 INFO_URL = "https://buildbot.libretro.com/assets/frontend/info.zip"
+PLATINUM = "cartridge/platinum:latest"  # builds the pokeplatinum decompilation, made on its first build
 TOOLS = "cartridge/ps1:latest"  # the ps1 image doubles as the tools image: python, pillow, numpy, ndspy, 7zip
 
 CONSOLES = {
@@ -131,16 +137,26 @@ ANDROID_RA_ACTIVITY = f"{ANDROID_RA}/com.retroarch.browser.retroactivity.RetroAc
 ANDROID_DIR = "/sdcard/cartridge"
 CMD_PIPE, REPLIES, CORE_LOCK = HOME / "cmd.fifo", HOME / "replies.txt", HOME / "cores.lock"
 SESSION_LOCK = HOME / "session.lock"
+SIDE = HOME  # what this cart works on: the game window, or HEADLESS once use_headless ran
+HEADLESS_LOG, HEADLESS_RUNNING = HEADLESS / "headless.log", HEADLESS / "running.lock"
+# melonDS DS's touch cursor: percent of the stick that does nothing, its response curve (200 squares it),
+# and pixels a frame at full tilt with max speed 3, from the core's cursor.cpp
+CURSOR = {"deadzone": 5, "response": 200, "speed": 192 / 20 * 0.8}
 PSP_STATE_SETTLE = 4  # psp states are ~80MB; the next command lands mid-write without the extra wait
 
 
 
+def clean(msg):
+    """file names and game text get printed, so nothing in them may steer the terminal."""
+    return re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", " ", str(msg)).encode("utf-8", "replace").decode()
+
+
 def say(msg):
-    print(msg)
+    print(clean(msg))
 
 
 def die(msg, fix=None):
-    print(f"FAIL {msg}" + (f" | fix: {fix}" if fix else ""))
+    print(clean(f"FAIL {msg}" + (f" | fix: {fix}" if fix else "")))
     sys.exit(1)
 
 
@@ -302,16 +318,16 @@ DOCKER_TIMEOUT = 3600  # the slowest real job, a psp movie splice, takes minutes
 docker_runs = 0
 
 
-def docker_run(image, platform, mounts, entry, *cmd, workdir=None):
+def docker_run(image, platform, mounts, entry, *cmd, workdir=None, network=False):
     global docker_runs
     docker_runs += 1
     # named, so a cart that's stopped or times out can take its container down with it instead of
     # leaving it running and still writing into the user's folders
     name = f"cart-{os.getpid()}-{docker_runs}"
     # builds and tools work offline on files from games and the internet, so the container gets no
-    # network and no extra rights
-    a = ["docker", "run", "--rm", "--name", name, "--network", "none", "--cap-drop", "ALL",
-         "--security-opt", "no-new-privileges"]
+    # network and no extra rights. `network` is for the one job that downloads
+    a = ["docker", "run", "--rm", "--name", name, "--cap-drop", "ALL", "--security-opt", "no-new-privileges"]
+    a += [] if network else ["--network", "none"]
     a += ["--platform", platform] if platform else []
     if IS_LINUX and not docker_rootless():
         # docker engine writes as root into mounted folders; run as the user so their files stay theirs.
@@ -387,6 +403,8 @@ def write_config():
         "pause_nonactive": "false", "config_save_on_exit": "false",
         # one QUIT has to quit: with press-twice on, the first only asks, and a signal after that wedges it
         "quit_press_twice": "false",
+        # a game window never takes the mouse or the whole keyboard by itself
+        "input_auto_mouse_grab": "false", "input_auto_game_focus": "0",
         "video_fullscreen": "false", "video_gpu_screenshot": "false",
         "auto_screenshot_filename": "false", "notification_show_screenshot": "false",
         "savestate_thumbnail_enable": "false", "savestate_file_compression": "false", "history_list_enable": "false",
@@ -410,12 +428,20 @@ def write_config():
         if '"' in v or "\n" in v:
             die(f"{HOME} can't contain quotes or line breaks", "set CARTRIDGE_HOME to a plain path")
     (HOME / "retroarch.cfg").write_text("".join(f'{k} = "{v}"\n' for k, v in cfg.items()))
+    (HOME / "core-options.cfg").write_text(core_options())
+
+
+def core_options():
     # replacement packs load from PSP/TEXTURES/<disc id>; with no pack for a game this does nothing
-    # native psp resolution, so `cart look` shows the game's real pixels
-    (HOME / "core-options.cfg").write_text('ppsspp_texture_replacement = "enabled"\n'
-                                           'ppsspp_internal_resolution = "480x272"\n'
-                                           'ppsspp_cheats = "enabled"\n'
-                                           + ps2_options())
+    return ('ppsspp_texture_replacement = "enabled"\n'
+            # native psp resolution, so `cart look` shows the game's real pixels
+            'ppsspp_internal_resolution = "480x272"\n'
+            'ppsspp_cheats = "enabled"\n'
+            # `cart tap` in a game window steers this cursor, so its speed can't vary
+            f'melonds_joystick_cursor_deadzone = "{CURSOR["deadzone"]}"\n'
+            'melonds_joystick_cursor_maxspeed = "3"\n'
+            f'melonds_joystick_cursor_response = "{CURSOR["response"]}"\n'
+            + ps2_options())
 
 
 def ps2_bios():
@@ -523,12 +549,14 @@ def project_dir(arg):
     if p.is_file():
         return None, p
     meta = p / "cartridge.json"
-    if not meta.exists():
+    if not meta.exists() and not is_platinum(p):
         die(f"{p.name} isn't a cartridge game (no cartridge.json)", "cart new <ds|ps1|psp|ps2> <name>")
     return p, None
 
 
 def console_of(proj):
+    if is_platinum(proj):
+        return "ds"
     try:
         console = json.loads((proj / "cartridge.json").read_text()).get("console")
     except (ValueError, AttributeError):
@@ -556,17 +584,179 @@ def newest_source(proj):
     return max((f.stat().st_mtime for f in files), default=0)
 
 
+def build_output(r):
+    """what a build said, without its [12/14000] progress lines: a file called error.c isn't an error."""
+    return [line for line in (r.stdout + r.stderr).splitlines() if line.strip() and not re.match(r"\[[\d/% ]+\]", line)]
+
+
+def error_lines(r):
+    """the compiler's complaints. some compilers write "file.c:12: what's wrong" without the word error."""
+    out = build_output(r)
+    errs = [line for line in out if "error" in line.lower() or "undefined reference" in line.lower()
+            or re.match(r"\S+\.[chs]:\d+: (?!warning)", line, re.IGNORECASE)]
+    return (errs or out)[:15]
+
+
+def print_build_errors(r):
+    print("FAIL build")
+    print("\n".join(error_lines(r)))
+    sys.exit(1)
+
+
+def why_failed(r):
+    """the first line that names a problem. make's own "Error 2" and the shell's echoed commands come after it."""
+    out = [line.strip() for line in build_output(r) if not re.match(r"make(\[\d+\])?:", line)]
+    errs = [line for line in out if not line.startswith("+")
+            and re.search(r"error|fatal|cannot|can't|couldn't|unable|denied|no space|not found", line, re.IGNORECASE)]
+    return (errs or out[-1:] or ["it said nothing"])[0][:200]
+
+
+def inside(path, folder):
+    """whether a path is really in a folder. a project can carry a link that points anywhere on this machine."""
+    return path.resolve().is_relative_to(folder.resolve())
+
+
+def is_platinum(folder):
+    """a checkout of the pokeplatinum decompilation, which builds with its own toolchain."""
+    return (folder / "platinum.us").is_dir() and (folder / "res" / "pokemon").is_dir()
+
+
+NEEDS_FETCH, ALREADY_BUILDING = 90, 91  # exit codes of toolchains/platinum/build.sh
+
+
+def platinum_build(proj):
+    """build a pokeplatinum checkout. the first build also downloads the project's compiler and libraries."""
+    out = proj / "build"
+    # the build writes here from its container, so a link would let the project write to any folder it names
+    if out.is_symlink() or (out.exists() and not out.is_dir()):
+        die(f"{proj.name}/build isn't a plain folder", "delete it, cart makes its own")
+    need_docker()
+    tools = ROOT / "toolchains" / "platinum"
+    made_from = hashlib.sha256(b"".join((tools / f).read_bytes() for f in ("Dockerfile", "build.sh"))).hexdigest()
+    # docker build looks its base image up online even when nothing changed, and later builds have to work offline
+    if run(["docker", "image", "inspect", "-f", '{{index .Config.Labels "cart"}}', PLATINUM]).stdout.strip() != made_from:
+        r = run(["docker", "build", "-q", "--label", f"cart={made_from}", "-t", PLATINUM, str(tools)])
+        if r.returncode:
+            die(f"couldn't make the platinum toolchain: {why_failed(r)}",
+                "check the internet connection, then retry")
+    key = hashlib.sha256(str(proj).encode()).hexdigest()[:12]
+    work = f"cartridge-platinum-{key}"  # a docker volume, which a mac or windows folder share can't match for speed
+    if IS_LINUX:  # containers run as the user there, who can't write to a new volume
+        work = HOME / "platinum" / key
+        work.mkdir(parents=True, exist_ok=True)
+    odd = changed_formats(proj)
+    if odd and odd[0]:  # sometimes it's meant, so it doesn't stop the build
+        say(f"check these first, the game may draw or play them wrong: {odd_formats(odd[0])}")
+    out.mkdir(exist_ok=True)
+    rom = out / f"{proj.name}.nds"
+
+    def step(*args, network=False):
+        # the project's own code runs in both. the one with network only gets the copy, which has no .git
+        mounts = [(work, "/work")] + ([] if network else [(proj, "/src:ro"), (out, "/out")])
+        r = docker_run(PLATINUM, None, mounts, "bash", "/build.sh", *args, network=network)
+        if r.returncode == ALREADY_BUILDING:
+            die("this game is already being built", "wait for it to finish, then retry")
+        return r
+    r = step(rom.name)
+    if r.returncode == NEEDS_FETCH:
+        r = step("fetch", network=True)
+        if r.returncode:
+            die(f"couldn't download the project's compiler and libraries: {why_failed(r)}",
+                "check the internet connection, then retry")
+        r = step(rom.name)
+    if r.returncode:
+        print_build_errors(r)
+    if rom.is_symlink() or not rom.is_file():
+        die("build ran but no game file came out", "check the project's own build")
+    return rom
+
+
+PNG_COLOURS = {0: "grey", 2: "rgb", 3: "palette", 4: "grey with alpha", 6: "rgb with alpha"}
+
+
+def media_format(data):
+    """a png's or wav's format in a few words, or None if it's neither."""
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        at = 12
+        while at + 24 <= len(data):
+            kind, size = struct.unpack_from("<4sI", data, at)
+            if kind == b"fmt ":
+                # the rate is left out: every sound brings its own, and a converter reads it
+                channels, _rate, _bytes, _block, bits = struct.unpack_from("<HIIHH", data, at + 10)
+                return f"{channels} channel {bits}-bit"
+            at += 8 + size + size % 2
+        return None
+    try:
+        w, h, bits, colour = png_format(data)
+    except ValueError:
+        return None
+    return f"{w}x{h} {bits}-bit {PNG_COLOURS.get(colour, 'unknown')}"
+
+
+def changed_formats(proj):
+    """([(file, format git has, format now)], files compared) for every picture and sound changed since the
+    last commit. None when the folder isn't a git checkout.
+
+    git only lists and hands over what it stored. `git diff` would run whatever commands the project's own
+    .git/config names (fsmonitor, filters), on this machine and not in the container."""
+    if not shutil.which("git"):
+        return None
+    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "none"}
+    git = lambda *a: subprocess.run(["git", "-C", str(proj), *a], capture_output=True, check=False, env=env)
+    r = git("ls-tree", "-r", "-z", "HEAD")
+    if r.returncode:
+        return None
+    odd, count = [], 0
+    for entry in r.stdout.split(b"\0"):
+        about, _, name = entry.partition(b"\t")
+        name = os.fsdecode(name)
+        f = proj / name
+        if not name.lower().endswith((".png", ".wav")) or not f.is_file() or not inside(f.parent, proj):
+            continue
+        data, stored = b"" if f.is_symlink() else f.read_bytes(), about.split()[2].decode()
+        kind = hashlib.sha1 if len(stored) == 40 else hashlib.sha256
+        if kind(b"blob %d\0" % len(data) + data).hexdigest() == stored:
+            continue
+        old = git("cat-file", "blob", stored).stdout
+        if old.startswith(b"version https://git-lfs"):  # only a pointer, there's no picture to compare with
+            continue
+        count += 1
+        was, now = media_format(old), media_format(data)
+        if was != now:
+            odd.append((name, was or "something else", now or f"not a {name[-3:].lower()}"))
+    return odd, count
+
+
+def odd_formats(odd, most=10):
+    lines = [f"{name} was {was}, now {now}" for name, was, now in odd[:most]]
+    return " | ".join(lines) + (f" | and {len(odd) - most} more" if len(odd) > most else "")
+
+
+def cmd_formats(args):
+    """cart formats [project folder]: changed pictures and sounds whose size, depth or colour type no longer match git's copy"""
+    proj = Path(args[0] if args else ".").resolve()
+    if not proj.is_dir():
+        die(f"can't find {proj}")
+    found = changed_formats(proj)
+    if found is None:
+        die(f"{proj.name} has no git history to compare with", "use a folder that came from git clone")
+    odd, count = found
+    if odd:
+        die(f"{len(odd)} of {count} changed pictures and sounds in another format: {odd_formats(odd, 40)}",
+            "save them again in the format they had, unless the change is meant")
+    say(f"{count} pictures and sounds changed, all in the format they had" if count
+        else "no pictures or sounds changed since the last commit")
+
+
 def docker_build(proj, console):
+    if is_platinum(proj):
+        return platinum_build(proj)
     need_docker()
     ensure_image(console)
     c = CONSOLES[console]
     r = docker_run(c["image"], c["platform"], [(proj, "/work")], "sh", "-c", c["build"], workdir="/work")
-    out = (r.stdout + r.stderr).splitlines()
     if r.returncode:
-        errs = [line for line in out if "error" in line.lower() or "undefined reference" in line.lower()]
-        print("FAIL build")
-        print("\n".join((errs or out)[:15]))
-        sys.exit(1)
+        print_build_errors(r)
     rom = find_output(proj, console)
     if not rom:
         die("build ran but no game file came out", "check the Makefile/CMakeLists target name")
@@ -585,14 +775,60 @@ def free_port():
     return p
 
 
-def session(require_alive=True):
+def use_headless():
+    """make this cart work on the game with no window. it has its own copy of everything a session writes,
+    so nothing done to it can reach the game window, and both can be busy at once."""
+    global SIDE, SESSION, SESSION_LOCK, CMD_PIPE, REPLIES, SHOTS, STATES, SAVES, CHEATS, FIND
+    SIDE = HEADLESS
+    SESSION, SESSION_LOCK = HEADLESS_SESSION, SIDE / "session.lock"
+    CMD_PIPE, REPLIES, SHOTS = SIDE / "cmd.fifo", SIDE / "replies.txt", SIDE / "shots"
+    STATES, SAVES, CHEATS, FIND = SIDE / "states", SIDE / "saves", SIDE / "cheats", SIDE / "find"
+    SIDE.mkdir(parents=True, exist_ok=True)
+
+
+def pick_side(name, args):
+    """choose which game a command works on, and return its arguments without the flag that said so.
+
+    a plain command goes to the game with no window from its `cart play --headless` until its `cart stop`,
+    even after it crashed: falling back to the window would press buttons in a game somebody is playing."""
+    asked = {a for a in args if a in ("--headless", "--window")}
+    if len(asked) > 1:
+        die("--headless and --window can't go together")
+    if "--headless" in asked or (not asked and name != "play" and HEADLESS_SESSION.exists()):
+        use_headless()
+    return [a for a in args if a not in asked]
+
+
+def play_line():
+    return "cart play --headless" if SIDE == HEADLESS else "cart play"
+
+
+def restart_line():
+    return "cart stop --headless, then cart play --headless" if SIDE == HEADLESS else "cart stop, then cart play"
+
+
+def session():
     s = read_json(SESSION, None)
     if not isinstance(s, dict) or "pid" not in s:
-        die("nothing is running", "cart play")
-    if require_alive and not (alive(s["pid"]) and is_retroarch(s["pid"])):
+        die("nothing is running", play_line())
+    if not is_running(s):
+        if SIDE == HEADLESS:  # its record stays, so the next command doesn't land in the game window
+            die("the emulator isn't running anymore", "cart play --headless starts it again, cart stop --headless clears it")
         SESSION.unlink(missing_ok=True)
         die("the emulator isn't running anymore", "cart play")
     return s
+
+
+def write_session(s):
+    """in one go: cart listen reads it while other commands write it."""
+    part = SESSION.with_name(f"session.{os.getpid()}.part")
+    try:
+        part.write_text(json.dumps(s))
+        os.replace(part, SESSION)
+    except PermissionError:  # windows won't replace a file somebody has open
+        SESSION.write_text(json.dumps(s))
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def alive(pid):
@@ -605,12 +841,33 @@ def alive(pid):
         return False
 
 
-def is_retroarch(pid):
+def headless_pid():
+    """the process of the game with no window, or None. it holds a lock for as long as it lives, so neither a
+    dead one nor a stranger that got its old number passes for it."""
+    import fcntl
+    try:
+        f = open(HEADLESS_RUNNING)  # noqa: SIM115
+    except OSError:
+        return None
+    with f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except OSError:
+            return int(f.read() or 0)  # 0 in the moment before it has written its number
+    return None
+
+
+def is_running(s):
     """a stale session file can name a pid that now belongs to something else."""
+    if s.get("headless"):
+        return headless_pid() is not None
+    pid = s["pid"]
+    if not alive(pid):
+        return False
     if IS_WIN:
         return "retroarch" in run(["tasklist", "/FI", f"PID eq {pid}", "/NH"]).stdout.lower()
     # the command line, not the process name: on linux a core can rename the main thread (melonDS DS: "Main")
-    return "retroarch" in run(["ps", "-p", str(pid), "-o", "args="]).stdout.lower()
+    return "retroarch" in run(["ps", "-ww", "-p", str(pid), "-o", "args="]).stdout.lower()
 
 
 def stuck(pid):
@@ -619,11 +876,39 @@ def stuck(pid):
     return not IS_WIN and run(["ps", "-p", str(pid), "-o", "stat="]).stdout.strip().startswith("T")
 
 
+def stop_headless():
+    """ask the game with no window to quit, and end it if it won't. it holds no window or graphics context,
+    so a signal is safe here. returns False if even that didn't end it."""
+    if headless_pid() is None:
+        return True
+    send({"headless": True}, "QUIT", quiet=True)
+    for tries in range(200):
+        pid = headless_pid()
+        if pid is None:
+            return True
+        if tries >= 100 and pid:
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
+        time.sleep(0.05)
+    return False
+
+
+def headless_log(word):
+    """what the game with no window wrote after a word like FAIL, or None."""
+    try:
+        lines = HEADLESS_LOG.read_text(errors="replace").splitlines()
+    except OSError:
+        return None
+    return next((line[len(word) + 1:] for line in lines if line.startswith(word + " ")), None)
+
+
 def stop_session():
     """ask retroarch to quit and wait for it. it's never signalled: a signal while it's slow to quit
     (or stuck starting up) leaves an unkillable ghost in TX. returns False if it was left running."""
+    if SIDE == HEADLESS:
+        return stop_headless()
     s = read_json(SESSION, None)
-    if not isinstance(s, dict) or "pid" not in s or not is_retroarch(s["pid"]) or stuck(s["pid"]):
+    if not isinstance(s, dict) or "pid" not in s or not is_running(s) or stuck(s["pid"]):
         SESSION.unlink(missing_ok=True)
         return True
     if s.get("recording"):
@@ -631,14 +916,16 @@ def stop_session():
         time.sleep(0.5)
     send(s, "QUIT", quiet=True)
     for _ in range(300):
-        if not (alive(s["pid"]) and is_retroarch(s["pid"])) or stuck(s["pid"]):
+        if not is_running(s) or stuck(s["pid"]):
             break
         time.sleep(0.1)
     SESSION.unlink(missing_ok=True)
-    return not (alive(s["pid"]) and is_retroarch(s["pid"])) or stuck(s["pid"])
+    return not is_running(s) or stuck(s["pid"])
 
 
 def send(s, cmd, reply=False, quiet=False):
+    if "\n" in cmd:  # it would arrive as a second command
+        die("a command can't have a line break in it")
     if IS_WIN:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sock.settimeout(2)
@@ -651,40 +938,76 @@ def send(s, cmd, reply=False, quiet=False):
                     die("the emulator didn't answer", "cart stop, then cart play")
         return None
     start = REPLIES.stat().st_size if REPLIES.exists() else 0
-    verb = cmd.split()[0]
+    verb, tag = cmd.split()[0], ""
+    if s.get("headless") and reply:
+        # its answer carries this back, so a late one to a cart that was killed isn't taken for it
+        tag = f"@{os.getpid()}-{time.monotonic_ns()} "
     try:
         fd = os.open(CMD_PIPE, os.O_WRONLY | os.O_NONBLOCK)
     except OSError:
         if quiet:
             return None
-        die("the emulator isn't listening", "cart stop, then cart play")
+        die("the emulator isn't listening", restart_line())
     with os.fdopen(fd, "w") as pipe:
-        pipe.write(cmd + "\n")
+        pipe.write(f"{tag}{cmd}\n")
     if not reply:
         return None
-    for _ in range(40):
-        time.sleep(0.05)
+    # a headless game answers within a frame or two, or once it has run what it was asked to
+    pause, tries = (0.003, 20000) if s.get("headless") else (0.05, 40)
+    for n in range(tries):
+        time.sleep(pause)
+        if s.get("headless") and n % 300 == 299 and not is_running(s):
+            break
         with open(REPLIES, errors="replace") as f:
             f.seek(start)
+            if tag:
+                line = next((x.removeprefix(tag).strip() for x in f if x.startswith(tag) and x.endswith("\n")), "")
+                if line:
+                    return line
+                continue
             # cores print their own log lines to the same stdout, sometimes split mid-line; the answer
             # starts with the command's own name (VERSION answers with the bare version number)
             line = next((x.strip() for x in f if x.startswith(verb) or (verb == "VERSION" and x[:1].isdigit())), "")
         if line:
             return line
     if not quiet:
-        die("the emulator didn't answer", "cart stop, then cart play")
+        if s.get("headless") and not is_running(s):
+            die("the emulator crashed", f"cart play --headless starts it again; {HEADLESS_LOG} says where it broke")
+        die("the emulator didn't answer", restart_line())
     return None
 
 
-def pad(s, button, state):
+def ask(s, cmd):
+    """send a command to a headless game and return what it said back. it explains every refusal itself."""
+    said = send(s, cmd, reply=True).partition(" ")[2]
+    if said.startswith("-1 "):
+        die(said[3:])
+    return said
+
+
+def pad(s, button, state, device=1, index=0):
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    # retroarch remote pad packet: port, device (1 = joypad), index, button id, pressed
-    sock.sendto(struct.pack("<iiiiH2x", 0, 1, 0, button, state), (LOCAL, s["pad_port"]))
+    # retroarch remote pad packet: port, device (1 = joypad, 5 = stick), index, button id, pressed
+    sock.sendto(struct.pack("<iiiiH2x", 0, device, index, button, state & 0xFFFF), (LOCAL, s["pad_port"]))
 
 
-def launch(rom, console):
-    ra = retroarch_bin()
-    if not ra:
+def start(argv, replies, log=None, keep=()):
+    """start an emulator in the background, reading commands from the pipe. returns its pid. it also gets
+    the open files in keep."""
+    CMD_PIPE.unlink(missing_ok=True)
+    os.mkfifo(CMD_PIPE, 0o600)
+    REPLIES.unlink(missing_ok=True)
+    os.close(os.open(REPLIES, os.O_CREAT | os.O_WRONLY, 0o600))
+    # double fork: a retroarch whose launcher outlives its startup gets killed when the launcher exits.
+    # the pipe is opened read-write so retroarch never blocks on it or sees end-of-file
+    return int(run(["sh", "-c", 'p="$1"; o="$2"; e="$3"; shift 3; "$@" 0<>"$p" >"$o" 2>"$e" & echo $!',
+                    "sh", str(CMD_PIPE), str(replies), str(log or os.devnull)] + argv,
+                   start_new_session=True, pass_fds=keep).stdout.strip())
+
+
+def launch(rom, console, muted=False):
+    ra, headless = retroarch_bin(), SIDE == HEADLESS
+    if not ra and not headless:
         die("RetroArch isn't installed", "cart setup")
     core = core_file(CONSOLES[console]["core"])
     if not core.exists():
@@ -694,15 +1017,19 @@ def launch(rom, console):
         die("ps2 games need a ps2 bios dump (a 4MB file from your own console)", f"put it in {PS2_BIOS}")
     if not stop_session():
         die("the emulator is still quitting", "wait a few seconds, then retry")  # a second one would start beside it
-    write_config()
+    if not headless:  # an open window has these files, and headless keeps its own
+        write_config()
     if console == "psp":
         # PPSSPP keeps its own copy of the cheats retroarch hands it and applies that copy at boot, even
         # after cart switched them off. retroarch hands over the live set at every boot, so the copy can go
         for ini in (SAVES / "PPSSPP" / "PSP" / "Cheats").glob("*.ini"):
             ini.unlink()
+    if headless:
+        return launch_headless(Path(rom).resolve(), console, core)
     cmd_port, pad_port = free_port(), free_port()
     extra = HOME / "session.cfg"
-    extra.write_text(f'network_cmd_port = "{cmd_port}"\nnetwork_remote_base_port = "{pad_port}"\n')
+    extra.write_text(f'network_cmd_port = "{cmd_port}"\nnetwork_remote_base_port = "{pad_port}"\n'
+                     f'audio_mute_enable = "{str(muted).lower()}"\n')
     argv = [ra, "--verbose", "--log-file", str(HOME / "retroarch.log"), "--config", str(HOME / "retroarch.cfg"),
             "--appendconfig", str(extra), "-L", str(core), str(rom)]
     if IS_WIN:
@@ -711,16 +1038,10 @@ def launch(rom, console):
                              creationflags=flags)
         pid = p.pid
     else:
-        CMD_PIPE.unlink(missing_ok=True)
-        os.mkfifo(CMD_PIPE, 0o600)
-        REPLIES.write_text("")
-        # double fork: a retroarch whose launcher outlives its startup gets killed when the launcher exits.
-        # the pipe is opened read-write so retroarch never blocks on it or sees end-of-file
-        pid = int(run(["sh", "-c", 'p="$1"; r="$2"; shift 2; "$@" 0<>"$p" >"$r" 2>/dev/null & echo $!',
-                       "sh", str(CMD_PIPE), str(REPLIES)] + argv, start_new_session=True).stdout.strip())
+        pid = start(argv, REPLIES)
     s = {"pid": pid, "cmd_port": cmd_port, "pad_port": pad_port, "rom": str(rom),
-         "console": console, "name": Path(rom).stem}
-    SESSION.write_text(json.dumps(s))
+         "console": console, "name": Path(rom).stem, "muted": muted}
+    write_session(s)
     ok = False
     for _ in range(20):
         if not alive(pid):
@@ -734,6 +1055,44 @@ def launch(rom, console):
     return s
 
 
+def launch_headless(rom, console, core):
+    """run the emulator core in a process of its own (bin/headless.py): no window, no sound, no focus."""
+    import fcntl
+    SYSTEM.mkdir(parents=True, exist_ok=True)
+    (SIDE / "core-options.cfg").write_text(core_options())
+    name = CONSOLES[console]["ra_name"]
+    s = {"pid": 0, "rom": str(rom), "console": console, "name": rom.stem, "headless": True, "muted": True}
+    write_session(s)
+    with open(HEADLESS_RUNNING, "a") as running:
+        for _ in range(100):
+            try:
+                fcntl.flock(running, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:  # another cart is just looking whether one runs
+                time.sleep(0.02)
+        else:
+            die("another game with no window is still starting or quitting", "wait a few seconds, then retry")
+        running.truncate(0)
+        # the new process inherits the lock, so there's no moment where it runs without it
+        s["pid"] = start([sys.executable, "-B", str(ROOT / "bin" / "headless.py"), str(HOME), str(core), str(rom), name, rom.stem],
+                         HEADLESS_LOG, HEADLESS_LOG, keep=(running.fileno(),))
+    write_session(s)
+    up, end = None, time.monotonic() + 60
+    while not up and is_running(s) and time.monotonic() < end:
+        time.sleep(0.02)
+        up = send(s, "VERSION", reply=True, quiet=True)
+    if not up:
+        slow = is_running(s)
+        stop_headless()
+        why = headless_log("FAIL")
+        if slow and not why:
+            die("the emulator started but never answered", f"read {HEADLESS_LOG}")
+        die(why or "the emulator closed right away", "check the file, or try it in a window with cart play" if why else f"read {HEADLESS_LOG}")
+    s["fps"] = float(up.split()[1])
+    write_session(s)
+    return s
+
+
 def shrink(path, width):
     # downscale only; a native 256x384 ds frame stays as is
     if IS_LINUX:
@@ -744,9 +1103,7 @@ def shrink(path, width):
         return
     if not IS_MAC:
         return
-    dims = run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(path)]).stdout.split()
-    nums = [int(t) for t in dims if t.isdigit()]
-    if nums and max(nums) > width:
+    if max(png_format(path)[:2]) > width:
         run(["sips", "-Z", str(width), str(path)])
 
 
@@ -854,6 +1211,12 @@ def cmd_build(args):
 
 
 def cmd_play(args):
+    """cart play [--headless] [--mute] [game folder or file]"""
+    muted, headless = "--mute" in args, SIDE == HEADLESS
+    if headless and not SESSION.exists():
+        # before the build: if that fails, whatever comes next must not land in the game window
+        write_session({"pid": 0, "headless": True})
+    args = [a for a in args if a != "--mute"]
     target = args[0] if args else None
     proj, f = project_dir(target)
     if f:
@@ -864,8 +1227,21 @@ def cmd_play(args):
     else:
         console = console_of(proj)
         rom = docker_build(proj, console)
-    launch(rom, console)
-    say(f"playing {Path(rom).name}")
+    before = read_json(SESSION, {}).get("rom") if headless and headless_pid() is not None else None
+    launch(rom, console, muted)
+    line = f"playing {Path(rom).name}" + (" with no window" if headless else " with the sound off" if muted else "")
+    if before and before != str(Path(rom).resolve()):
+        line += f", in place of {Path(before).name}"
+    if headless and window_open():
+        line += "; the open game window stays as it is"
+    elif not headless and HEADLESS_SESSION.exists():
+        line += "; commands still go to the game with no window until cart stop --headless, add --window for this one"
+    say(line)
+
+
+def window_open():
+    s = read_json(WINDOW_SESSION, None)
+    return isinstance(s, dict) and "pid" in s and is_running(s)
 
 
 def png_done(path):
@@ -881,6 +1257,8 @@ def screenshot(s):
     """the path of a fresh screenshot from the running game, or None if none came back."""
     for old in SHOTS.glob("*.png"):
         old.unlink()
+    if s.get("headless"):
+        return Path(ask(s, "SCREENSHOT"))
     send(s, "SCREENSHOT")
     for _ in range(50):
         time.sleep(0.2)
@@ -891,11 +1269,8 @@ def screenshot(s):
     return None
 
 
-def cmd_look(args):
-    """cart look [file.png] | cart look --check (drawing, blank or unchanged, without a picture)"""
-    check = "--check" in args
-    args = [a for a in args if a != "--check"]
-    s = session()
+def fresh_frame(s, check=False):
+    """(screenshot, what frame_check says of it), tried twice."""
     send(s, "VERSION", reply=True)  # a screenshot sent before the emulator answers can land on a half-built frame
     last = s.get("frame")
     shot = screenshot(s)
@@ -904,20 +1279,55 @@ def cmd_look(args):
         # right after a launch or restart the first frame can come back missing or one colour: once more,
         # and only to an emulator that still answers
         if send(s, "VERSION", reply=True, quiet=True) is None:
-            die("the emulator stopped answering", "cart stop, then cart play")
+            die("the emulator stopped answering", restart_line())
         s["frame"] = last
         shot = screenshot(s)
         verdict = frame_check(shot, s) if shot and check else ""
     if not shot:
-        die("no screenshot came back", "cart stop, then cart play")
-    if check:
-        say(verdict)
+        die("no screenshot came back", restart_line())
+    return shot, verdict
+
+
+def take_picture(s, out):
+    shot, _verdict = fresh_frame(s)
+    shrink(shot, 512)
+    return deliver(shot, out)
+
+
+def deliver(made, out):
+    """move a finished file to where it belongs in one go, so a kill or a full disk never leaves half of it."""
+    if out.is_dir():
+        out = out / made.name
+    part = part_of(out)
+    try:
+        shutil.move(str(made), part)
+        os.replace(part, out)
+    finally:
+        part.unlink(missing_ok=True)
+    return out
+
+
+def cmd_look(args):
+    """cart look [file.png] | cart look --check (drawing, blank or unchanged, without a picture)"""
+    s = session()
+    if "--check" in args:
+        shot, verdict = fresh_frame(s, check=True)
         shot.unlink()
+        say(verdict)
         return
-    out = Path(args[0]).resolve() if args else HOME / "look.png"
-    shutil.move(str(shot), out)
-    shrink(out, 512)
-    say(str(out))
+    say(str(take_picture(s, Path(args[0]).resolve() if args else SIDE / "look.png")))
+
+
+def png_format(source):
+    """(width, height, bits per channel, colour type) from a png's header."""
+    if isinstance(source, bytes):
+        head = source[:26]
+    else:
+        with open(source, "rb") as f:
+            head = f.read(26)
+    if len(head) < 26 or head[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a png")
+    return struct.unpack_from(">IIBB", head, 16)
 
 
 def png_pixels(path):
@@ -967,7 +1377,7 @@ def frame_check(path, s):
     blank = pixels == first * (w * h)
     last = s.get("frame")
     s["frame"] = digest
-    SESSION.write_text(json.dumps(s))
+    write_session(s)
     if blank:
         return f"blank: the whole {w}x{h} frame is one colour (#{first[:3].hex()})"
     if last == digest:
@@ -992,7 +1402,7 @@ def hold_still(s):
     if not s.get("paused"):
         # written first: a press killed mid-advance leaves the game paused, and the session has to say so
         s["paused"] = True
-        SESSION.write_text(json.dumps(s))
+        write_session(s)
         advance(s, 1)
 
 
@@ -1000,78 +1410,244 @@ def resume(s):
     if s.get("paused"):
         send(s, "PAUSE_TOGGLE")
         s["paused"] = False
-        SESSION.write_text(json.dumps(s))
+        write_session(s)
+
+
+def hold(s, combo, frames, n, touch=None):
+    """hold buttons, or touch a spot, for n frames or n ms, then let go."""
+    if frames:
+        hold_still(s)
+    else:
+        resume(s)
+    if s.get("headless"):
+        left = n if frames else max(round(n * s["fps"] / 1000), 1)
+        keys, spot = sum(1 << BUTTONS[b] for b in set(combo)), " ".join(map(str, touch or ()))
+        while left > 0:  # in short runs, so a stopped cart never leaves a long one going
+            ask(s, f"KEYS {keys} {min(left, 60)} {spot}".strip())
+            left -= 60
+        if not frames or combo or touch:
+            ask(s, f"RUN {1 if frames else 5}")
+        return
+    held = [BUTTONS[b] for b in combo]
+    if touch:
+        steer(s, *touch)
+        if not frames:
+            resume(s)
+        held = [BUTTONS["r2"]]  # touches wherever the cursor is
+    try:
+        for b in held:
+            pad(s, b, 1)
+        if frames:
+            advance(s, n)
+        else:
+            time.sleep(n / 1000)
+    finally:
+        for b in held:  # even when stopped partway, so no button stays held down in the game
+            pad(s, b, 0)
+    if frames and held:
+        advance(s, 1)  # the frame that sees the release, so the next press starts clean
+    elif not frames:
+        time.sleep(0.08)
+
+
+def aim(target, size):
+    """how to bring the touch cursor to one coordinate: (wall to start from, stick value, frames)."""
+    wall = -1 if target < size / 2 else 1
+    away = target + 0.5 - (1 if wall < 0 else size - 1)  # the cursor stops one pixel short of each edge
+    if away * wall >= 0:
+        return wall, 0, 0
+    frames = -int(-abs(away) // CURSOR["speed"])
+    push = (abs(away) / frames / CURSOR["speed"]) ** (100 / CURSOR["response"])
+    dead = CURSOR["deadzone"] / 100
+    return wall, round(-wall * (dead + push * (1 - dead)) * 0x7FFF), frames
+
+
+def steer(s, x, y):
+    """move the ds touch cursor in a game window with the right stick: into the nearest corner, where it
+    stops, then a counted number of frames along each side. retroarch reads one packet a frame."""
+    aims = [aim(x, 256), aim(y, 192)]
+    stick = lambda axis, value: pad(s, axis, value, device=5, index=1)
+    try:
+        for axis, (wall, _push, _frames) in enumerate(aims):
+            stick(axis, wall * 0x7FFF)
+        if s.get("paused"):
+            advance(s, 50)
+        else:
+            time.sleep(1)
+            hold_still(s)
+        for axis in (0, 1):
+            stick(axis, 0)
+            advance(s, 1)
+        for axis, (_wall, push, frames) in enumerate(aims):
+            if frames:
+                stick(axis, push)
+                advance(s, frames)
+                stick(axis, 0)
+                advance(s, 1)
+    finally:
+        stick(0, 0)
+        stick(1, 0)
+
+
+STEP_HELP = "buttons: " + " ".join(BUTTONS) + "; also wait, tap:x,y, look[:name], save and load"
+
+
+def read_amount(text, tok, default_frames, default_ms):
+    """(counted in frames, how many) from the part of a step after its colon."""
+    frames = text.endswith("f")
+    n = text.removesuffix("f")
+    if n and not n.isdigit():
+        die(f"can't read {tok}", "use name:ms or name:<frames>f, like right:800 or right:10f")
+    return frames, int(n) if n else (default_frames if frames else default_ms)
+
+
+def read_spot(text, tok):
+    x, _, y = text.partition(",")
+    if not x.isdigit() or not y.isdigit() or int(x) > 255 or int(y) > 191:
+        die(f"can't touch {text or 'nothing'}", "the ds's lower screen goes from 0,0 to 255,191")
+    return int(x), int(y)
+
+
+def read_step(tok):
+    """one word of a press line, as (what to do, its arguments)."""
+    name, _, rest = tok.partition(":")
+    name = name.lower()
+    if name in ("save", "load") and not rest:
+        return name, ()
+    if name == "look":
+        if rest and not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", rest):
+            die(f"can't name a picture {rest}", "use letters, numbers and dashes, like look:menu")
+        return "look", (rest,)
+    if name == "tap":
+        spot, _, amount = rest.partition(":")
+        return "tap", ((), *read_amount(amount.lower(), tok, 1, 100), read_spot(spot, tok))
+    combo = [] if name == "wait" else name.split("+")
+    if any(b not in BUTTONS for b in combo):
+        die(f"unknown button {name}", STEP_HELP)
+    return "hold", (combo, *read_amount(rest.lower(), tok, 1, 500 if name == "wait" else 100))
+
+
+def take_option(args, flag, problem):
+    """(the word after a flag or None, the other arguments)."""
+    if flag not in args:
+        return None, args
+    i = args.index(flag)
+    if i + 1 >= len(args):
+        die(problem)
+    return args[i + 1], args[:i] + args[i + 2:]
+
+
+def picture_folder(folder):
+    """where numbered pictures go, and the last number used. cart's own folder starts over each time."""
+    own = folder is None
+    folder = SIDE / "looks" if own else Path(folder).resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    old = [f for f in folder.glob("*.png") if re.match(r"\d{3,}[-.]", f.name)]
+    if own:
+        for f in old:
+            f.unlink()
+        return folder, 0
+    return folder, max((int(re.match(r"\d+", f.name)[0]) for f in old), default=0)
 
 
 def cmd_press(args):
     """cart press right:800 a a start right:10f wait:30f   (name[:ms] or name:<n>f; default tap 100ms)
+    cart press a wait:500 look tap:128,96 look:menu save [--to folder]   or   cart press - < steps.txt
 
     a frame count runs exactly that many frames and leaves the game paused there, so the same presses
-    from the same save state always land the same. a plain ms press resumes a paused game first."""
+    from the same save state always land the same. a plain ms press resumes a paused game first.
+    look takes a numbered picture. every step is read before the first one runs."""
     s = session()
+    folder, args = take_option(args, "--to", "--to needs a folder for the pictures")
+    if args == ["-"]:
+        args = [w for line in sys.stdin.read().splitlines() for w in line.split("#")[0].split()]
     if not args:
-        die("usage: cart press <button[:ms|:<n>f]> ...  buttons: " + " ".join(BUTTONS))
-    steps = []
-    for tok in args:
-        name, _, amount = tok.lower().partition(":")
-        frames = amount.endswith("f")
-        amount = amount.removesuffix("f")
-        if amount and not amount.isdigit():
-            die(f"can't read {tok}", "use name:ms or name:<frames>f, like right:800 or right:10f")
-        combo = [] if name == "wait" else name.split("+")
-        if any(b not in BUTTONS for b in combo):
-            die(f"unknown button {name}", "buttons: " + " ".join(BUTTONS))
-        steps.append((combo, frames, int(amount) if amount else (1 if frames else (500 if name == "wait" else 100))))
-    for combo, frames, n in steps:
-        if frames:
-            hold_still(s)
+        die("usage: cart press <button[:ms|:<n>f]> ...", STEP_HELP)
+    steps = [read_step(tok) for tok in args]
+    if any(what == "tap" for what, _how in steps):
+        needs_touch(s)
+    shots = []
+    if any(what == "look" for what, _how in steps):
+        folder, last = picture_folder(folder)
+    for what, how in steps:
+        if what in ("hold", "tap"):
+            hold(s, *how)
+        elif what == "look":
+            last += 1
+            shots.append(take_picture(s, folder / f"{last:03}{'-' + how[0] if how[0] else ''}.png"))
         else:
-            resume(s)
-        try:
-            for b in combo:
-                pad(s, BUTTONS[b], 1)
-            if frames:
-                advance(s, n)
-            else:
-                time.sleep(n / 1000)
-        finally:
-            for b in combo:  # even when stopped partway, so no button stays held down in the game
-                pad(s, BUTTONS[b], 0)
-        if frames and combo:
-            advance(s, 1)  # the frame that sees the release, so the next press starts clean
-        elif not frames:
-            time.sleep(0.08)
-    say("pressed " + " ".join(args) + (" (paused there; cart pause resumes)" if s.get("paused") else ""))
+            save_or_load(s, "SAVE_STATE" if what == "save" else "LOAD_STATE")
+    did = "pressed " + " ".join(args) if len(args) <= 12 else f"did {len(args)} steps"
+    if shots:
+        did += f" -> {shots[0]}" if len(shots) == 1 else f" -> {len(shots)} pictures in {folder}: {shots[0].name} to {shots[-1].name}"
+    say(did + (" (paused there; cart pause resumes)" if s.get("paused") else ""))
+
+
+def needs_touch(s):
+    if s["console"] != "ds":
+        die(f"a {s['console']} has no touch screen", "tap works on ds games")
+
+
+def cmd_tap(args):
+    """cart tap <x> <y>[:ms|:<n>f]: touch the ds's lower screen, 0 0 to 255 191"""
+    if len(args) != 2:
+        die("usage: cart tap <x> <y>[:ms|:<n>f]  (0 0 is the lower screen's top left, 255 191 its bottom right)")
+    _what, how = read_step(f"tap:{args[0]},{args[1]}")
+    x, y = how[-1]
+    s = session()
+    needs_touch(s)
+    hold(s, *how)
+    say(f"touched {x} {y}" + (" (paused there; cart pause resumes)" if s.get("paused") else ""))
 
 
 def cmd_pause(_args):
     s = session()
     send(s, "PAUSE_TOGGLE")
     s["paused"] = not s.get("paused")
-    SESSION.write_text(json.dumps(s))
+    write_session(s)
     say("paused" if s["paused"] else "running")
 
 
-def simple(cmd, msg, settle=0.0):
-    def f(_args):
-        s = session()
-        was_paused = s.get("paused") and cmd in ("SAVE_STATE", "LOAD_STATE")
-        if cmd == "LOAD_STATE" and not any(STATES.rglob(f"{glob_escape(s['name'])}.state")):
-            die("there's no save to load yet", "cart save")
-        if was_paused:
-            resume(s)  # retroarch drops save and load commands while paused
-        before = time.time()
-        send(s, cmd)
+def save_or_load(s, cmd):
+    """save or load the player's state, and return what to tell them."""
+    if s.get("headless"):
+        path = Path(ask(s, cmd))
         if cmd == "SAVE_STATE":
-            if not settled_state(before):
-                die("the emulator didn't write the save", "cart stop, then cart play")
-        else:
-            time.sleep(settle * (PSP_STATE_SETTLE if s["console"] in ("psp", "ps2") else 1))
-            send(s, "VERSION", reply=True)  # still answering, so the command didn't take it down
-        if was_paused:
-            hold_still(s)
-        say(msg)
-    return f
+            return "saved"
+        return "loaded" if STATES in path.parents else "loaded the save from the game window (headless has none yet)"
+    if cmd == "LOAD_STATE" and not any(STATES.rglob(f"{glob_escape(s['name'])}.state")):
+        die("there's no save to load yet", "cart save")
+    was_paused = s.get("paused")
+    resume(s)  # retroarch drops save and load commands while paused
+    before = time.time()
+    send(s, cmd)
+    if cmd == "LOAD_STATE":
+        settle(s)
+    elif not settled_state(before):
+        die("the emulator didn't write the save", "cart stop, then cart play")
+    if was_paused:
+        hold_still(s)
+    return "saved" if cmd == "SAVE_STATE" else "loaded"
+
+
+def settle(s, wait=0.5):
+    time.sleep(wait * (PSP_STATE_SETTLE if s["console"] in ("psp", "ps2") else 1))
+    send(s, "VERSION", reply=True)  # still answering, so the command didn't take it down
+
+
+def cmd_save(_args):
+    say(save_or_load(session(), "SAVE_STATE"))
+
+
+def cmd_load(_args):
+    say(save_or_load(session(), "LOAD_STATE"))
+
+
+def cmd_reset(_args):
+    s = session()
+    send(s, "RESET")
+    settle(s, 0)
+    say("reset")
 
 
 def memory_reply(r, verb):
@@ -1111,6 +1687,15 @@ def cmd_poke(args):
 
 
 def cmd_stop(_args):
+    """cart stop [--headless | --window]"""
+    if SIDE == HEADLESS:
+        if not stop_headless():
+            die("the game with no window won't close", "restart the computer if it's still there later")
+        lost = headless_log("LOST") if SESSION.exists() else None
+        SESSION.unlink(missing_ok=True)
+        say("stopped" + (" the game with no window; the open game window stays as it is" if window_open() else "")
+            + (f"; {lost}" if lost else ""))
+        return
     if stop_session():
         say("stopped")
     else:
@@ -1374,6 +1959,11 @@ def settled_state(before):
 
 def snapshot(s):
     """save a state one slot above the player's and return its path."""
+    if s.get("headless"):
+        send(s, "STATE_SLOT_PLUS")
+        state = Path(ask(s, "SAVE_STATE"))
+        send(s, "STATE_SLOT_MINUS")
+        return state
     was_paused = s.get("paused")
     resume(s)  # retroarch drops save and load commands while paused
     before = time.time()
@@ -1474,7 +2064,7 @@ def cmd_textures(args):
         if dest.exists():
             shutil.rmtree(dest)
         restart_in_place(s)
-        say("texture pack removed")
+        say("texture pack removed" + only_here())
         return
     if sub != "pack":
         die("usage: cart textures dump|pack|off [folder]")
@@ -1497,7 +2087,12 @@ def cmd_textures(args):
         if isinstance(alias, str) and re.fullmatch(r"[0-9a-f]{8,32}\.png", alias):
             shutil.copy(f, dest / alias)
     restart_in_place(s)
-    say(f"{len(changed)} texture{'s' if len(changed) != 1 else ''} swapped in {dest}")
+    say(f"{len(changed)} texture{'s' if len(changed) != 1 else ''} swapped in {dest}{only_here()}")
+
+
+def only_here():
+    """what to add when a change was made to the game with no window: the player's copy doesn't have it."""
+    return " (only in the game with no window; add --window with theirs open to put it there)" if SIDE == HEADLESS else ""
 
 
 def restart_in_place(s, before_boot=None):
@@ -1509,12 +2104,19 @@ def restart_in_place(s, before_boot=None):
         if not stop_session():
             die("the emulator is still quitting", "wait a few seconds, then retry")
         before_boot()
-    launch(s["rom"], s["console"])
-    time.sleep(2)
+    launch(s["rom"], s["console"], s.get("muted", False))
+    headless = s.get("headless")
+    if not headless:
+        time.sleep(2)
     s = session()
+    if headless:
+        ask(s, "RUN 120")  # as long as a windowed game gets
     send(s, "STATE_SLOT_PLUS")
-    send(s, "LOAD_STATE")
-    time.sleep(0.5 * PSP_STATE_SETTLE)
+    if headless:
+        ask(s, "LOAD_STATE")
+    else:
+        send(s, "LOAD_STATE")
+        time.sleep(0.5 * PSP_STATE_SETTLE)
     send(s, "STATE_SLOT_MINUS")
     return state
 
@@ -1550,6 +2152,74 @@ def cmd_sprite(args):
     if r.returncode or line.startswith("FAIL"):
         die(line.removeprefix("FAIL ") or "sprite failed")
     say(f"{line} in {folder}")
+
+
+def cmd_sheet(args):
+    """cart sheet <out.png> <picture or folder> ... [--labels] [--distinct] [--across <n>]"""
+    usage = "usage: cart sheet <out.png> <picture or folder> ... [--labels] [--distinct] [--across <n>]"
+    options = [a[2:] for a in args if a in ("--labels", "--distinct")]
+    args = [a for a in args if a not in ("--labels", "--distinct")]
+    across, args = take_option(args, "--across", usage)
+    if across is not None:
+        if not across.isdigit() or not int(across):
+            die(usage)
+        options.append(f"across={across}")
+    if len(args) < 2 or any(a.startswith("--") for a in args) or not args[0].lower().endswith(".png"):
+        die(usage)
+    out, pictures = Path(args[0]).resolve(), []
+    for a in args[1:]:
+        p = Path(a).resolve()
+        found = sorted(f for f in p.glob("*.png") if f != out and f.is_file()) if p.is_dir() else [p] if p.is_file() else []
+        if not found:
+            die(f"no pictures in {p}" if p.is_dir() else f"can't find {p}")
+        pictures += found
+    # a forgotten out.png would put the sheet over the first picture
+    if out.exists() and b"cart sheet" not in out.read_bytes()[:200]:
+        die(f"{out.name} is a picture already, not a sheet", "name the new sheet first, then the pictures")
+    if len(pictures) > 1000:
+        die(f"{len(pictures)} pictures are too many for one sheet", "make one per folder")
+    several = len({p.parent for p in pictures}) > 1
+    out.parent.mkdir(parents=True, exist_ok=True)
+    HOME.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="sheet-", dir=HOME) as tmp:
+        for i, p in enumerate(pictures):
+            shutil.copyfile(p, Path(tmp) / f"{i:04}.png")
+        (Path(tmp) / "labels.json").write_text(json.dumps([f"{p.parent.name}/{p.stem}" if several else p.stem for p in pictures]))
+        with put_back(out) as part:
+            r, line = run_kit("sheet.py", "/in", "/in/sheet.png", *options, mounts=[(tmp, "/in")])
+            if r.returncode or line.startswith("FAIL"):
+                die(line.removeprefix("FAIL ") or "sheet failed")
+            shutil.copyfile(Path(tmp) / "sheet.png", part)
+    say(f"{line} -> {out}")
+
+
+def cmd_character(args):
+    """cart character <who to replace> <new name> <art folder> [pokeplatinum folder]"""
+    if len(args) < 3:
+        die("usage: cart character <who to replace> <new name> <art folder> [pokeplatinum folder]")
+    who, name, art = args[0].lower().replace(" ", "_").replace("-", "_"), args[1], Path(args[2]).resolve()
+    game = Path(args[3] if len(args) > 3 else ".").resolve()
+    if not is_platinum(game):
+        die(f"{game.name} isn't a pokeplatinum folder", "run it inside one, or name the folder last")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .-]{0,9}", name):
+        die(f"{name!r} won't fit as a name", "1 to 10 letters, numbers, spaces, dots or dashes")
+    species = game / "res" / "pokemon" / who
+    if not re.fullmatch(r"[a-z0-9_]+", who) or not (species / "data.json").is_file():
+        die(f"there's no character called {args[0]}", f"use a folder name from {game / 'res' / 'pokemon'}")
+    icons = species.parent / ".shared" / "pl_poke_icon.pal"
+    if not inside(species, game) or not inside(icons, game) or not icons.is_file():
+        die(f"{who} or the shared icon colours aren't in {game.name} itself", "use a fresh clone of the project")
+    missing = [f"{side}.png" for side in ("front", "back") if not (art / f"{side}.png").is_file()]
+    if missing:
+        die(f"{art.name} has no {' or '.join(missing)}", "front and back share their colours, so both go in together")
+    # the new files get made in here and then moved over the old ones, and it goes away however this ends
+    with tempfile.TemporaryDirectory(prefix=".cart-", dir=species) as made:
+        r, line = run_kit("character.py", name, "/art", f"/pokemon/{who}", "/icons.pal", Path(made).name,
+                          mounts=[(art, "/art:ro"), (species, f"/pokemon/{who}"),
+                                  (icons, "/icons.pal:ro")])
+    if r.returncode or line.startswith("FAIL"):
+        die(line.removeprefix("FAIL ") or "character failed")
+    say(line)
 
 
 def sound_target(args):
@@ -1646,6 +2316,100 @@ def cmd_words(args):
     meta["path"] = str(src)  # rewrite needs the real game, wherever it lives
     (out / "words.json").write_text(json.dumps(meta) + "\n")
     say(f"{line} -> {out / 'words.txt'}")
+
+
+NOT_TEXT = {"id", "key", "label", "labels", "file", "fileName", "fileType"}
+AN_ID = re.compile(r"[A-Za-z0-9]*_[A-Za-z0-9_]*")
+
+
+def json_text(x):
+    """every string in a project's json that a player could read. a list of strings is one text cut into lines."""
+    if isinstance(x, dict):
+        # the same text in several languages: only the one the build uses
+        for k, v in ({"en": x["en"]} if {"en", "fr"} <= set(x) else x).items():
+            if k not in NOT_TEXT:
+                yield from json_text(v)
+    elif isinstance(x, list):
+        if x and all(isinstance(v, str) for v in x):
+            x = [v for v in x if not AN_ID.fullmatch(v)]
+            # lines that end themselves join up. anything else is a plain list
+            yield from ["".join(x)] if any(v.endswith(("\n", "\r", "\f")) for v in x[:-1]) else x
+        else:
+            for v in x:
+                yield from json_text(v)
+    elif isinstance(x, str) and not AN_ID.fullmatch(x):
+        yield x
+
+
+def readable(folder):
+    """(file, text) for each text in a source project, a folder of json, or a cart words folder."""
+    if folder.is_file():
+        files, folder = [folder], folder.parent
+    else:
+        top = folder / "res" if is_platinum(folder) else folder
+        files = sorted(f for f in top.rglob("*") if (f.suffix == ".json" or f.name == "words.txt") and f.is_file() and not f.is_symlink())
+    for f in files:
+        name = f.relative_to(folder)
+        if any(part.startswith(".") or part == "build" for part in name.parts[:-1]) or f.name in ("words.json", "cartridge.json"):
+            continue
+        text = f.read_text(encoding="utf-8", errors="replace")
+        if f.suffix == ".json":
+            try:
+                yield from ((name, line) for line in json_text(json.loads(text)))
+            except (ValueError, RecursionError):
+                die(f"{name} isn't valid json", "fix it first, the build needs it too")
+        else:
+            yield from ((name, line.split("\t", 1)[-1]) for line in text.splitlines() if not line.startswith("#"))
+
+
+def shown(text):
+    """a text on one line, without its {codes}."""
+    return " ".join(re.sub(r"\{[^}]*\}|\\[nrtf]", " ", text).split())
+
+
+def plain(text):
+    """text the way a search wants it: no accents or capitals either."""
+    text = unicodedata.normalize("NFKD", shown(text).replace("\u2019", "'"))
+    return "".join(c for c in text if not unicodedata.combining(c)).casefold()
+
+
+def around(text, at, room=60):
+    """the part of a text near letter number `at` of its plain form."""
+    text, start = shown(text), 0
+    while start < len(text) and len(plain(text[:start + 1])) <= at:
+        start += 1
+    a, b = max(start - room, 0), start + room
+    return ("..." if a else "") + text[a:b] + ("..." if b < len(text) else "")
+
+
+def cmd_leftovers(args):
+    """cart leftovers <project or folder> <word> ...: text a player can read that still has one of these words"""
+    if len(args) < 2:
+        die('usage: cart leftovers <project or folder> <word> ["two words"] ...')
+    folder = Path(args[0]).resolve()
+    if not folder.exists():
+        die(f"can't find {folder}")
+    words = [w for w in map(plain, args[1:]) if w]
+    if not words:
+        die("say which words to look for", 'cart leftovers my-game "old hero" "old town"')
+    want = re.compile(r"(?<![^\W_])(?:" + "|".join(map(re.escape, words)) + r")(?:'?s|es)?(?![^\W_])")
+    seen, hits = 0, []
+    for name, text in readable(folder):
+        seen += 1
+        hit = want.search(plain(text))
+        if hit:
+            hits.append((name, shown(text), around(text, hit.start())))
+    if not seen:
+        die(f"{folder.name} has no text cart can read", "name a source project, or a folder cart words made from a game file")
+    if not hits:
+        say(f"none left in {seen} texts")
+        return
+    full = HOME / "leftovers.txt"
+    HOME.mkdir(parents=True, exist_ok=True)
+    full.write_text("".join(f"{name}: {text}\n" for name, text, _near in hits), encoding="utf-8")
+    files = len({name for name, _text, _near in hits})
+    say(f"{len(hits)} text{'s' if len(hits) != 1 else ''} in {files} file{'s' if files != 1 else ''}: "
+        + " | ".join(f"{name}: {near}" for name, _text, near in hits[:20]) + (f" | ...all in {full}" if len(hits) > 20 else ""))
 
 
 def cmd_rewrite(args):
@@ -1803,7 +2567,7 @@ def mark_session(key, value):
     s = read_json(SESSION, None)
     if isinstance(s, dict):
         s[key] = value
-        SESSION.write_text(json.dumps(s))
+        write_session(s)
 
 
 def cmd_listen(args):
@@ -1811,8 +2575,28 @@ def cmd_listen(args):
     so presses can go in while it records"""
     secs = float(args[0]) if args and args[0].replace(".", "", 1).isdigit() else 10.0
     s = session()
-    rec = HOME / "records"
+    rec = SIDE / "records"
     rec.mkdir(parents=True, exist_ok=True)
+    out = Path(args[-1]).resolve() if args and args[-1].lower().endswith(".wav") else \
+        Path(s["rom"]).resolve().with_name(f"{s['name']} listen.wav")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if s.get("headless"):  # it writes the wav itself
+        clip = rec / f"headless-{os.getpid()}.wav"
+        try:
+            ask(s, f"RECORD {secs:g} {clip}")
+            try:
+                time.sleep(secs)
+            finally:
+                ended = send(s, "RECORD", reply=True, quiet=True) or "RECORD -1 the emulator stopped answering"
+            if ended.startswith("RECORD -1 "):
+                die(ended.removeprefix("RECORD -1 "))
+            if clip.stat().st_size <= 44:  # only a header
+                die("the game is paused, so there was nothing to hear", "cart pause, then cart listen again")
+            deliver(clip, out)
+        finally:
+            clip.unlink(missing_ok=True)
+        say(f"recorded {secs:g}s -> {out}")
+        return
     if s.get("recording"):
         # a listen killed between its two toggles left retroarch recording; switch that one off first
         # so this one's toggles line up
@@ -1840,9 +2624,6 @@ def cmd_listen(args):
                 break
     if not clip:
         die("the emulator didn't record anything", f"read {HOME / 'retroarch.log'}")
-    out = Path(args[-1]).resolve() if args and args[-1].lower().endswith(".wav") else \
-        Path(s["rom"]).resolve().with_name(f"{s['name']} listen.wav")
-    out.parent.mkdir(parents=True, exist_ok=True)
     r = docker_run(TOOLS, X86, [(rec, "/rec"), (out.parent, "/out")], "ffmpeg", "-v", "error", "-y",
                    "-i", f"/rec/{clip.name}", "-vn", "-c:a", "pcm_s16le", f"/out/{out.name}")
     if r.returncode or not out.exists():
@@ -2015,7 +2796,7 @@ def cmd_freeze(args):
         else:
             frozen.clear()
         restart_in_place(s, lambda: write_cheats(s, rec))
-        say("unfrozen" + (f": {' '.join(frozen)} still pinned" if frozen else ""))
+        say("unfrozen" + (f": {' '.join(frozen)} still pinned" if frozen else "") + only_here())
         return
     if len(args) < 2:
         die("usage: cart freeze <address>[:1|2|4] <value>")
@@ -2033,7 +2814,7 @@ def cmd_freeze(args):
         die(str(e), "use an address cart find printed")
     frozen[f"0x{a:08X}:{size}"] = v
     restart_in_place(s, lambda: write_cheats(s, rec))
-    say(f"0x{a:08X} pinned at {v}")
+    say(f"0x{a:08X} pinned at {v}{only_here()}")
 
 
 def cmd_cheats(args):
@@ -2053,7 +2834,7 @@ def cmd_cheats(args):
         rom, console = Path(s["rom"]), s["console"]
     if console not in cheats.SYSTEMS:
         die(f"libretro's database has no {console} cheats", "cart find works on any console")
-    db = CHEATS / "db"
+    db = CHEAT_DB
     try:
         name = cheats.match(cheats.listing(db, console), rom, psp_disc_id(rom) if console == "psp" else None)
         if not name:
@@ -2101,17 +2882,17 @@ def cmd_cheats(args):
             if args[0] == "off" and entry in on:
                 on.remove(entry)
     restart_in_place(s, lambda: write_cheats(s, rec))
-    say(("on: " + " | ".join(c["desc"] for c in on)) if on else "all cheats off")
+    say(("on: " + " | ".join(c["desc"] for c in on) if on else "all cheats off") + only_here())
 
 
 COMMANDS = {
     "setup": cmd_setup, "doctor": cmd_doctor, "new": cmd_new, "build": cmd_build,
-    "play": cmd_play, "look": cmd_look, "press": cmd_press,
-    "save": simple("SAVE_STATE", "saved", 0.5), "load": simple("LOAD_STATE", "loaded", 0.5),
-    "reset": simple("RESET", "reset"), "pause": cmd_pause,
+    "play": cmd_play, "look": cmd_look, "press": cmd_press, "tap": cmd_tap,
+    "save": cmd_save, "load": cmd_load, "reset": cmd_reset, "pause": cmd_pause,
     "peek": cmd_peek, "poke": cmd_poke, "stop": cmd_stop, "handheld": cmd_handheld,
     "unpack": cmd_unpack, "repack": cmd_repack, "rip": cmd_rip, "grab": cmd_grab,
-    "textures": cmd_textures, "paint": cmd_paint, "sprite": cmd_sprite,
+    "textures": cmd_textures, "paint": cmd_paint, "sprite": cmd_sprite, "sheet": cmd_sheet,
+    "character": cmd_character, "formats": cmd_formats, "leftovers": cmd_leftovers,
     "sfx": cmd_sfx, "song": cmd_song, "sounds": cmd_sounds, "dub": cmd_dub,
     "listen": cmd_listen,
     "words": cmd_words, "rewrite": cmd_rewrite, "upscale": cmd_upscale,
@@ -2119,8 +2900,8 @@ COMMANDS = {
     "find": cmd_find, "freeze": cmd_freeze, "cheats": cmd_cheats,
 }
 
-# commands that touch the one running emulator; two at once would kill or talk over each other
-SESSION_COMMANDS = {"play", "look", "press", "save", "load", "reset", "pause", "peek", "poke", "stop", "grab",
+# commands that touch a running emulator; two at once on the same one would kill or talk over each other
+SESSION_COMMANDS = {"play", "look", "press", "tap", "save", "load", "reset", "pause", "peek", "poke", "stop", "grab",
                     "textures", "find", "freeze", "cheats"}
 
 
@@ -2165,10 +2946,15 @@ if __name__ == "__main__":
     if not IS_WIN:
         signal.signal(signal.SIGHUP, stopped)
     try:
+        args = sys.argv[2:]
+        if name in SESSION_COMMANDS or name == "listen":
+            if IS_WIN and "--headless" in args:
+                die("playing with no window doesn't work on Windows yet", "cart play --mute")
+            args = pick_side(name, args)
         if name in SESSION_COMMANDS:
-            with_session_lock(COMMANDS[name], sys.argv[2:], name)
+            with_session_lock(COMMANDS[name], args, name)
         else:
-            COMMANDS[name](sys.argv[2:])
+            COMMANDS[name](args)
     except KeyboardInterrupt:
         stopped(signal.SIGINT, None)
     except OSError as e:

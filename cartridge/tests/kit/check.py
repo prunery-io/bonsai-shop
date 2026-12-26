@@ -1,6 +1,8 @@
 """end-to-end check of cart's live-game commands on each console's starter. runs on the host.
 
-usage: python3 tests/kit/check.py [ds] [ps1] [psp] [ps2]   (default: ds ps1 psp, plus ps2 with a bios)
+usage: python3 tests/kit/check.py [--headless] [ds] [ps1] [psp] [ps2]   (default: ds ps1 psp, plus ps2 with a bios)
+
+--headless runs the same checks with no window. without it, game windows open and take the focus.
 
 per console it makes the starter with the square's x moved to a global, plays it, then checks:
   frames   right:<n>f moves x by exactly n * SPEED, twice in a row
@@ -9,7 +11,7 @@ per console it makes the starter with the square's x moved to a global, plays it
   freeze   cart freeze pins x while the square is pushed, read after one cheat refresh (not ps2)
   expect   cart poke --expect refuses a wrong guess (ds and ps1)
 every check also runs a control that has to fail (a wrong step count, a blank frame, a wrong guess), so a
-checker that passes everything gets caught. RetroArch's process count has to end where it started.
+checker that passes everything gets caught. the emulators' process count has to end where it started.
 """
 import os
 import re
@@ -29,6 +31,7 @@ BOOT_WAIT = {"ds": 2, "ps1": 3, "psp": 4, "ps2": 8}
 # PPSSPP rewrites cheats every 77ms, so a pushed value drifts for up to 4 frames before the next write.
 # Reading after 5 frames with no input always lands after one; the other cores rewrite every frame
 CHEAT_REFRESH = "wait:5f"
+HEADLESS = "--headless" in sys.argv
 failures = []
 
 
@@ -49,7 +52,7 @@ def check(console, name, good, detail=""):
 def ghosts():
     if os.name == "nt":
         return 0
-    r = subprocess.run(["pgrep", "-if", "retroarch"], capture_output=True, text=True, check=False)
+    r = subprocess.run(["pgrep", "-if", "retroarch|headless.py"], capture_output=True, text=True, check=False)
     return len(r.stdout.split())
 
 
@@ -74,7 +77,7 @@ def run(console, work):
     text = re.sub(r"\n(\s+)int x = (\(.*?\)) / 2, y = (\(.*?\)) / 2;", r"\n\1x = \2 / 2; y = \3 / 2;", text, count=1)
     src.write_text(text.replace("\nint main(void)", "\nvolatile int x, y;\n\nint main(void)", 1))
     cart("build", game)
-    cart("play", game / GAME[console])
+    cart("play", "--headless" if HEADLESS else "--mute", game / GAME[console])
     time.sleep(BOOT_WAIT[console])
     try:
         cart("find", "start")
@@ -116,11 +119,13 @@ def run(console, work):
         check(console, "frames control", addr not in x_rows(cart("find", f"+{3 * speed + 1}")),
               "an off-by-one step still matched")
     finally:
-        cart("stop", ok=False)
+        cart("stop", "--headless" if HEADLESS else "--window", ok=False)
 
 
 def main():
-    consoles = sys.argv[1:] or ["ds", "ps1", "psp"] + (["ps2"] if "ps2 bios" not in cart("doctor", ok=False) else [])
+    consoles = [a for a in sys.argv[1:] if a != "--headless"]
+    if not consoles:
+        consoles = ["ds", "ps1", "psp"] + (["ps2"] if "ps2 bios" not in cart("doctor", ok=False) else [])
     before = ghosts()
     with tempfile.TemporaryDirectory(prefix="cartkit-") as tmp:
         for c in consoles:
