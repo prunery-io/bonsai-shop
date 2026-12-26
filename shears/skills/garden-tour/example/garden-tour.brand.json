@@ -1,0 +1,89 @@
+{
+  "name": "Kiln",
+  "logo": "logo.svg",
+  "icons": {
+    "kiln": "icon.svg"
+  },
+  "font": {
+    "family": "Georgia"
+  },
+  "radius": "22px",
+  "themes": [
+    {
+      "id": "clay",
+      "label": "Clay",
+      "colors": {
+        "light": {
+          "bg": "#fbf3ea",
+          "ink": "#33211a",
+          "mute": "#6f574c",
+          "primary": "#b4472b",
+          "flame": "#e8a33d"
+        },
+        "dark": {
+          "bg": "#1c1310",
+          "ink": "#f6e7dc",
+          "mute": "#b79c8e",
+          "primary": "#f08a5d",
+          "flame": "#ffc46b"
+        }
+      }
+    },
+    {
+      "id": "celadon",
+      "label": "Celadon",
+      "colors": {
+        "light": {
+          "bg": "#eef4ee",
+          "ink": "#1c2b25",
+          "mute": "#51655b",
+          "primary": "#2f7359",
+          "flame": "#c98a2b"
+        },
+        "dark": {
+          "bg": "#0f1714",
+          "ink": "#e2efe8",
+          "mute": "#93a99e",
+          "primary": "#7cc7a5",
+          "flame": "#f0bd6a"
+        }
+      }
+    }
+  ],
+  "screens": {
+    "iphone/kiln/home": {
+      "name": "Home",
+      "alt": "Kiln's home screen: 412 degrees and cooling, with a shelf of three pieces",
+      "themes": {
+        "clay": {
+          "light": "screens/phone-home.webp",
+          "dark": "screens/phone-home-dark.webp"
+        },
+        "celadon": {
+          "light": "screens/phone-home-celadon.webp",
+          "dark": "screens/phone-home-celadon-dark.webp"
+        }
+      }
+    },
+    "iphone/kiln/start": {
+      "name": "Start a firing",
+      "alt": "Bisque or glaze, and a graph of how it heats",
+      "themes": {
+        "clay": {
+          "light": "screens/phone-start.webp",
+          "dark": "screens/phone-start-dark.webp"
+        }
+      }
+    },
+    "iphone/kiln/firing": {
+      "name": "Firing",
+      "alt": "A glaze firing at 24 degrees and heating",
+      "themes": {
+        "clay": {
+          "light": "screens/phone-fire.webp",
+          "dark": "screens/phone-fire-dark.webp"
+        }
+      }
+    }
+  }
+}

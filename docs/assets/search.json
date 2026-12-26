@@ -1,0 +1,1073 @@
+[
+{
+"url": "cartridge/commands",
+"plugin": "Cartridge",
+"page": "Commands",
+"heading": "Commands",
+"text": "Every cart command, for running Cartridge yourself. Claude runs the same commands when you talk to it. Each command prints a single line: what happened, or what broke and the command that fixes it. Run cart on its own for the list and cart doctor to check your setup."
+},
+{
+"url": "cartridge/commands#setup",
+"plugin": "Cartridge",
+"page": "Commands",
+"heading": "Setup",
+"text": "Command What it does cart setup Installs or checks everything Cartridge needs. Safe to rerun cart doctor Checks the setup and names anything missing"
+},
+{
+"url": "cartridge/commands#making-and-playing",
+"plugin": "Cartridge",
+"page": "Commands",
+"heading": "Making and Playing",
+"text": "Command What it does cart new <ds|ps1|psp|ps2> <name> Starts a project from that console's starter cart build [folder] Builds the game cart play [folder or game file] Builds if needed and runs it in RetroArch. --mute keeps the sound off cart play --headless [folder or game file] The same with no window or sound, even while a game window is open. macOS and Linux cart look Saves a screenshot to ~/.cartridge/look.png cart look --check Prints drawing, blank or same frame, with no image cart press right:800 cross Holds right for 800 ms, then taps cross. a+b presses together cart press right:10f Holds right for exactly 10 frames, then stays paused cart press a wait:500 look tap:128,96 save Runs several steps in one go. Steps can also be look, look:name, tap:x,y, save and load, and cart press - < steps.txt reads a long list cart tap <x> <y> Touches the DS lower screen, 0 0 to 255 191. Takes:ms or:10f like a press cart pause Pauses, or resumes after a frame-exact press cart save / cart load Saves or loads a state cart reset / cart stop Restarts or closes the game cart sheet <out.png> <pictures or folders> Puts pictures on one sheet. --labels names them, --distinct leaves out blanks and repeats, --across 4 sets the row cart sprite <png> [WxH] [colors] Turns a PNG into a header the game can draw cart sfx <kind> [number] Generates a sound effect: coin, jump, laser, explosion, powerup, hit or blip cart song <file.txt> Turns a song written as text into music"
+},
+{
+"url": "cartridge/commands#modding",
+"plugin": "Cartridge",
+"page": "Commands",
+"heading": "Modding",
+"text": "Command What it does cart unpack <game> [folder] Unpacks a.nds,.cue,.bin or.iso into its files cart repack <folder> Rebuilds it as <name>-mod cart rip <game> [folder] Exports the game's art to PNG folders cart grab [folder] Captures the art loaded in the running game cart paint <art folder> Puts edited PNGs back into a -mod copy cart textures dump / pack / off PSP texture packs: dump what's on screen, install edits, remove them cart upscale bundle <folder> [2|4] Packages textures with a prompt for an image model cart upscale take <zip or folder> Checks what came back and keeps the good ones cart sounds <game> [folder] Exports sound and music as WAV cart dub <sound folder> [new game] Puts changed WAVs back cart listen [seconds] [file.wav] Records what the running game sounds like cart words <game> find \"text\" Finds where text is stored cart words <game> [folder] Exports the game's text to words.txt cart rewrite <words folder> Puts edited text back cart videos <game> [folder] Exports movies as MP4 cart splice <video folder> [new game] Puts edited clips back at the original length cart character <who> <new name> <art folder> [game folder] Puts drawn art and a new name on a character, in a supported game you build from source cart formats [project folder] Compares changed pictures and sounds with git's copy and names any in another format cart leftovers <folder> <words> Lists text a player can read that still has those words. Takes a source project or a cart words folder A look step saves numbered pictures to ~/.cartridge/looks, which starts over each time. --to <folder> keeps them somewhere else. After cart play --headless, commands go to that game until cart stop --headless. Add --window to any of them to reach the game window instead. A headless game keeps everything it writes in ~/.cartridge/headless: pictures, saves, cheats, freezes and texture packs."
+},
+{
+"url": "cartridge/commands#memory-and-cheats",
+"plugin": "Cartridge",
+"page": "Commands",
+"heading": "Memory and Cheats",
+"text": "Command What it does cart find <number> Searches memory for a value, then narrows on each new number cart find start Starts a search from every address, for a value you can't see cart find less|more|same|changed|+n|-n Narrows by how the value moved cart find new <number> Starts the search over cart freeze <address>:<size> <value> Pins a value. cart freeze lists them, cart freeze off [address] releases cart cheats [game file] Lists known cheats for the running game or a file cart cheats on <n> / off [n] Switches cheats on or off cart peek <address> <bytes> Reads memory. DS and PS1 cart poke <address> <bytes> --expect <bytes> Writes memory only if the current bytes match. DS and PS1"
+},
+{
+"url": "cartridge/commands#handheld",
+"plugin": "Cartridge",
+"page": "Commands",
+"heading": "Handheld",
+"text": "Command What it does cart handheld play [folder or game file] Copies the game to the handheld and starts it cart handheld look Screenshots the handheld cart handheld press <buttons> Presses buttons on the handheld cart handheld stop Closes the game on the handheld"
+},
+{
+"url": "cartridge/handheld",
+"plugin": "Cartridge",
+"page": "Handheld",
+"heading": "Handheld",
+"text": "Play a Cartridge game on an Android handheld that runs RetroArch, such as a Miyoo Flip, Retroid or Odin."
+},
+{
+"url": "cartridge/handheld#send-it-over",
+"plugin": "Cartridge",
+"page": "Handheld",
+"heading": "Send It Over",
+"text": "Play on a handheld"
+},
+{
+"url": "cartridge/handheld#what-it-needs",
+"plugin": "Cartridge",
+"page": "Handheld",
+"heading": "What It Needs",
+"text": "USB debugging: Turn it on in the handheld's Settings, under Developer options, and plug it in over USB. RetroArch and the core: The handheld needs RetroArch and the core for the console: melonDS DS for DS, PCSX ReARMed for PS1 and PPSSPP for PSP. Get a missing core in RetroArch under Online Updater, then Core Downloader."
+},
+{
+"url": "cartridge/handheld#things-to-say",
+"plugin": "Cartridge",
+"page": "Handheld",
+"heading": "Things to Say",
+"text": "Say What happens \"Put it on my handheld\" The game is copied over and started \"What's it showing?\" Claude reads the handheld's screen \"Press start on it\" Buttons get pressed on the handheld \"Close it\" The game stops on the handheld"
+},
+{
+"url": "cartridge/handheld#questions",
+"plugin": "Cartridge",
+"page": "Handheld",
+"heading": "Questions",
+"text": "It opens to RetroArch's menu instead of the game. The core for that console isn't on the handheld. Download it in RetroArch, then try again. It runs on my computer but chugs on the handheld. The handheld is slower. Ask Claude to do less each frame, with fewer objects or smaller redraws."
+},
+{
+"url": "cartridge/how-it-works",
+"plugin": "Cartridge",
+"page": "How It Works",
+"heading": "How It Works",
+"text": "What Cartridge runs under the hood, and what it will never do with your games."
+},
+{
+"url": "cartridge/how-it-works#the-pieces",
+"plugin": "Cartridge",
+"page": "How It Works",
+"heading": "The Pieces",
+"text": "Toolchains run in Docker: Pinned by digest, so every platform produces the same builds. Games run in RetroArch: One core per console and a config of their own, so your existing RetroArch setup stays as it is. Claude checks its work without a window: The same emulator core runs in the background with no window or sound. It can run while you play, and never touches your window or your saves. It starts from a copy of your in-game save. On Windows it plays muted in a window. Memory tools read save states: Value searches pull the console's memory out of a save state, which is why they work on every emulator. Your files stay untouched: Every put-back writes a new -mod copy next to the original. RetroArch listens on your network: While a game runs, its virtual gamepad port, and on Windows its command port, accept connections from other machines on the same network. Play on a network you trust. Changes are verified: Emulator cores are hash-locked on their first download. Test programs check every save state layout, and each check has a control that has to fail. DS PS1 PSP PS2 Emulator core melonDS DS PCSX ReARMed PPSSPP LRPS2 Toolchain BlocksDS PSn00bSDK pspdev ps2dev"
+},
+{
+"url": "cartridge/how-it-works#troubleshooting",
+"plugin": "Cartridge",
+"page": "How It Works",
+"heading": "Troubleshooting",
+"text": "A failed command prints its own fix. For anything else, FIXES.md lists every known problem with its cause and fix, and Claude checks it whenever something breaks. GAMES.md tracks which commercial games have been tried and what worked on each."
+},
+{
+"url": "cartridge/how-it-works#your-games-your-copies",
+"plugin": "Cartridge",
+"page": "How It Works",
+"heading": "Your Games, Your Copies",
+"text": "Cartridge is for making your own games and modifying copies of games you own. It ships no games. It never downloads games, BIOS files or keys, and the repository holds no copyrighted game data. It doesn't decrypt anything. Encrypted files inside a game are skipped and reported. Modified games are written as new files next to the originals. To share a mod, share a patch. Nintendo DS is a trademark of Nintendo. PlayStation, PS1, PSP and PlayStation 2 are trademarks of Sony Interactive Entertainment. Cartridge isn't affiliated with or endorsed by either company."
+},
+{
+"url": "cartridge/how-it-works#credits",
+"plugin": "Cartridge",
+"page": "How It Works",
+"heading": "Credits",
+"text": "None of these projects are bundled with Cartridge. Toolchains arrive as Docker images, and emulator cores come from the libretro buildbot during setup. The full list with licenses is in the README. Emulation: RetroArch, melonDS DS, PCSX ReARMed, PPSSPP, LRPS2 and PCSX2. Toolchains: BlocksDS, maxmod, PSn00bSDK, pspdev, ps2dev and gsKit. Files and media: ndspy, FFmpeg, x264, 7-Zip and xorriso. Cheats: libretro-database. Sound effects: Follow sfxr and its classic presets, Copyright (c) 2007 Tomas Pettersson, MIT License. Inspiration: romdev, emucap and the DuckStation Claude plugin, whose work with agents inside emulators inspired the memory search, frame-exact input and guarded writes."
+},
+{
+"url": "cartridge/how-it-works#license",
+"plugin": "Cartridge",
+"page": "How It Works",
+"heading": "License",
+"text": "Copy it, change it and use it anywhere. You can't sell Cartridge, or sell something that's mostly Cartridge. The games you make with it are yours. The full terms are in its LICENSE: MIT with the Commons Clause."
+},
+{
+"url": "cartridge/",
+"plugin": "Cartridge",
+"page": "Cartridge",
+"heading": "Cartridge",
+"text": "A Claude Code plugin for making and modding Nintendo DS, PlayStation, PSP and PlayStation 2 games by talking to Claude."
+},
+{
+"url": "cartridge/#talk-about-the-game",
+"plugin": "Cartridge",
+"page": "Cartridge",
+"heading": "Talk About the Game",
+"text": "Tell Claude the jump feels floaty, and it changes the code, rebuilds the game, plays it in an emulator and looks at the screen to check. Hand it a copy of a game you own and ask for infinite lives, a new title theme or your own art on the main character. Under the hood it's one command line tool, cart, that knows every toolchain, emulator and file format involved. Make games: Start a homebrew game for DS, PS1, PSP or PS2 from a small working project. Bring a PNG and it becomes a sprite; describe a sound or a tune and it gets generated. Play and test: Games run in RetroArch. Claude presses buttons, takes screenshots, and saves and loads states. Mod games you own: Pull out art, text, sound, music and video, edit them anywhere, and get a modified copy back. Find values: Lives, health or money, narrowed down as they change in the game. Works on every console. Cheats and freezes: Switch on a game's known cheats, or pin any value you found. Upscale textures: An image model redraws textures in more detail, and any result that changes the art is rejected. Handhelds: Play on an Android handheld that runs RetroArch, straight over USB."
+},
+{
+"url": "cartridge/#requirements",
+"plugin": "Cartridge",
+"page": "Cartridge",
+"heading": "Requirements",
+"text": "Claude Code: In the terminal, or the Code tab of the Claude desktop app. A computer: macOS with Homebrew, Windows 10 or 11 with winget (experimental), or x86_64 Linux with Docker Engine and RetroArch from your package manager. Disk space: About 5 GB for Docker, RetroArch and the toolchains. A PS2 BIOS: Only for PS2 games, dumped from your own console. It can't be downloaded or shared."
+},
+{
+"url": "cartridge/#install",
+"plugin": "Cartridge",
+"page": "Cartridge",
+"heading": "Install",
+"text": "In Claude Code, run these two commands: /plugin marketplace add prunery-io/bonsai-shop /plugin install cartridge@bonsai-shop Or from a terminal: claude plugin install cartridge --marketplace prunery-io/bonsai-shop"
+},
+{
+"url": "cartridge/#set-up",
+"plugin": "Cartridge",
+"page": "Cartridge",
+"heading": "Set Up",
+"text": "Say set me up. On macOS and Windows, setup installs Docker Desktop, RetroArch, the emulator cores and the toolchains. On Linux it checks for Docker and RetroArch, prints the install command for your distro if one is missing, then fetches the rest itself. Set up Cartridge"
+},
+{
+"url": "cartridge/#make-something",
+"plugin": "Cartridge",
+"page": "Cartridge",
+"heading": "Make Something",
+"text": "Say what you want in plain words. The project Claude makes is a regular folder of C code, so you can open it and edit it too. Make a game"
+},
+{
+"url": "cartridge/#what-works-where",
+"plugin": "Cartridge",
+"page": "Cartridge",
+"heading": "What Works Where",
+"text": "DS PS1 PSP PS2 Make games Yes Yes Yes Yes, without the sprite and sound helpers Art, text and sound Yes Yes Yes Art and files Video Export only Yes Yes No Texture packs No No Yes In standalone PCSX2 Find values Yes Yes Yes Yes Freeze and cheats Yes Yes Yes No Needs a BIOS No No No Yes Mods are tested in emulators. They aren't checked on real consoles."
+},
+{
+"url": "cartridge/#update-and-uninstall",
+"plugin": "Cartridge",
+"page": "Cartridge",
+"heading": "Update and Uninstall",
+"text": "claude plugin marketplace update bonsai-shop claude plugin update cartridge@bonsai-shop claude plugin uninstall cartridge@bonsai-shop Emulator cores, config, save states and screenshots live in ~/.cartridge. Delete that folder to remove them too."
+},
+{
+"url": "cartridge/making",
+"plugin": "Cartridge",
+"page": "Making Games",
+"heading": "Making Games",
+"text": "Start a homebrew game and shape it by describing how it should play."
+},
+{
+"url": "cartridge/making#start-a-game",
+"plugin": "Cartridge",
+"page": "Making Games",
+"heading": "Start a Game",
+"text": "Name the console and the game: make me a DS game called starfall. Claude creates a project from the starter for that console and runs it in RetroArch. Make a game"
+},
+{
+"url": "cartridge/making#things-to-say",
+"plugin": "Cartridge",
+"page": "Making Games",
+"heading": "Things to Say",
+"text": "Say What happens \"Make me a DS game called starfall \" A starter project is created and running \"It feels floaty\" or \"Make it harder\" The numbers behind the feel get tuned \"Use this picture as the player\" The PNG becomes a sprite the game can draw \"Add a coin sound\" or \"Make some music for it\" The sound or song is generated and wired in \"Hold right for a second and show me\" Buttons get pressed and you get a screenshot \"Save this moment\" or \"Go back\" A save state is made or loaded"
+},
+{
+"url": "cartridge/making#the-loop",
+"plugin": "Cartridge",
+"page": "Making Games",
+"heading": "The Loop",
+"text": "Claude runs the same loop for every change you ask for. Claude changes the code, usually a number in the // tuning block at the top of the main source file. It rebuilds the game and runs it out of sight, or in a window when you ask to try it. A build error comes back with the compiler's message, and Claude fixes it without asking. When the change is visible, it presses buttons and looks at the screen once. It replies in game terms, like \"jump is floatier, hang time about doubled\"."
+},
+{
+"url": "cartridge/making#feel-words",
+"plugin": "Cartridge",
+"page": "Making Games",
+"heading": "Feel Words",
+"text": "Claude maps how a game feels to the numbers behind it, changing one or two by about a quarter to a half each round. Floaty or heavy: Gravity and jump strength. Slippery or sticky: Acceleration and friction. Sluggish or twitchy: Speed and input delay. Too hard or too easy: Enemy speed, damage and spawn rate."
+},
+{
+"url": "cartridge/making#art-sound-and-music",
+"plugin": "Cartridge",
+"page": "Making Games",
+"heading": "Art, Sound and Music",
+"text": "Sprites: Bring a PNG and say what it's for. It becomes a header file the game includes, with a preview image to check. Sound effects: Coin, jump, laser, explosion, powerup, hit and blip, each with variations. Ask for another one for a different take on the same sound. Music: Describe the tune, or write it yourself as text. Images, sounds and music you bring go in as they are. When Claude makes art itself, it makes original characters."
+},
+{
+"url": "cartridge/making#writing-a-song",
+"plugin": "Cartridge",
+"page": "Making Games",
+"heading": "Writing a Song",
+"text": "A song is a text file with up to four lines. One step is a 16th note,. is a rest, - holds the note and | is only there for reading. tempo 120 lead square: C5. E5. G5 - -. | E5. C5. D5 - -. bass saw: C3 -.. G2 -.. | A2 -.. F2 -.. drums: k. h. s. h. | k. h k s. h h Lines can be square, saw, triangle or noise, or a line called drums using k, s and h. A shorter line repeats under the longer ones."
+},
+{
+"url": "cartridge/making#console-limits",
+"plugin": "Cartridge",
+"page": "Making Games",
+"heading": "Console Limits",
+"text": "Console Screen Worth knowing DS 256x192, two screens The top screen is the main one. Built on libnds through BlocksDS PS1 320x240 No floating point unit and 2 MB of RAM, so keep floats out of hot loops PSP 480x272 Colors are written 0xAABBGGRR PS2 640x448 Needs a BIOS. No sprite, sound or music helpers yet"
+},
+{
+"url": "cartridge/memory",
+"plugin": "Cartridge",
+"page": "Memory and Cheats",
+"heading": "Memory and Cheats",
+"text": "Find where a game keeps a value like lives or money, then pin it or switch on the game's known cheats."
+},
+{
+"url": "cartridge/memory#infinite-lives",
+"plugin": "Cartridge",
+"page": "Memory and Cheats",
+"heading": "Infinite Lives",
+"text": "Find and freeze a value"
+},
+{
+"url": "cartridge/memory#things-to-say",
+"plugin": "Cartridge",
+"page": "Memory and Cheats",
+"heading": "Things to Say",
+"text": "Say What happens \"Find where it stores my lives\" Memory is searched and narrowed as the value changes \"Give me infinite health\" The game's known cheats are looked up and the right one switched on \"Freeze my money at 9999\" The value is pinned through the emulator's cheat engine \"Let it go\" Every frozen value is released"
+},
+{
+"url": "cartridge/memory#finding-a-value",
+"plugin": "Cartridge",
+"page": "Memory and Cheats",
+"heading": "Finding a Value",
+"text": "Start from the number on screen, change it in the game, and search for the new number. Each round keeps only the addresses that now hold it, and a few rounds usually leave one. A value you can't see, like a hidden timer, starts from every address. Each round then narrows by how the value moved: less, more, the same, changed, or up or down by a set amount."
+},
+{
+"url": "cartridge/memory#freezing-and-cheats",
+"plugin": "Cartridge",
+"page": "Memory and Cheats",
+"heading": "Freezing and Cheats",
+"text": "Freeze: Pins a value at a number you choose. The game restarts right where you were. Not on PS2, and on PSP the value can drift for a few frames between rewrites. Known cheats: Claude looks up libretro's cheat database for the running game and switches on the one you ask for. Not on PS2. Change it once: On DS and PS1, a single write that only goes through if the value there is what Claude expects. On PSP, freeze it and then let it go."
+},
+{
+"url": "cartridge/memory#questions",
+"plugin": "Cartridge",
+"page": "Memory and Cheats",
+"heading": "Questions",
+"text": "Does this change my game file? No. Freezes and cheats live in the emulator session, and your game file stays as it was. Why does the game restart when I freeze something? The emulator's cheat engine loads with the game, so Cartridge saves your spot, restarts with the cheat on and puts you back."
+},
+{
+"url": "cartridge/modding",
+"plugin": "Cartridge",
+"page": "Modding Games",
+"heading": "Modding Games",
+"text": "Change the art, text, sound and video in a copy of a game you own. Cartridge works on files you give it. It never downloads games, BIOS files or keys, and it doesn't decrypt anything."
+},
+{
+"url": "cartridge/modding#swap-the-art",
+"plugin": "Cartridge",
+"page": "Modding Games",
+"heading": "Swap the Art",
+"text": "Mod a game you own"
+},
+{
+"url": "cartridge/modding#things-to-say",
+"plugin": "Cartridge",
+"page": "Modding Games",
+"heading": "Things to Say",
+"text": "Say What happens \"Open up my copy of this game\" A.nds,.cue or.iso is unpacked into its files \"Pull all the sprites out of this game\" Every image in a standard format is exported to PNG \"Grab the art on screen right now\" The sprites and textures loaded in the running game are captured \"I edited the sprites, put them back in\" A -mod copy is written with only the changed pixels \"Change the menu text\" The text is found and rewritten in the space the game allows \"Swap the title music\" or \"Use my clip as the intro\" Audio or video is replaced at the original length \"Upscale this game's textures\" Textures are bundled for an image model, then checked and installed"
+},
+{
+"url": "cartridge/modding#how-put-backs-work",
+"plugin": "Cartridge",
+"page": "Modding Games",
+"heading": "How Put-Backs Work",
+"text": "A put-back is the step that writes your edits into a copy of the game. New file every time: Each put-back writes <name>-mod next to the original. A second one writes -mod2, never over the first. Only changes go back: Art put-backs rewrite only the pixels that changed, snapped to colors the image already uses. Pick colors from the image itself. Stacking changes: Each put-back starts from the game its rip came from. To combine art, sound and text, rip from the newest -mod and put back into that. Sharing: To share a mod, share a patch."
+},
+{
+"url": "cartridge/modding#art",
+"plugin": "Cartridge",
+"page": "Modding Games",
+"heading": "Art",
+"text": "Claude gets art out of a game in two ways. Ripping reads the standard formats straight off the game file: DS Nitro graphics, PS1 TIM, PSP GIM, TIM2 on PSP and PS2, PNG and BMP, including inside gzip archives. A game with its own format comes back with nothing found; grab from the running game instead. Grabbing works on any game whatever its format, because it captures what's loaded at that moment. Move to the screen with the art you want, then grab. Grab a few spots to collect a full set."
+},
+{
+"url": "cartridge/modding#textures-and-upscaling",
+"plugin": "Cartridge",
+"page": "Modding Games",
+"heading": "Textures and Upscaling",
+"text": "On PSP, Claude can dump what's on screen as a texture pack, and edited PNGs go back in with the same names. For upscaling, textures are bundled into zips with a prompt for an image model. Results that come back redrawn, shifted or recolored are rejected, and the rest go in."
+},
+{
+"url": "cartridge/modding#text",
+"plugin": "Cartridge",
+"page": "Modding Games",
+"heading": "Text",
+"text": "Claude finds the text you saw first, then exports the game's text to a file you edit. DS text can grow. PS1 and PSP text has to fit the space it had, and a failure says how much to cut. Text that isn't stored as letters is a picture, so it's changed as art."
+},
+{
+"url": "cartridge/modding#sound-and-music",
+"plugin": "Cartridge",
+"page": "Modding Games",
+"heading": "Sound and Music",
+"text": "Sounds and music come out as WAV files, plus MIDI for DS music. Only the WAVs you change go back. DS and PS1 CD tracks can be any length; other PS1 and PSP sounds are cut to fit their old slot. PSP.at3 audio can't go back in."
+},
+{
+"url": "cartridge/modding#video",
+"plugin": "Cartridge",
+"page": "Modding Games",
+"heading": "Video",
+"text": "Movies come out as MP4. Edited clips go back at the original's length and size, squeezed to fit. That works for PS1 STR and PSP PMF; DS movies are export only."
+},
+{
+"url": "cartridge/modding#console-notes",
+"plugin": "Cartridge",
+"page": "Modding Games",
+"heading": "Console Notes",
+"text": "DS: The unpacked folder has data/ with the game's files, arm9.bin with the main code and banner.bin with the title and icon. DSi-enhanced games rebuild as their DS half; DSi-only games can't be rebuilt. PS1: files/ holds the disc contents and layout.xml the order. Keep file sizes the same unless you know the game reads them by name. PSP: Files come out of the ISO as they are. Same size or smaller keeps them in place, and new files can't be added. A game that hangs after an art put-back checks its archives; use texture packs for it instead. PS2:.iso only. Keep.IRX and.ELF files the same size. On a two-layer disc every edited file has to fit its old space."
+},
+{
+"url": "",
+"plugin": "",
+"page": "Bonsai Shop",
+"heading": "Bonsai Shop",
+"text": "Prunery's shared tools and docs, free for anyone to use."
+},
+{
+"url": "#what-s-here",
+"plugin": "",
+"page": "Bonsai Shop",
+"heading": "What's Here",
+"text": "Cartridge: Make and mod DS, PS1, PSP and PS2 games by talking to Claude. Read the docs Shears: Writing passes, fix-first code reviewers and doc builders for Claude Code. Read the docs Trellis: Moves and checks around the work, pieces side by side, and montages that prove it, for Claude Code. Read the docs Quota: Your Claude plan limits above the prompt, with your pace and when you'd run out, for Claude Code. Read the docs Patterns: Ways of working with Claude Code to copy and make your own. Read the docs"
+},
+{
+"url": "#also-in-the-repo",
+"plugin": "",
+"page": "Bonsai Shop",
+"heading": "Also in the Repo",
+"text": "Templates: Project doc templates. See its README. Prunery Theme: The Prunery colors and themes these pages use. Pick one in the sidebar. See its README."
+},
+{
+"url": "patterns/answer-styles",
+"plugin": "Patterns",
+"page": "Answer Styles",
+"heading": "Answer Styles",
+"text": "Output styles that set how Claude answers, one for working at a keyboard and one for reading on a phone."
+},
+{
+"url": "patterns/answer-styles#say-it-once-keep-it",
+"plugin": "Patterns",
+"page": "Answer Styles",
+"heading": "Say It Once, Keep It",
+"text": "An output style is a standing set of rules for every reply in a session. Writing yours down once beats correcting the same habits in every conversation. Style For Shorts A peer at a keyboard: the answer first, nothing explained that you can already see, no recap and no trailing offer Phone Reading on a phone: the headline first, one to three short sentences, no structure /p switches to Phone for the rest of a session without changing your settings."
+},
+{
+"url": "patterns/answer-styles#set-up-your-own",
+"plugin": "Patterns",
+"page": "Answer Styles",
+"heading": "Set Up Your Own",
+"text": "Copy shorts.md and phone.md from patterns/answer-styles to ~/.claude/output-styles/, and p.md to ~/.claude/commands/. Pick one as your output style in Claude Code's settings. Edit the rules to match how you like to be answered."
+},
+{
+"url": "patterns/bento",
+"plugin": "Patterns",
+"page": "Bento",
+"heading": "Bento",
+"text": "One word closes out a piece of work: Claude runs your closing steps in order, as far as the flavor goes."
+},
+{
+"url": "patterns/bento#order-off-the-menu",
+"plugin": "Patterns",
+"page": "Bento",
+"heading": "Order Off the Menu",
+"text": "Finishing a change is the same few steps every time: clean up, commit, push, and sometimes deploy or release. Bento names each stopping point so one word says how far to go, and Claude runs every step up to it without asking at each one. It still stops when a check fails or a decision is yours. Flavor Steps snack Cleanup, commit lunch Cleanup, commit, push dinner Cleanup, commit, push, deploy feast Cleanup, commit, push, deploy, release menu A dry run of what each step would do, with nothing run"
+},
+{
+"url": "patterns/bento#only-what-changed-ships",
+"plugin": "Patterns",
+"page": "Bento",
+"heading": "Only What Changed Ships",
+"text": "Each repo lists its deploy and release targets in.claude/bento.json: the command that ships it, the paths it covers, and a check that this machine can ship it. A target ships only when files under its paths changed since it last shipped, and each ship is recorded as a bento/<target> git tag. Targets real people use can be marked confirm so Claude asks first. { \"push\": { \"branch\": \"main\" }, \"deploy\": { \"site\": { \"run\": \"npm run site:deploy\", \"paths\": [\"apps/site\"], \"check\": \"npx wrangler whoami\" } }, \"release\": { \"app\": { \"run\": \"npm run app:release\", \"paths\": [\"apps/app\"], \"confirm\": true } } }"
+},
+{
+"url": "patterns/bento#set-up-your-own",
+"plugin": "Patterns",
+"page": "Bento",
+"heading": "Set Up Your Own",
+"text": "Copy patterns/bento to ~/.claude/skills/bento. Edit SKILL.md: rename the flavors, change the steps, or point the cleanup step at your own pass. The housekeeping skill from Shears is the default. Add a.claude/bento.json to each repo that deploys. bento.example.json shows every field. The runner, bento.mjs, needs Node."
+},
+{
+"url": "patterns/",
+"plugin": "Patterns",
+"page": "Patterns",
+"heading": "Patterns",
+"text": "Ways of working with Claude Code that you copy and make your own, each with a worked example and the files to start from."
+},
+{
+"url": "patterns/#the-patterns",
+"plugin": "Patterns",
+"page": "Patterns",
+"heading": "The Patterns",
+"text": "Bento: One word runs your closing steps in order: cleanup, commit, push, deploy, release. Bento Answer styles: Output styles that set how Claude answers, one for a keyboard and one for a phone. Answer Styles"
+},
+{
+"url": "patterns/#copy-then-edit",
+"plugin": "Patterns",
+"page": "Patterns",
+"heading": "Copy, Then Edit",
+"text": "A pattern isn't installed like a plugin. Each one is a folder in patterns/ holding the idea and starter files. Copy the folder into your own ~/.claude, then change the steps, names and rules to fit how you work."
+},
+{
+"url": "quota/",
+"plugin": "Quota",
+"page": "Quota",
+"heading": "Quota",
+"text": "A Claude Code plugin that shows your plan limits above the prompt, with your pace and when you'd run out."
+},
+{
+"url": "quota/#the-band",
+"plugin": "Quota",
+"page": "Quota",
+"heading": "The Band",
+"text": "On Claude Desktop, a card for each limit sits above the prompt box. They fill in after Claude's first reply. Top bar: The model, the folder and branch you're in, and how full the context is. 5hr and 7d: The 5-hour and weekly limits. Each card has how much you've used and when it resets. The solid line is your use so far, and the dashed one is where your pace is headed. out in: How long until you run out. It only shows when that comes before the reset. A message pops up when a limit passes 75%, and again at 90%. /quota opens larger cards in a side pane, with what this session has added to each limit."
+},
+{
+"url": "quota/#install",
+"plugin": "Quota",
+"page": "Quota",
+"heading": "Install",
+"text": "In Claude Code, run these two commands: /plugin marketplace add prunery-io/bonsai-shop /plugin install quota@bonsai-shop Then start a new session."
+},
+{
+"url": "quota/#what-it-needs",
+"plugin": "Quota",
+"page": "Quota",
+"heading": "What It Needs",
+"text": "A Claude subscription: Claude Code only reports plan limits on one. Claude Desktop: For the cards. A terminal gets one line of text, with a usage details button that opens the pane. Node: Version 18 or later on your PATH, only for per-model limits."
+},
+{
+"url": "quota/#with-trellis",
+"plugin": "Quota",
+"page": "Quota",
+"heading": "With Trellis",
+"text": "Trellis is a separate plugin that runs steps around your work. Install both and they find each other, with nothing to turn on. What's left: The band says how many steps are waiting, about how much of your 5-hour limit they'll take, and whether they fit before the reset. What it took: /quota lists the share each finished step used. Pausing: Trellis stops before a step that won't fit in what's left, and Continue goes ahead anyway. See Where It Stands. Each estimate is the average of what steps took before. None show until three have finished, and a step that has run three times under the same name gets its own. Estimates are rough. Your other sessions draw on the same limit, and Claude reports it in whole percents."
+},
+{
+"url": "quota/#settings",
+"plugin": "Quota",
+"page": "Quota",
+"heading": "Settings",
+"text": "Both are off until you set them, in the plugin settings under /config."
+},
+{
+"url": "quota/#per-model-limits",
+"plugin": "Quota",
+"page": "Quota",
+"heading": "Per-Model Limits",
+"text": "Claude Code only tells plugins about the 5-hour and weekly limits. Per-model limits adds a card for each model with a weekly limit of its own, like Fable. It's off to start with because it uses your Claude login: What it reads: The login Claude Code saved in ~/.claude/.credentials.json. Where it goes: Only to api.anthropic.com, every few minutes, to ask for your usage. What it keeps: The percentages and reset times, in ~/.claude/quota-cache.json. On a Mac, Claude Code keeps the login in the keychain, so these cards don't show there."
+},
+{
+"url": "quota/#full-reset",
+"plugin": "Quota",
+"page": "Quota",
+"heading": "Full Reset",
+"text": "Claude Code can't see a limit reset Claude gave you. Put its expiry date in Full reset expires, like 2026-10-22. On Claude Desktop, the band counts down the days with a link to Claude's usage settings, until that day ends."
+},
+{
+"url": "quota/#update-and-uninstall",
+"plugin": "Quota",
+"page": "Quota",
+"heading": "Update and Uninstall",
+"text": "claude plugin marketplace update bonsai-shop claude plugin update quota@bonsai-shop claude plugin uninstall quota@bonsai-shop"
+},
+{
+"url": "shears/doc-builders",
+"plugin": "Shears",
+"page": "Doc Builders",
+"heading": "Doc Builders",
+"text": "Skills that turn your material into pages people can read, click through or act on."
+},
+{
+"url": "shears/doc-builders#branded-user-docs",
+"plugin": "Shears",
+"page": "Doc Builders",
+"heading": "Branded User Docs",
+"text": "Write the pages in Markdown, and python3 build.py renders each one as a styled page next to it. The pages get a sidebar, an On This Page rail, section labels, tables, callouts, questions and answers, and animated Claude sessions. Ask Claude to start a doc set for a project, or to match one you already have. The Markdown is the source: The HTML is generated beside each.md file. Sidebar: Set once in NAV at the top of build.py. Markers: HTML comments the Markdown keeps invisible: <!-- kicker: label --> above a section, <!-- demo: name --> for a session, <!-- qa --> for questions and answers."
+},
+{
+"url": "shears/doc-builders#interaction-demos",
+"plugin": "Shears",
+"page": "Doc Builders",
+"heading": "Interaction Demos",
+"text": "The animated Claude sessions on these pages. The person types, Claude runs tools and answers, and the chapter buttons replay one part at a time. Each session is a small JSON file of steps, and the Markdown page carries the same session as a plain transcript that the build keeps in sync. {\"title\": \"Make a game\", \"height\": 400, \"chapters\": [{\"label\": \"Ask\", \"at\": 0, \"note\": \"Name the console and the game.\"}], \"seq\": [ {\"t\": \"user\", \"s\": \"Make me a PS1 game called dodge\"}, {\"t\": \"tool\", \"label\": \"Ran cart new ps1 dodge\"}, {\"t\": \"claude\", \"s\": \"**dodge** is running in RetroArch.\"}, {\"t\": \"idle\"}]}"
+},
+{
+"url": "shears/doc-builders#garden-tour",
+"plugin": "Shears",
+"page": "Doc Builders",
+"heading": "Garden Tour",
+"text": "A click-through page of what got built, with almost no words. Ask Claude to give somebody a Garden Tour, or to add this to my Garden Tour. Real screens: Each one sits in a frame for its device, from a phone to a TV to a USB stick. Walkthroughs: A highlight moves through your screens, and people can tap along or press Play. It works over recordings too. Recordings: From a file or an https link, copied into the page. No screen, no problem: Terminal sessions, bars, sounds and short lines for smaller changes. Many products: Each one gets a tab, and one change that reaches five apps is told once. Versions and platforms: Over and under the title, and on any change that's only on some of them. Text: The same tour in words, cut to what applies to each store, with Copy for Claude. Feeds: One link that keeps your last five days, so a new page never means a new link. A page can round up a whole week too. Search: A box at the top looks through every caption and line on the link, and takes you to the spot. Your brand: A garden-tour.brand.json in a project brings its colors, font, art, icons and screens."
+},
+{
+"url": "shears/doc-builders#ground-truth",
+"plugin": "Shears",
+"page": "Doc Builders",
+"heading": "Ground Truth",
+"text": "Turns a hyped or sprawling source, like a sales deck, spec or product doc, into an honest Rundown for the people who rely on it. The Rundown covers what's in scope, the real work, what's blocked and the gotchas. It comes back as paired Markdown and styled HTML, checked against the source."
+},
+{
+"url": "shears/doc-builders#doody-docs",
+"plugin": "Shears",
+"page": "Doc Builders",
+"heading": "Doody Docs",
+"text": "Turns a bloated requirements document into the separate builds it really contains. Each build gets an owner, a status from New to Built, what already exists, what belongs elsewhere, dependencies and source references. A rough hours estimate, with and without AI help, closes it out. It publishes as a Claude artifact."
+},
+{
+"url": "shears/",
+"plugin": "Shears",
+"page": "Shears",
+"heading": "Shears",
+"text": "A Claude Code plugin for writing that doesn't read machine-made, reviews that fix what they find, and docs worth handing to people."
+},
+{
+"url": "shears/#the-kit",
+"plugin": "Shears",
+"page": "Shears",
+"heading": "The Kit",
+"text": "Writing: Rewrite any text in a tone, strip what reads like AI wrote it, and rescue a reply you can't follow. Writing Reviewers: Five review passes over your uncommitted work, each fixing what it finds before it reports. Reviewers Doc builders: Styled doc sets, Garden Tours, animated Claude sessions, honest rundowns and scoped build breakdowns. Doc Builders"
+},
+{
+"url": "shears/#install",
+"plugin": "Shears",
+"page": "Shears",
+"heading": "Install",
+"text": "In Claude Code, run these two commands: /plugin marketplace add prunery-io/bonsai-shop /plugin install shears@bonsai-shop Or from a terminal: claude plugin install shears --marketplace prunery-io/bonsai-shop Everything loads in your next Claude Code session."
+},
+{
+"url": "shears/#what-it-needs",
+"plugin": "Shears",
+"page": "Shears",
+"heading": "What It Needs",
+"text": "Claude Code: In the terminal, or the Code tab of the Claude desktop app. Codex CLI: Only for the GPT passes: the stitch in tone and voice-loop, and hot-pockets. They use your own Codex login. Node and Python: The tone stitch runs on Node and the voice-loop stitch on Python 3."
+},
+{
+"url": "shears/#update-and-uninstall",
+"plugin": "Shears",
+"page": "Shears",
+"heading": "Update and Uninstall",
+"text": "claude plugin marketplace update bonsai-shop claude plugin update shears@bonsai-shop claude plugin uninstall shears@bonsai-shop"
+},
+{
+"url": "shears/reviewers",
+"plugin": "Shears",
+"page": "Reviewers",
+"heading": "Reviewers",
+"text": "Five review passes over your uncommitted work, or a whole branch, that fix what they find, then report."
+},
+{
+"url": "shears/reviewers#who-checks-what",
+"plugin": "Shears",
+"page": "Reviewers",
+"heading": "Who Checks What",
+"text": "Skill Pass What it looks for /housekeeping Cleanup Dead code, leftover debug lines, names that lie, copy-paste, stale docs and comments that narrate history /gordon-ramsay Durability Double runs, races, work that dies halfway, missing null handling, things that never get cleaned up /paul-blart Security Untrusted input, leaked secrets and customer data, missing auth checks, the other door into the same room /helen-keller Accessibility Names for every control, keyboard paths, focus, contrast in both themes, anything only color or hover carries /simon-cowell Acceptance Every line of the ask with proof, anything added that nobody asked for, and every guess the work made Ask for a pass by what it checks, like run a security review or check this for accessibility, and Claude picks the right one. You can also call one by name. Each one reviews the uncommitted work unless you add branch, which covers every commit since the branch split from its base, for a merge request. A path narrows either: /paul-blart branch src/api."
+},
+{
+"url": "shears/reviewers#a-pass-in-action",
+"plugin": "Shears",
+"page": "Reviewers",
+"heading": "A Pass in Action",
+"text": "Clean up before a commit"
+},
+{
+"url": "shears/reviewers#what-comes-back",
+"plugin": "Shears",
+"page": "Reviewers",
+"heading": "What Comes Back",
+"text": "Each pass ends with a short list, one bullet per finding or per file, with the path and what changed. The last line is always lint, tests and build. A clean pass says so in one line, like mall's quiet from Paul Blart or golden buzzer from Simon Cowell. Simon Cowell is the exception to fixing everything: he finishes what's missing and fixes what's off, but reports anything extra and every guess the work made without removing it. Whether those stay is your call."
+},
+{
+"url": "shears/reviewers#questions",
+"plugin": "Shears",
+"page": "Reviewers",
+"heading": "Questions",
+"text": "Will a pass commit or push? No. Every pass stops after its report and asks before any commit, push or pull request. Can I run them together? Run them one after another. Each pass edits files, so two at once can trip over each other."
+},
+{
+"url": "shears/writing",
+"plugin": "Shears",
+"page": "Writing",
+"heading": "Writing",
+"text": "Rewrite any text in a tone and strip what reads like AI wrote it, or write something new the same way."
+},
+{
+"url": "shears/writing#tone",
+"plugin": "Shears",
+"page": "Writing",
+"heading": "Tone",
+"text": "Give /tone some text, a file, or a request, and it comes back rewritten. With no tone named it uses deslop, which keeps your own voice and only removes what reads machine-made. Deslop a paragraph Name a tone first to change who the text is for: /tone executive then the text. Tone For deslop Any text that reads like AI wrote it. Keeps the writer's own voice peer A teammate who already knows the background brief A quick answer in the fewest words teaching Someone capable learning something they'll use outsider People new to the project, its names and shorthand customer People using what you made, trying to get unstuck executive Leadership: business, risk, cost and dates without the code Add stitch after the tone to have GPT smooth the joins between sentences once the scrub is done. It runs through your own Codex login and only when you ask."
+},
+{
+"url": "shears/writing#your-own-tones",
+"plugin": "Shears",
+"page": "Writing",
+"heading": "Your Own Tones",
+"text": "A tone is a small JSON file. Put yours in ~/.claude/tones/<id>.json. One with a built-in's id replaces that built-in, and from starts from another tone and changes only what you set. { \"label\": \"Release Notes\", \"about\": \"What shipped, for the people who use it\", \"from\": \"customer\", \"rules\": [\"Lead with what changed for the reader\", \"One line per change\"] }"
+},
+{
+"url": "shears/writing#the-pieces-tone-uses",
+"plugin": "Shears",
+"page": "Writing",
+"heading": "The Pieces Tone Uses",
+"text": "stance: Settles who's reading, who's talking, what the text is doing, how sure it sounds, what kind of document it is and how sentences join. Every rewrite starts here. stop-slop: The pattern pass: banned phrases, staged contrasts, recap paragraphs, sentences over 30 words, a \", so\" on every fact and the rest. It fixes hard hits and judges the rest in context. voice-loop: For copy that has to land. One writer holds the pen while fresh readers check fit, task success and whether it still reads machine-made, round after round."
+},
+{
+"url": "shears/writing#hot-pockets",
+"plugin": "Shears",
+"page": "Writing",
+"heading": "Hot Pockets",
+"text": "When a Claude reply is too dense to follow, /hot-pockets sends it to GPT through your Codex login and prints back a version you can read in one pass. It works on the last reply unless you point it somewhere else."
+},
+{
+"url": "trellis/adding",
+"plugin": "Trellis",
+"page": "Adding Steps",
+"heading": "Adding Steps",
+"text": "Put a move or a check wherever you want it in the queue, write your own, or line up the git steps that end in a pull request."
+},
+{
+"url": "trellis/adding#adding-a-step",
+"plugin": "Trellis",
+"page": "Adding Steps",
+"heading": "Adding a Step",
+"text": "Steps that are due show up in the line by themselves, dashed, right where they'd run. Each one says why it's there, like Due · Backend changed or Before Open PR. Press it to add it, or press the x to turn it away. It stays away until there's new work or a new reason. At most two show at once, and never one you've already lined up. For anything else, pick the spot first: At the end: Press Add under the last row. Between two rows: Hover the gap and press the +. From the keyboard: Press A on any button of a waiting row to add just above it. Add here marks the spot in the line, and a sheet opens at the bottom of the panel. It starts on Passes, a card for each of the five reviewers and one for the montage. What that spot calls for comes first, lit up and with the reason. Each toolkit has a tab beside it, and the ones that don't fit go in a More menu. The line stays where it is. While the sheet is open, every other spot shows its +. Press one to move there instead. Type in Filter to search every toolkit by name. The arrow keys walk the list, Enter adds the pick, and Escape closes the sheet. A step that's already above says Ran above, and you can add it again. Running housekeeping a second time after a fix is a normal thing to want. Write your own in the sheet's footer takes a prompt or a /command instead. What you write goes in as a check, except /trellis:commit and /trellis:open-pr, which are always moves. Add defaults above the queue lines up a toolkit's starter set in one press. Toolkits covers changing that set and making your own."
+},
+{
+"url": "trellis/adding#blanks-and-your-own-prompts",
+"plugin": "Trellis",
+"page": "Adding Steps",
+"heading": "Blanks and Your Own Prompts",
+"text": "A step written with a {blank} in it, like Fix this: {problem}, shows a Fill in box. Fill it in and press Set before the step's turn comes. If you don't, the line stops there and waits. Words you wrote show in blue in the queue, whether they fill a blank or make up the whole prompt. Press them to change them while the step is still waiting. A toolkit's own wording stays as the toolkit has it."
+},
+{
+"url": "trellis/adding#git-moves",
+"plugin": "Trellis",
+"page": "Adding Steps",
+"heading": "Git Moves",
+"text": "The Code toolkit carries the everyday git steps. They aren't in the starter set. Add the ones you want. Step When it runs What it does New branch Before the work Creates a branch named after the work and switches to it New worktree Before the work Makes a second checkout beside the repo on its own branch, and does the work there Sync Before the work Brings the branch up to date with its base, and stops on conflicts Commit After the work Commits only the files the work changed, in your voice, or the repo's when it has rules of its own Push After the work Pushes the branch, never with force Open PR After the work Opens a pull request on GitHub or a merge request on GitLab, in the same voice PR status A check Reports on the pull request's checks and reviews Commit, Push and Open PR arrive with Pause before already on. Nothing gets committed or leaves your machine until you press Continue. If one doesn't go through, like a commit a hook refuses, the line stops there and says why. Press Retry once it's sorted out. When Claude ends a commit or a pull request without saying how it went, the line waits for you to check. The voice comes from the first of these that has something to say: the repo's own rules, your CLAUDE.md and any voice file it points to, how recent commits read, then the Brief tone from Shears. /trellis:commit, /trellis:open-pr and /trellis:pr-status do the same jobs outside the queue. GitHub needs gh and GitLab needs glab, signed in. Anywhere else, Open PR gives you the link with the title and description ready to paste."
+},
+{
+"url": "trellis/checks",
+"plugin": "Trellis",
+"page": "Work, Moves and Checks",
+"heading": "Work, Moves and Checks",
+"text": "The Work tab is home base: where the work stands, what to do next, and the line of moves and checks that runs around it."
+},
+{
+"url": "trellis/checks#work-then-checks-then-done",
+"plugin": "Trellis",
+"page": "Work, Moves and Checks",
+"heading": "Work, Then Checks, Then Done",
+"text": "A session moves through three stages. Work is Claude making the change. Checks is the line running, one step per turn, in order. Done is every step finished. Work ends one of two ways: Claude calls the done tool when it finishes, or you press Done yourself. The line starts when that turn ends. Send a new prompt after everything finishes and the work reopens, with the steps reset to run again. A branch or worktree made before the work stays as it is. Claude finishes the work"
+},
+{
+"url": "trellis/checks#moves-and-checks",
+"plugin": "Trellis",
+"page": "Work, Moves and Checks",
+"heading": "Moves and Checks",
+"text": "Everything in the queue is a move or a check. A check reviews the work and ends with a verdict: a review pass, the gates, a montage. It can fix what it finds on the way. A move just does its thing: a fix, a commit, a push. The checks above a move are its checks, back to the move before it. In the queue below, housekeeping, the gates and the security pass belong to Commit, and the montage belongs to Open PR. A move waits for its checks. When one of them finds a problem, the move doesn't run until you say how to handle it. The work has a row of its own. New branch, New worktree and Sync go above it and run first when you start the work from the Work box. Everything else goes below it. Once the work has started, nothing more can go ahead of it."
+},
+{
+"url": "trellis/checks#where-it-stands",
+"plugin": "Trellis",
+"page": "Work, Moves and Checks",
+"heading": "Where It Stands",
+"text": "The card at the top of the tab always says what stage you're in, what's happening, and the one or two buttons that move things along. The bar under it has a segment for the work and one for each step. A check that found a problem turns its segment red. Before the line runs, you get two buttons: Start now: Runs the line right away, without waiting for Claude to finish the turn. Done, run the line: Marks the work done. The line starts when Claude's turn ends. While a step runs, the card names it and offers Pause and Skip. Pause stops the line before the next step, while Skip drops the running one and moves on. The count skips moves: Check 2 of 3 is the second check, however many moves are around it. A move goes by its own name, like Commit and Running. When the line stops for you, the card turns amber and says why, with Continue to carry on. What the card says Why What to press Held before a step That step has Pause before on Continue Paused before a step You pressed Pause Continue Paused near your limit The next step usually takes more of your plan's limit than you have left, or the 5-hour or weekly limit is down to its last 2%. Only with Quota installed Continue to go ahead now, or once the limit resets A step is waiting to be marked done Claude's turn ended without saying how a prompt, a commit or a pull request went Next step A step needs its blanks filled The step has a {blank} nobody filled in yet Fill it in on the row A check found a problem One of the next move's checks found something it couldn't fix Fix and recheck or Run anyway A step failed It hit an error, or a move like Commit didn't go through Retry A step stopped The step was interrupted Continue Paused, after you stopped Claude Claude had already marked that step done, and the next one waits for you Continue Done Every step finished Run again to repeat them"
+},
+{
+"url": "trellis/checks#the-work-box",
+"plugin": "Trellis",
+"page": "Work, Moves and Checks",
+"heading": "The Work Box",
+"text": "Type what needs doing in What needs doing and press Start. It reaches Claude as your next prompt, in plain words or as a slash command. Moves lined up above the work run first, then the work goes out. Add lane and Lanes split the work into pieces that run side by side, covered in Pieces. Adding Steps covers putting moves and checks around the work."
+},
+{
+"url": "trellis/checks#reading-the-queue",
+"plugin": "Trellis",
+"page": "Work, Moves and Checks",
+"heading": "Reading the Queue",
+"text": "A queue holds up to 16 steps. Each row reads left to right: Marker: A check is round with its number, and a move is square with its icon. Grab it to drag the step somewhere else. A line joins each check to the move it belongs to. Name and text: The speech bubble icon means it goes to Claude as a prompt. The >_ icon means it runs as a slash command. Status: Where the step stands, in the table below. Buttons: The same slots on every row, in the same places, and nothing jumps around as the line moves. Status What it means After 2 checks A move waiting on its checks After Commit A move waiting on the move before it Running, Done, Failed, Skipped How the step itself went Passed The check came back clean, or fixed what it found Found The check found something it couldn't fix. What it found shows under its name Blocked A move whose checks found something Fixed A finding that went to Fix and recheck Ran anyway A finding you let through Button What it does Montage format (GIF icon) Only on a Create montage check. Each press cycles a GIF slideshow, a captioned video, or pictures only. Every montage also keeps a PDF Pause before (hand icon) Stops the line before this step and waits for you. Amber means it's on Up and down Move the step one spot. They're the keyboard way to do what dragging does Trash Remove the step Mark done Replaces the buttons while a step runs. Press it when you're happy with what Claude did Only a waiting step can move. A running or finished one stays put. Clear all empties the queue and only shows before the line starts."
+},
+{
+"url": "trellis/checks#when-a-check-finds-something",
+"plugin": "Trellis",
+"page": "Work, Moves and Checks",
+"heading": "When a Check Finds Something",
+"text": "Each check ends with a verdict: it passed, or it found something it couldn't fix. A finding doesn't stop the line on the spot. The rest of that move's checks run first. Then the line stops in front of the move, which reads Blocked, and you see everything they found at once. The top card gives you two ways on: Fix and recheck: Adds a Fix with what was found already filled in, then the same check again, marked Recheck. The move runs once the recheck comes back clean. Run anyway: Runs the move and keeps the finding on its check, marked Ran anyway. A check with no move after it still shows what it found and holds nothing up. A move can fail too. When a commit or a pull request doesn't go through, the line stops on it and the card says why, with Retry. Nothing after it runs."
+},
+{
+"url": "trellis/checks#hover-for-a-card",
+"plugin": "Trellis",
+"page": "Work, Moves and Checks",
+"heading": "Hover for a Card",
+"text": "Hold the pointer over a step in the queue, a row in a toolkit, a skill or a pass for a second. A card explains what it is, what it does, and what people use it for. Tabbing to it and waiting does the same. The card stays open while you move onto it to read."
+},
+{
+"url": "trellis/checks#questions",
+"plugin": "Trellis",
+"page": "Work, Moves and Checks",
+"heading": "Questions",
+"text": "Can I talk to Claude while the checks run? Yes. What you type gets its own answer, and only a check's own turn can finish it. What's the difference between a prompt step and a command step? A command step is done when its turn ends, and a command check that ends clean has passed. /trellis:commit and /trellis:open-pr are the exceptions: Claude has to say how they went. A prompt step stays open until Claude marks it done or you press Mark done or Next step, because plain words don't always finish in one turn. Can I add steps while the line is running? Yes, anywhere below the step that's running. Add one after the line is done and it runs on its own. What if the recheck finds something again? The move is blocked again, and you get the same two buttons. What happens if I double-click a button? Nothing extra. Trellis ignores a press made against a line that has already moved on: one double-click never finishes two checks."
+},
+{
+"url": "trellis/",
+"plugin": "Trellis",
+"page": "Trellis",
+"heading": "Trellis",
+"text": "A Claude Code plugin that gives the work something to climb: moves and checks lined up around it, pieces that run side by side, and montages that prove it landed."
+},
+{
+"url": "trellis/#the-app",
+"plugin": "Trellis",
+"page": "Trellis",
+"heading": "The App",
+"text": "Trellis is a small local app that sits beside your Claude Code session. Each tab does one job. Tab What it's for Read more Work Where the work stands, what to do, and the line of moves and checks around it Work, Moves and Checks, Adding Steps Montage Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video Montages Toolkits Ready-made checks and moves, plus every skill and command in your session Toolkits Steps Which skill runs each review pass, Shears' or one of yours Passes and Steps Tones Rewrite text in a tone, or build a tone of your own Tones Work that splits into separate changes can run as Pieces, each in its own background agent."
+},
+{
+"url": "trellis/#install",
+"plugin": "Trellis",
+"page": "Trellis",
+"heading": "Install",
+"text": "In Claude Code, run these three commands: /plugin marketplace add prunery-io/bonsai-shop /plugin install trellis@bonsai-shop /plugin install shears@bonsai-shop Then start a new session. Trellis runs Shears' reviewers as its passes and Shears' tones on the Tones tab. It works without Shears, but a pass goes as a plain prompt and the Tones tab stays empty."
+},
+{
+"url": "trellis/#what-it-needs",
+"plugin": "Trellis",
+"page": "Trellis",
+"heading": "What It Needs",
+"text": "Node: Version 18 or later on your PATH to run the app. Chrome or Edge: Already installed. Trellis uses it to build PDFs, GIFs and video, and to scrub screenshots. Nothing extra gets downloaded. gh or glab: Only for Open PR, PR status and attaching a montage, signed in with your own login. Codex CLI: Only for Stitch with GPT on a tone, signed in with your own login. Quota: Only to pause before a step that would run past your plan's limit. It's a separate plugin: /plugin install quota@bonsai-shop. See Quota. Claude Desktop: For the app and the bar. In a terminal nothing draws, and /trellis answers in text."
+},
+{
+"url": "trellis/#open-it",
+"plugin": "Trellis",
+"page": "Trellis",
+"heading": "Open It",
+"text": "Run /trellis to open the app on the Work tab in the side panel's browser on Claude Desktop. Until you do, Trellis stays out of the way: no bar, and Claude has no done or split tool. To have it open at the start of every session, turn on On in every session in the plugin settings under /config. /trellis montage, /trellis toolkits and the other tab names open straight to that tab."
+},
+{
+"url": "trellis/#the-bar",
+"plugin": "Trellis",
+"page": "Trellis",
+"heading": "The Bar",
+"text": "Once the app is open, a bar sits above Claude's prompt box so you can see where things stand without switching to the app. Top row: A dot for the work, then one dot per piece and per step, then the stage and what's happening, like Check 2 of 5 and Run the gates, or Commit and Running. Checks and Montage: Open the app. Checks goes to the Work tab, Montage to its own. The one action: Whatever moves things along right now: Done, Next step, Continue, Fix and recheck, Retry or Run again. It only shows up when there's something to press. Create montage: Shows once the whole line is done. Run passes: Shows when the files you changed call for review passes, and runs all of them in one go. See Passes and Steps."
+},
+{
+"url": "trellis/#the-slim-view",
+"plugin": "Trellis",
+"page": "Trellis",
+"heading": "The Slim View",
+"text": "Drag the side panel narrow and the Work tab turns into the whole line at a glance, one row per step. Drag it wide and the full view comes back. Each row: The marker, the name, and what came of it, like Removed 2 stray logs. A hand means the line pauses before that step. What to press: Sits on the step it's about: Mark done on the one running, Continue on the one it paused at, Fix and recheck and Run anyway on a blocked move. Press a name: The row opens with its prompt, pause, order arrows and remove. A piece opens to show its checks. Screenshots: This branch's montage shows as a strip under the line. Press one to open it big. The Work box shows until there's work to follow, then makes room for the line."
+},
+{
+"url": "trellis/#try-it",
+"plugin": "Trellis",
+"page": "Trellis",
+"heading": "Try It",
+"text": "Run /trellis to open the Work tab. Press Add defaults above the Queue. The review passes, the gates, a code review and a montage land in it. Press Add at the end of the queue and pick Commit. The checks above it become its checks, and it waits for them. Drag a step by its marker to change the order, or use its up and down arrows. In Work, describe a change and press Start. Claude does the work, marks it done, and the line runs one step at a time. The line stops before Commit, which arrives with Pause before on. Press Continue when you're happy with what the checks said."
+},
+{
+"url": "trellis/#update-and-uninstall",
+"plugin": "Trellis",
+"page": "Trellis",
+"heading": "Update and Uninstall",
+"text": "claude plugin marketplace update bonsai-shop claude plugin update trellis@bonsai-shop claude plugin uninstall trellis@bonsai-shop"
+},
+{
+"url": "trellis/montages",
+"plugin": "Trellis",
+"page": "Montages",
+"heading": "Montages",
+"text": "A montage is a step-by-step walkthrough that proves a change does its job. Claude drives the browser through the flow, and Trellis keeps a screenshot of each state it proves, plus the commits, tickets and test runs behind them."
+},
+{
+"url": "trellis/montages#create-a-montage",
+"plugin": "Trellis",
+"page": "Montages",
+"heading": "Create a Montage",
+"text": "Press Create montage on the bar once the line is done, or on the Montage tab, or run /trellis:montage. Add a flow, a ticket or a commit range after the command to narrow it, like /trellis:montage the checkout flow. A Create montage check in the queue makes one when its turn comes. Claude works out what the change was supposed to do and makes that the montage's title. Then it walks the flow in whatever browser it has: the Desktop preview pane, the Claude Browser pane, or Chrome. Before each screenshot it confirms from the page text that the state matches the caption. Because Trellis takes each screenshot itself, the images never cost Claude any tokens. Haiku, the smallest Claude model, then checks each image against its caption. Proof that isn't a screen, like a commit, a ticket, a pull request, a file or a test run, joins as a step of its own. A step that shows something broken stays in with a Failed mark. A montage that only shows the good parts doesn't prove much."
+},
+{
+"url": "trellis/montages#reading-a-montage",
+"plugin": "Trellis",
+"page": "Montages",
+"heading": "Reading a Montage",
+"text": "The header has the montage's title, the repo, the branch, and how many steps, flags and outputs it has. The chip on the right says Passed or how many steps failed. When a repo has more than one montage, a Montage picker under the header switches between them. The icons next to the title do the same thing every time, whatever state the montage is in: Icon What it does Page Opens the PDF, building it first if needed. Every montage keeps one Arrow between dots Attaches the montage to its branch's pull request. See Attaching It Broom Scrubs names, emails and secrets out of every output. Press again to undo it GIF or film Opens the slideshow GIF or the video, whichever the montage makes Three dots Opens the menu below Fix flagged steps: Sends every flagged step to Claude to fix. It only shows when a step is flagged. Rebuild montage: Has Claude walk the flow again from the start. Insert into prompt: Puts the montage into your prompt box as Markdown, one line per step, ready to send on or ask about. Clear finished captures: Frees the disk space the screenshots take. The PDF keeps them. Delete montage: Removes the montage and its PDF, after asking once."
+},
+{
+"url": "trellis/montages#stepping-through",
+"plugin": "Trellis",
+"page": "Montages",
+"heading": "Stepping Through",
+"text": "The arrows step through the montage, and the thumbnails along the bottom jump straight to a step. A thumbnail with an X failed, and one with a flag is flagged. Press a screenshot to open it as big as the window. The arrows there step through the montage too. If it's still too small to read, press the screenshot again or press Actual size to see it at full size and scroll around. The same press goes back, and Escape closes it. Under each step's picture: Caption: What the step proves. Status line: Passed or Failed, what kind of proof it is, and its reference, like a commit's short hash. Address: The page's URL when the screenshot was taken. Image check: Whether Haiku agrees the screenshot shows what the caption claims, and what it saw."
+},
+{
+"url": "trellis/montages#flagging-a-step",
+"plugin": "Trellis",
+"page": "Montages",
+"heading": "Flagging a Step",
+"text": "Press Add flag under a step, write what needs fixing, and save it. The flag shows as a line you can edit or remove, and the step's thumbnail gets a flag. When you're done reviewing, Fix flagged steps in the menu sends them all to Claude at once."
+},
+{
+"url": "trellis/montages#scrubbing",
+"plugin": "Trellis",
+"page": "Montages",
+"heading": "Scrubbing",
+"text": "When Trellis takes a screenshot, it also records where the sensitive things on the page sit: names, emails, phone numbers, logins, tokens and other secrets. It reads them from the live page, by field type, label and column header, and by spotting what an email or a key looks like. The screenshot itself is kept as it was. Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. A box drawn over an image in a PDF still has the real image underneath. A baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back. The PDF's text gets the same care. It leaves out what the image check saw and cuts each address off after the path. Captions, flags and the QA checklist print as written. Read those before you share it. Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first. When it missed something or caught too much, press Edit scrub boxes under the step. The step opens big, with the boxes Trellis found to start from. Add a box: Drag on the screenshot, or press Add box. Move or resize: Drag a box or its corners. From the keyboard, the arrow keys move the picked box and Shift with the arrows resizes it. Remove: Press Remove box, or Delete. Save boxes: Keeps your changes for that step, and rebuilds the outputs if the montage is already scrubbed. Cancel throws them away."
+},
+{
+"url": "trellis/montages#attaching-it",
+"plugin": "Trellis",
+"page": "Montages",
+"heading": "Attaching It",
+"text": "Press the attach icon, or run /trellis attach, and the montage goes up as one comment on its branch's pull request, with the steps and the QA checklist under it. Attach again after a change and the new one takes its place. Only a comment you posted ever gets replaced, and the montage only goes to a pull request for its own branch. Host What goes up GitLab The PDF, and the video or GIF. Needs glab, signed in GitHub The video or GIF, since gh can't upload a PDF. Needs gh 2.99 or later, signed in Anywhere else Nothing. The PDF shows in its folder so you can add it yourself When the repo is public, or its host won't say, the first press stops and warns you that anyone may be able to open what you attach. Scrub the montage, or press again to post it as it is."
+},
+{
+"url": "trellis/montages#gif-video-or-pictures",
+"plugin": "Trellis",
+"page": "Montages",
+"heading": "GIF, Video or Pictures",
+"text": "A Create montage check in the queue has a format button that cycles through three settings. Pick before the montage runs. Setting What you get GIF A slideshow GIF of the screenshots, plus the PDF. The default Video A captioned video of the whole walkthrough, a GIF of it, and the PDF. Claude records while it walks and keeps a steady pace through the flow Pictures only Just the screenshots and the PDF Run the QA checklist check from the Code toolkit and the checklist goes into the branch's montage PDF too. It's written so a tester can follow it without reading the code."
+},
+{
+"url": "trellis/montages#questions",
+"plugin": "Trellis",
+"page": "Montages",
+"heading": "Questions",
+"text": "Where do montages live? Under ~/.claude/trellis/montages/ on your machine, never in your repo. Trellis keeps the newest 10 PDFs, and screenshots for 3 days so a scrub can rebuild from them. A montage goes when its branch is deleted. Commands and Files has the full list. Does Claude see the screenshots? No. Trellis takes them and tells Claude the file name. Only Haiku looks at an image, to check it against its caption. Can Claude change code during a montage? It's told not to. A montage is proof, and fixes come after, through flags."
+},
+{
+"url": "trellis/passes",
+"plugin": "Trellis",
+"page": "Passes and Steps",
+"heading": "Passes and Steps",
+"text": "Passes are the five review passes Trellis runs after the work, and each one fixes what it finds before it reports. Trellis works out which ones the change calls for, and the Steps tab decides which skill runs each one."
+},
+{
+"url": "trellis/passes#the-passes",
+"plugin": "Trellis",
+"page": "Passes and Steps",
+"heading": "The Passes",
+"text": "Out of the box each pass runs a Shears reviewer. Pass Runs Looks for Acceptance /shears:simon-cowell Every line of the ask met, with proof Housekeeping /shears:housekeeping Leftovers, dead code and loose ends Accessibility /shears:helen-keller Keyboard, screen readers, focus, labels and contrast Security /shears:paul-blart Injection, auth, secrets and untrusted input Durability /shears:gordon-ramsay Races, retries, partial failures and leaks"
+},
+{
+"url": "trellis/passes#what-the-change-calls-for",
+"plugin": "Trellis",
+"page": "Passes and Steps",
+"heading": "What the Change Calls For",
+"text": "Trellis sorts every file you change into a lane, and each lane suggests the passes that suit it. Housekeeping is due after any edit. Lane Suggests UX Accessibility, acceptance, a montage Frontend Security, accessibility, acceptance, a montage Backend Security, durability, the gates Data, Infra/DevOps Security, durability Tests/QA The gates Docs A tone pass A repo can change what a lane suggests in its own.trellis.json. See Commands and Files."
+},
+{
+"url": "trellis/passes#four-ways-to-run-them",
+"plugin": "Trellis",
+"page": "Passes and Steps",
+"heading": "Four Ways to Run Them",
+"text": "Add them to the queue: A pass that's due waits in the queue by itself, dashed, at the spot it would run and with the reason, like Due · Backend changed. Press it to add it. For any other pass, press Add and pick its card. See Adding a Step. Run passes on the bar: Shows up as soon as an edit calls for a pass, and runs every pass that's due in one go. Say it in a prompt: trellis passes runs every pass due. trellis passes a11y and security runs just the ones you name. The Passes check: Run /trellis suggested to put it in the queue, where it waits while you work. When its turn comes, it turns into the passes the changed files call for, each marked Suggested. Run the passes you name If it can't tell what changed, or the queue has no room for every check, the line stops there and says why. The Passes check has its own toggle: Run them lets the suggested passes run straight through. Review first stops before the first one so you can look the list over, drop any, and press Continue. A pass that finds something it can't fix holds the next move in the queue, such as a commit. See When a Check Finds Something. The status line shows the passes that are due too. /trellis suggest off hides them, and /trellis suggest on brings them back."
+},
+{
+"url": "trellis/passes#the-steps-tab",
+"plugin": "Trellis",
+"page": "Passes and Steps",
+"heading": "The Steps Tab",
+"text": "Each pass is a step, and each step names the skill that runs it: Shears out of the box. If you have a reviewer you like better, give it the step, for all work or for one lane. Under each step, a chip says who runs it now: Shears with its command, or Yours with yours. A lane chip, like Backend with /api-review, means that lane goes to a different skill. Press Use mine to open the picker. Use this skill: Your skill runs the step for all work. Use for this lane: Your skill runs the step only when the work is in that lane. Shears keeps the rest. Use ours: Hands a step back to Shears. Use the step: Next to a lane chip, gives that lane back to the step's usual skill. Trellis also offers what it finds. A skill of yours with the step's name shows up as Use your /security. One that fits a lane shows up as Use your /api-review for Backend. Either takes one press. When the work spans lanes that go to different skills, Trellis splits the pass between them. Trellis only records which skill runs each step and never writes into your skills. Without Shears installed, a step that still points at Shears says so and runs as a plain prompt."
+},
+{
+"url": "trellis/pieces",
+"plugin": "Trellis",
+"page": "Pieces",
+"heading": "Pieces",
+"text": "When the work is really several separate changes, split it into pieces and let up to four background agents take them at the same time."
+},
+{
+"url": "trellis/pieces#how-pieces-work",
+"plugin": "Trellis",
+"page": "Pieces",
+"heading": "How Pieces Work",
+"text": "Each piece is its own background agent with its own prompt. It's told which lanes belong to it, like Backend or UX, keeping it out of the files the other pieces own. A piece does its part, runs its own moves and checks, and reports back. Pieces that share a lane take turns, keeping two agents from editing the same part of the repo together. The steps under Then wait until every piece is in, then run once on the combined work. You can also just ask: when you give Claude several things at once, it can split them into pieces itself with its split tool. It leaves alone any lanes you've already lined up."
+},
+{
+"url": "trellis/pieces#splitting-the-work",
+"plugin": "Trellis",
+"page": "Pieces",
+"heading": "Splitting the Work",
+"text": "In the Work box, write the first part, then press Lanes to pick which lanes it touches. Press Add lane to line it up as a piece, and repeat for each part. When they're all lined up, press Start lanes. Lane Usually covers Define Tickets, specs and decisions UX Design tokens, styles, copy and icons Frontend Components, pages and client code Backend Services, APIs and jobs Data Schema, migrations and queries Infra/DevOps CI, containers and deploy config Tests/QA Tests, fixtures and QA plans Docs READMEs, guides and reference docs Trellis places each file in one lane by its path, and a repo can set its own. See Commands and Files."
+},
+{
+"url": "trellis/pieces#reading-the-queue",
+"plugin": "Trellis",
+"page": "Pieces",
+"heading": "Reading the Queue",
+"text": "With pieces running, the top card reads Pieces and counts what each is doing. Each piece gets a lettered row in the queue, with its lanes and prompt under the name and its own steps tucked in beneath it. The main line sits at the bottom under Then. A piece's status says why it's in the state it's in: Running: Its agent is working. Waits on A: It starts once A is in because they share a lane. Waiting on you: It stopped where you told it to, and its report says how far it got. Press Continue on the row, or on the top card to continue every held piece at once. Near your limit: Its next check wouldn't fit in what's left of your plan's limit alongside the other pieces. Press Continue to run it anyway, or once the limit resets. Only with Quota installed. Failed: Its agent hit an error. Press Retry. The hand button on a piece that hasn't started is Pause before, the same as on a step: the piece waits for you before its agent starts. The trash button removes a waiting piece along with its steps. When a piece's check finds something it can't fix, the piece stops in front of its next move and shows Waiting on you, with the finding in its report. Continue on a piece runs that move anyway. To have the finding fixed first, add a Fix above that move and the check again under it, then press Continue."
+},
+{
+"url": "trellis/pieces#giving-a-piece-its-own-steps",
+"plugin": "Trellis",
+"page": "Pieces",
+"heading": "Giving a Piece Its Own Steps",
+"text": "Each piece ends with its own Add, which puts a move or check on that piece. The Add under Then puts one after all of them. It's the same sheet as anywhere else in the queue, covered in Adding Steps. Add defaults goes to Then unless you pick a piece. Click a piece's name and it says Defaults go here. Click it again to go back to Then. To move a step that's already lined up, drag it by its marker onto a piece, or onto Then to run it after the pieces. A piece that's finished stops taking steps."
+},
+{
+"url": "trellis/pieces#questions",
+"plugin": "Trellis",
+"page": "Pieces",
+"heading": "Questions",
+"text": "How many pieces can I run? Four at most. Pieces that share a lane run one after another: four Backend pieces take turns. Where do the pieces' reports go? Each piece's report shows on its row. Once every piece is in, the first step under Then gets every piece's report. Can I add a step to a piece that's already running? Yes. A step added mid-run still gets picked up because a piece's agent asks for its next one when it finishes the last."
+},
+{
+"url": "trellis/reference",
+"plugin": "Trellis",
+"page": "Commands and Files",
+"heading": "Commands and Files",
+"text": "Every command, the settings a repo can change, and where Trellis keeps what it makes."
+},
+{
+"url": "trellis/reference#commands",
+"plugin": "Trellis",
+"page": "Commands and Files",
+"heading": "Commands",
+"text": "Command What it does /trellis Opens the app, or in a terminal prints where the line stands /trellis checks, montage, toolkits, steps, tones Opens that tab. checks is the Work tab /trellis done Finishes the work, or the step that's open /trellis run Starts the line now, or continues after a pause or a failure /trellis add <prompt or /command> Adds a check at the end of the line. /trellis:commit and /trellis:open-pr go in as moves /trellis suggested Adds the Passes check /trellis suggest on, /trellis suggest off Shows or hides due passes in the status line /trellis skill <name>: <what it does> Drafts a new skill /trellis tag <skill> <toolkit> Adds a skill to a toolkit /trellis attach Attaches this branch's montage to its pull request /trellis:montage [scope] Creates a montage, of a flow, ticket or commit range when you name one /trellis:commit Commits the work in your voice /trellis:open-pr Opens a pull request or merge request /trellis:pr-status Says where it stands In plain words, trellis passes runs every pass that's due, and trellis passes a11y and security runs the ones you name."
+},
+{
+"url": "trellis/reference#claude-s-tools",
+"plugin": "Trellis",
+"page": "Commands and Files",
+"heading": "Claude's Tools",
+"text": "Tool What Claude uses it for done Marks the work or the open step done. For a check, it carries the verdict: passed, or found with a line on what's wrong split Splits work into pieces when you ask for several things at once montage Adds steps to a montage. Trellis takes the screenshots tag Adds a skill to a toolkit done and split only exist once the app is open in the session."
+},
+{
+"url": "trellis/reference#configuration",
+"plugin": "Trellis",
+"page": "Commands and Files",
+"heading": "Configuration",
+"text": "On in every session, in the plugin settings under /config, opens the app as each session starts. With the setting off, the app waits for /trellis."
+},
+{
+"url": "trellis/reference#lanes",
+"plugin": "Trellis",
+"page": "Commands and Files",
+"heading": "Lanes",
+"text": "Every file is in one lane or none, and Trellis goes by its path. The rules it ships with only cover what's true in any repo: a.tf file is Infra, a.sql file is Data, and anything in tests/ is a test. A type that could be anything, like a.js file outside a telling folder, has no lane. Your repo can settle the rest in a.trellis.json at its root. What it says replaces the usual answer: { \"lanes\": { \"backend\": [\"*.js\", \"connectors/\"], \"frontend\": [\"connectors/ui/\"], \"none\": [\"legacy/\"] }, \"suggests\": { \"data\": [\"security\", \"durability\"] } } Write What it does A path, like connectors/ or src/**/*.gen.ts Settles every file it matches. When two match, the more specific one wins A bare type, like *.js Says what that type is in your repo. Tests stay tests, and installed packages stay out of it none Gives a file no lane suggests Changes the passes a lane suggests The lanes are define, ux, frontend, backend, data, infra, tests and docs. Globs take * and **. If something in the file can't be used, Trellis tells you once and uses the rest. An edit counts from the next turn."
+},
+{
+"url": "trellis/reference#where-files-live",
+"plugin": "Trellis",
+"page": "Commands and Files",
+"heading": "Where Files Live",
+"text": "Everything Trellis keeps is under ~/.claude/trellis/ ( %USERPROFILE%\\.claude\\trellis\\ on Windows), never in your repo. Your own tones are the exception: they live in ~/.claude/tones/, next to Shears. What Where How long Montage records montages/<key>.json Until you delete the montage or its branch is gone Montage PDF, GIF and video montages/<key>.pdf,.gif,.mp4 The newest 10 PDFs, with their GIF and video Screenshots scratch/<key>-<session>/ 3 days, long enough for a scrub to rebuild Who runs each pass steps/<name>/ Kept Your toolkits toolkits/<id>.json Kept Status line setting prefs.json Kept"
+},
+{
+"url": "trellis/reference#under-the-hood",
+"plugin": "Trellis",
+"page": "Commands and Files",
+"heading": "Under the Hood",
+"text": "The app is a small Node server that listens on 127.0.0.1 only and stops when the session ends. The page opens with a one-time token that becomes a cookie before anything loads, and it runs only its own scripts and styles. PDFs, GIFs, video and scrubbing all use the Chrome or Edge you already have. The plugin's ARCHITECTURE.md covers the rest, and its AGENTS.md collects the patterns worth borrowing for your own projects."
+},
+{
+"url": "trellis/tones",
+"plugin": "Trellis",
+"page": "Tones",
+"heading": "Tones",
+"text": "The Tones tab rewrites text in a tone and lets you build tones of your own. The tones come from Shears and also work from /shears:tone in the prompt."
+},
+{
+"url": "trellis/tones#apply-a-tone",
+"plugin": "Trellis",
+"page": "Tones",
+"heading": "Apply a Tone",
+"text": "Paste text into Text, pick a tone, and press Apply tone. Claude rewrites it in that tone. The line under the buttons says what the picked tone is for. Stitch with GPT: Sends the rewrite through GPT with your own Codex login, to smooth how the sentences join. Nothing goes to GPT while it's off. The? next to it explains the same. Add as a check: Puts a tone pass in the queue instead. When its turn comes, it runs on the prose the work touched."
+},
+{
+"url": "trellis/tones#the-tones",
+"plugin": "Trellis",
+"page": "Tones",
+"heading": "The Tones",
+"text": "Tone For Brief A quick answer in the fewest words Customer People using what you made, trying to get unstuck Deslop Any text that reads like AI wrote it, keeping the writer's own voice Executive Leadership: business, risk, cost and dates without the code Outsider People new to the project, its names and shorthand Peer A teammate who already knows the background Teaching Someone capable learning something they'll use Your own tones show below the built-ins with a Personal chip and the tone they start from. A built-in you've changed shows Edited. Each row has Edit and a copy button that starts a new tone from this one, plus a trash button for your own tones. On an edited built-in, that button resets it to the original instead."
+},
+{
+"url": "trellis/tones#what-it-catches",
+"plugin": "Trellis",
+"page": "Tones",
+"heading": "What It Catches",
+"text": "What it catches under a tone opens a table of everything Deslop scrubs, with this tone next to it. Each row says whether the tone rewrites that pattern or leaves it alone, and Changed marks where it differs from Deslop. Example shows a before and after. To change a tone without touching its fields, describe what you want in the box at the bottom of the table and press Send to Claude."
+},
+{
+"url": "trellis/tones#making-a-tone",
+"plugin": "Trellis",
+"page": "Tones",
+"heading": "Making a Tone",
+"text": "Press New tone, or press a tone's copy button to start from it. To change a built-in, press Edit on it. A tone only keeps what it changes. Any field you leave blank inherits from the tone it starts from, and the greyed text in a blank field shows what it inherits. When the tone underneath gets an update, yours picks it up. Field What it sets Name and Use it for What the tone is called and the one line shown under Apply tone Starts from The tone it inherits from Who's reading What the reader already knows. Anything they know gets cut, anything they're missing gets explained Who's talking to them Who the text speaks as, which sets how direct, warm or formal it sounds What it's doing The job: answer, report, explain, teach, give steps, or make a case How sure it sounds How to handle what isn't certain What kind of document A status update, a how-to, a reference page, a decision or a lesson How sentences connect Clipped and standalone, or relaxed and joined Rules Hard lines the tone never crosses, one per line Leaves alone Patterns this tone lets through, like punctuation tics in a tone for team chat Words it keeps Words the scrub would otherwise take out, one per line Stitch with GPT by default Whether the tone always stitches with GPT, here and from /shears:tone The six voice fields, the rules and the word list each have a? that explains them with an example. Press Save, and the tone lands in ~/.claude/tones/, where /shears:tone finds it too."
+},
+{
+"url": "trellis/toolkits",
+"plugin": "Trellis",
+"page": "Toolkits",
+"heading": "Toolkits",
+"text": "A toolkit is a named set of moves and checks you use often enough to want one press away. The Toolkits tab is where you look through them, change them, and grow them from the skills you already have."
+},
+{
+"url": "trellis/toolkits#the-built-in-toolkits",
+"plugin": "Trellis",
+"page": "Toolkits",
+"heading": "The Built-in Toolkits",
+"text": "Toolkit For What's in it Code Passes, gates, review and proof for any repo The five review passes, a tone pass, run the gates, code review, QA checklist, PR status, montage and explain, plus the moves: simplify, fix, new branch, new worktree, sync, commit, push and open PR Docs Keeping the docs in line with the code Refresh docs from the diff, check docs match the code, tone pass Plan Shaping the work before starting it Plan it, premortem, ticket check Research Reading before you build Look into, compare, map the repo"
+},
+{
+"url": "trellis/toolkits#looking-at-a-toolkit",
+"plugin": "Trellis",
+"page": "Toolkits",
+"heading": "Looking at a Toolkit",
+"text": "Pick a toolkit at the top of the tab. Its card shows where it comes from, what it's for, and the file it lives in. View file shows that file as it sits on disk. Each row has three controls: Run: Sends it to Claude right now as work. A row with a {blank} says Fill in instead and drops into your prompt box so you can fill the blank before sending. Default: A starred row is part of the toolkit's starter set. Press it to add or drop that row. Trash: Removes it from the toolkit. Add defaults on the Work tab lines up the starter set of the toolkit you picked here, or the first one when you haven't picked. The field at the bottom adds a check: a /command, or a prompt with {blanks} in it. To make it a move, set its kind in the toolkit's file."
+},
+{
+"url": "trellis/toolkits#shelves",
+"plugin": "Trellis",
+"page": "Toolkits",
+"heading": "Shelves",
+"text": "Where a toolkit's file lives decides who has it. When two toolkits share an id, the closest one wins: a repo's Code toolkit replaces the built-in one for everyone working in that repo. Shelf Folder Who gets it This repo.claude/trellis/toolkits/ Everyone working in that repo Personal ~/.claude/trellis/toolkits/ You Built in toolkits/ in the plugin Everyone with Trellis Copy to This repo at the bottom of a toolkit copies it onto the repo's shelf, ready to commit for your team. To tailor a built-in toolkit, copy it to the repo first and change the copy there, out of reach of plugin updates."
+},
+{
+"url": "trellis/toolkits#skills-and-commands",
+"plugin": "Trellis",
+"page": "Toolkits",
+"heading": "Skills and Commands",
+"text": "Below the toolkit is every skill and slash command in your session, sorted into groups like Passes and reviews, Tests and QA, Build and ship and Writing and voice. When three or more come from the same plugin, they fold under the plugin's name. Search: Filters by name and description. Lane filter: Shows only what fits a lane, like Backend or UX. Add: Puts that skill into the picked toolkit. In Code means it's already there. Trellis sorts a skill by its name and description. Anything the words can't place goes to Haiku once, in the background, and the answer is kept."
+},
+{
+"url": "trellis/toolkits#create",
+"plugin": "Trellis",
+"page": "Toolkits",
+"heading": "Create",
+"text": "New toolkit: Name it and press Create toolkit. It lands on your Personal shelf, empty and ready to fill. New skill: Write name: what it should do and press Create skill. Claude writes the skill, using your existing skills as the pattern, and adds it to the picked toolkit. You can also ask from the prompt: /trellis tag code-review Code adds a skill to a toolkit, and /trellis skill <name>: <what it does> drafts a new one."
+},
+{
+"url": "trellis/toolkits#the-toolkit-file",
+"plugin": "Trellis",
+"page": "Toolkits",
+"heading": "The Toolkit File",
+"text": "A toolkit is one JSON file. Its moves list holds moves and checks alike, and each entry is a check unless it says \"kind\": \"move\". { \"id\": \"code\", \"label\": \"Code\", \"about\": \"Gates, review and proof for any repo\", \"moves\": [ { \"id\": \"gates\", \"label\": \"Run the gates\", \"group\": \"Review\", \"run\": \"Run lint, the tests and the build. Report failures only.\" }, { \"id\": \"branch\", \"label\": \"New branch\", \"kind\": \"move\", \"at\": \"before\", \"group\": \"Git\", \"run\": \"Create a branch for the work and switch to it.\" }, { \"id\": \"fix\", \"label\": \"Fix\", \"kind\": \"move\", \"group\": \"Change\", \"run\": \"Fix this: {problem}. Find the cause first.\" }, { \"id\": \"commit\", \"label\": \"Commit\", \"kind\": \"move\", \"group\": \"Git\", \"pause\": true, \"wants\": [\"gates\"], \"run\": \"/trellis:commit\" } ], \"checks\": [\"gates\"], \"groups\": [\"Review\", \"Change\", \"Git\"] } On each entry: Field What it does run The prompt or /command it sends. {blanks} get filled in on the row kind \"move\" for something that just does its thing, like a fix or a commit. Leave it out for a check, which ends with a verdict at \"before\" runs a move ahead of the work wants The ids of the checks offered in front of this move group The heading it sits under in the add sheet icon The icon it wears, by name or as one emoji. Leave it out and a check wears its number pause true puts it in the queue with Pause before already on The steps Trellis ships already have icons. For your own, icon takes an emoji like \"🧪\" or one of these names: accessibility, security, acceptance, durability, housekeeping, gates, tone, qa, explain, book, film, search, flag, star, file, note, image, ticket, branch, commit, share, broom, pencil. On the toolkit itself, checks lists the ids Add defaults lines up, and groups sets the order of the headings."
+}
+]
