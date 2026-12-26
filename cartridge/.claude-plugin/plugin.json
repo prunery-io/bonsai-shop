@@ -1,6 +1,6 @@
 {
   "name": "cartridge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Make and mod Nintendo DS, PlayStation, PSP and PlayStation 2 games by talking to Claude: build, play, mod, find values in memory, use cheats and put games on a handheld.",
   "author": {
     "name": "Prunery"

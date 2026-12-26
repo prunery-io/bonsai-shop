@@ -11,6 +11,10 @@ description: Open up a DS, PS1, PSP or PS2 game the user owns to poke at or chan
 - Don't download ROMs or ISOs; work on the files they give you.
 - If you decline any one piece, say so in one line, offer the closest thing you will do, and keep going. No lecture, no stopping the session.
 
+**No window unless they ask to play or see it running.** For your own checking, start games with `cart play --headless <game>`: every command below works the same, with no window, sound or focus taken. It never touches a window they have open, and it keeps its own saves, cheats, freezes, texture packs and searches.
+
+**Which game a command goes to.** After `cart play --headless`, every command goes to that game until `cart stop --headless`, even if it crashed. Add `--window` for the one they're playing. With no headless game started, plain commands go to the window. When they ask for a cheat, a freeze or a texture pack in their game, run it with `--window` while theirs is open: one made headless stays there. End your own checks with `cart stop --headless`, never a plain `cart stop`.
+
 | They say | Run |
 |---|---|
 | pull the art out / dump the sprites / export textures | `cart rip <game.nds\|game.cue\|game.iso> [folder]` → PNG folders (characters, backgrounds, textures, tile sheets) ready to drop into any image tool |
@@ -26,12 +30,16 @@ description: Open up a DS, PS1, PSP or PS2 game the user owns to poke at or chan
 | swap a movie / put my own clip in | `cart splice <video folder> [new game]` → Edited MP4s go back at the original's length and size, squeezed to fit. PS1 STR and PSP PMF; DS movies are rip only |
 | open it up | `cart unpack <game.nds\|game.cue\|game.bin\|game.iso> [folder]` |
 | put it back together | `cart repack <folder>` → writes `<name>-mod.<ext>` beside it |
-| try the modded one | `cart play` the file the put-back line names (`<name>-mod.nds`, `<name>-mod.cue`; a second put-back makes `-mod2`, never writing over the first) |
+| try the modded one | `cart play` (`--headless` when it's you checking) the file the put-back line names (`<name>-mod.nds`, `<name>-mod.cue`; a second put-back makes `-mod2`, never writing over the first) |
 | art and sound and text in one copy | Each put-back starts from the game its rip came from, so to stack changes rip from the newest `-mod` and put back into that |
 | find a value (lives, health, timer, money) | While it plays: `cart find <the number on screen>`, change it in game (`cart press`), `cart find <new number>` until a few are left. A value they can't see: `cart find start`, then `cart find less\|more\|same\|changed\|+n\|-n` after each change. `cart find new <n>` starts over. Works on every console |
 | known cheats / infinite lives / what does this game have | `cart cheats` lists libretro's cheats for the running game with the address each plain one writes; `cart cheats on <n> ...` / `cart cheats off [n]` (restarts in place, keeps their spot). `cart cheats <game file>` lists without playing. Not on PS2 |
 | freeze it / keep it at 99 / infinite whatever | `cart freeze <address>:<size> <value>` with the address and size `cart find` or `cart cheats` printed; `cart freeze` lists, `cart freeze off [address]` releases. Restarts in place. Not on PS2 |
 | change it once | DS and PS1: `cart poke <addr> <bytes> --expect <current bytes>` (refuses if the guess is wrong). PSP: `cart freeze`, then `cart freeze off` once it's set |
+| build this game from its source / put my character in it | In a pokeplatinum clone they made: `cart character <who to replace> <new name> <art folder> [clone folder]`, then `cart play`. The art folder holds `front.png` and `back.png`, each two poses side by side or one, plus an optional `icon.png`, on a transparent or flat magenta background. The first build downloads the project's compiler and takes several minutes |
+| does my art fit what the source project expects | `cart formats [project folder]` compares every changed picture and sound with git's copy: size, bit depth, colour type, channels. `cart build` runs it first and warns |
+| is the old name still in there anywhere | `cart leftovers <project folder> <word> "two words" ...` lists text a player can read that still has them. For a game file, `cart words <game>` first, then name that folder. Ask which words; don't guess them |
+| show me all of it at once | `cart sheet <out.png> <pictures or folders> [--labels] [--distinct]` |
 
 - DS: the unpacked folder has `data/` (the game's files), `arm9.bin` (main code), `banner.bin` (title/icon). Swap files in `data/` keeping names.
 - PS1: `files/` holds the disc contents, `layout.xml` the order. Keep file sizes the same unless you know the game reads them by name.

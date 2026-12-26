@@ -36,6 +36,64 @@ and a failure comes back as one line with its fix attached.
 - **RetroArch gets its own config** at `~/.cartridge/retroarch.cfg`, rewritten on every launch, so a
   user's own RetroArch setup is never touched.
 
+## Playing with no window
+
+`cart play --headless` runs the same emulator core without RetroArch. `bin/headless.py` loads the libretro
+core into a background process of its own, on the host, with the standard library only.
+
+- **Same commands.** It reads the commands RetroArch would, from a pipe open to your user only, so grab, find,
+  freeze, cheats and the rest work on it unchanged. Each request carries an id that its answer repeats, so a
+  late answer to a killed `cart` isn't taken for the next one's.
+- **Beside a window.** Everything it writes is under `~/.cartridge/headless`: session, lock, pipe, pictures,
+  saves, cheats, texture packs and searches. `use_headless` in `cart` points one run of `cart` there. A plain
+  command goes to the headless game from its `cart play --headless` until its `cart stop`, and to the window
+  otherwise. `--headless` and `--window` say it outright. A headless game that crashed keeps its claim, so
+  commands fail then, and never land in a window somebody is playing in. Opening a window leaves a headless
+  game running and says so.
+- **Alive or not.** The process inherits a lock from the `cart` that starts it and holds it until it's gone.
+  That can't go stale, and no other process can pass for it.
+- **Time.** Between commands the game runs in real time, sleeping between frames. Presses and waits run as
+  fast as the core can, counted in frames. A paused game takes no CPU, and after five minutes without a
+  command a running one stands still until the next.
+- **Consoles.** All four work. The cores are told there's no graphics card, and each one falls back to
+  drawing in software. A core that can't gets a one-line `FAIL`.
+- **Saves.** States and in-game saves go to `~/.cartridge/headless`. The first time a game runs there it
+  copies the in-game save made in the window, and `cart load` falls back to the window's save state until it
+  has one of its own. It never writes to the window's. States have the same format both ways. A copy or a
+  state that's caught half-written is refused.
+- **Ending.** `cart stop` asks, then kills after five seconds, which is safe with no graphics context. A
+  process whose pipe is gone or was taken over by another session ends itself. A core that crashes ends the
+  process through C's `_exit`, which keeps the system's crash dialog away. An in-game save that couldn't be
+  written is named by `cart stop`.
+- **Limits.** One headless game and one window per `CARTRIDGE_HOME`. Windows has no named pipe to use, so
+  it's macOS and Linux only.
+
+**`cart tap`** gives a headless DS game a pointer position. In a window it steers the core's touch cursor with
+the right stick: into the nearest corner, then a counted number of frames each way, then R2.
+
+## Games built from source
+
+`cart build` also takes a clone of [pokeplatinum](https://github.com/pret/pokeplatinum), pret's
+decompilation, which the user makes themself. `cart` knows it by its folders, so the clone needs no
+`cartridge.json`.
+
+- **The build** (`toolchains/platinum`) works on a copy of the clone in a Docker volume, or under
+  `~/.cartridge/platinum` on Linux, because tens of thousands of small files crawl over a folder share.
+  The clone is mounted read only, and only `build/` in it gets written. A `build` that's a link is refused.
+- **The first build downloads** the compiler and libraries the project asks for. That one step has
+  network and sees only the copy, which has no `.git`. Every later build is offline. A checkout that moves to
+  other versions downloads again.
+- **The copy follows file contents** and ignores dates. What the project fetched or generated is left out
+  of the sync, so a later build can't delete it.
+- **`cart character`** (`bin/character.py`, tools image) shrinks drawn art to two 80x80 poses per side with
+  one 15-color palette, fits an icon to one of the game's shared palettes and sets the name. It makes
+  every file in a folder beside the old ones and swaps them in once all of them are there.
+- **`cart formats`** compares the header of every changed picture and sound with the copy git has. It never
+  runs `git diff`, which would run commands named in the project's own git config.
+  A build prints what it finds and carries on, since a new size can be meant.
+- **`cart leftovers`** reads the project's JSON, or the `words.txt` that `cart words` writes, and skips keys,
+  ids and `{codes}`. The words to look for always come from the user.
+
 ## Pulling art out
 
 There are two routes, and both run in the tools image (`bin/rip.py`, `bin/grab.py`).
@@ -142,13 +200,23 @@ edited, and goes back into a `-mod` copy, where only what changed is written.
   `ps2gs/check.py` also proves its comparer notices a changed pixel.
 - `tests/kit/check.py` builds each starter with the square's position in memory. It then checks
   frames, find, look, freeze and guarded pokes end to end, each with a control that has to fail, and
-  confirms no RetroArch process is left behind.
+  confirms no emulator process is left behind. The games play muted, and
+  `--headless` runs the same checks with no window.
+- `tests/headless/check.py` plays a small DS game with no window and checks touches, frame counts, step
+  lists, saves, two homes at once, a stand-in window beside it and every way a session can end. It also
+  runs the window's touch steering against the same core.
+- `tests/project/check.py` checks `formats`, `leftovers` and `sheet` on made-up projects, and that a project
+  can't get its git config run or have a build write outside its folder.
+- `tests/character/check.py` draws a made-up figure and puts it into a made-up checkout with
+  `cart character`. It checks the sheets, palettes, icon and data, that bad input changes nothing, and
+  that a failed build shows the line that matters.
 
 ## Making assets
 
 `bin/sprite.py` forces a PNG to a console's sprite limits and writes a C header. `bin/sound.py` renders
 sfxr-style effects and tracker-text songs: a 4-channel `.mod` for DS and maxmod, SPU ADPCM for PS1 and
-PCM for PSP. Both are deterministic, so the same input always gives the same bytes.
+PCM for PSP. Both are deterministic, so the same input always gives the same bytes. `bin/sheet.py` lays
+pictures out on one sheet. All three run in the tools image.
 
 ## Handhelds
 

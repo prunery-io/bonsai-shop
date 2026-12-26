@@ -49,7 +49,7 @@ Mid-jump on the right side of the screen, about two squares off the ground.
 Claude runs the same loop for every change you ask for.
 
 1. Claude changes the code, usually a number in the `// tuning` block at the top of the main source file.
-2. It rebuilds and runs the game. A build error comes back with the compiler's message, and Claude fixes it without asking.
+2. It rebuilds the game and runs it out of sight, or in a window when you ask to try it. A build error comes back with the compiler's message, and Claude fixes it without asking.
 3. When the change is visible, it presses buttons and looks at the screen once.
 4. It replies in game terms, like "jump is floatier, hang time about doubled".
 
