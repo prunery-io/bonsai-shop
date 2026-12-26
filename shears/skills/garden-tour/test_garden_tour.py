@@ -81,6 +81,12 @@ class GardenTour(unittest.TestCase):
             done, said = self.build(blocks=line(theirs))
             self.assertEqual(done.returncode, 0, said)
 
+    def test_a_line_can_have_an_icon(self):
+        done, page = self.build(blocks=[{"lines": [{"tag": "Docs", "text": "A page for each app.", "icon": "book"}]}])
+        self.assertEqual(done.returncode, 0, page)
+        self.assertIn('<svg class="drawn tile"', page)
+        self.refused("is not an icon", blocks=[{"lines": [{"tag": "Docs", "text": "A page for each app.", "icon": "toaster"}]}])
+
     def test_words_are_escaped(self):
         done, page = self.build(blocks=[{"steps": [{**PHONE, "name": "</script><b>"}, {"name": "{{MEDIA}}"}]}], title="<i>hi</i>")
         self.assertEqual(done.returncode, 0, page)
@@ -225,6 +231,30 @@ class GardenTour(unittest.TestCase):
         self.assertEqual([day["id"] for day in linked if day["pinned"]], ["2020-01-01"])
         self.assertNotIn("days/2020-01-02.html", listed)
         self.assertTrue(os.path.isdir(f"{days}/2020-01-02"))
+
+    def test_a_feed_can_be_searched_down_to_the_block(self):
+        blocks = [{"title": "Smaller things", "lines": [{"tag": "New", "text": "Search forgives typos."}]}]
+        done = self.run_it("feed.py", "add", "me", self.spec(id="kiln-day", blocks=blocks))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(f"{self.dir}/home/me/site/index.html") as f:
+            day = json.loads(re.search(r"const DAYS = (.*);\n", f.read())[1])[0]
+        tour = day["tours"][0]
+        self.assertIn({"at": 0, "text": "Search forgives typos."}, tour["search"])
+        with open(f"{self.dir}/home/me/site/{day['file']}") as f:
+            self.assertIn(f'<section id="tour-{tour["id"]}-0"', f.read())
+
+    def test_a_tour_can_go_on_another_day_or_on_several(self):
+        spec = self.spec(blocks=[{"lines": [{"tag": "New", "text": "A thing you can do."}]}])
+        for day in ("2020-01-01", "2020-01-02", "2020-01-01..2020-01-02"):
+            done = self.run_it("feed.py", "add", "me", spec, "--day", day)
+            self.assertEqual(done.returncode, 0, done.stderr)
+        with open(f"{self.dir}/home/me/site/index.html") as f:
+            days = json.loads(re.search(r"const DAYS = (.*);\n", f.read())[1])
+        self.assertEqual([day["id"] for day in days], ["2020-01-01-to-2020-01-02", "2020-01-02", "2020-01-01"])
+        self.assertEqual((days[0]["first"], days[0]["last"]), ("2020-01-01", "2020-01-02"))
+        self.assertEqual(self.run_it("feed.py", "drop", "me", "2020-01-01..2020-01-02").returncode, 0)
+        for wrong in ("yesterday", "2020-01-02..2020-01-01"):
+            self.assertIn("a day like", self.run_it("feed.py", "add", "me", spec, "--day", wrong).stderr)
 
     def test_release_notes_keep_every_version(self):
         self.run_it("feed.py", "add", "kiln", self.spec(app="kiln", version="2.4", blocks=[{"shots": [PHONE]}]))

@@ -35,7 +35,9 @@
     move(keys[event.key]);
   });
   const SIDEWAYS = { ArrowRight: 1, ArrowLeft: -1 };
-  const ANY_WAY = { ...SIDEWAYS, ArrowDown: 1, ArrowUp: -1 };
+  const UP_DOWN = { ArrowDown: 1, ArrowUp: -1 };
+  const ANY_WAY = { ...SIDEWAYS, ...UP_DOWN };
+  const MENU_GAP = 8;
 
   const whenSeen = (element, threshold) => new Promise((done) => {
     const observer = new IntersectionObserver(([entry]) => {
@@ -501,32 +503,86 @@
 
   // Products. Each tab keeps the theme it was left in, and leaving one stops what's playing.
   const productTabs = all('.products [role=tab]');
+  const productBar = document.querySelector('.products');
+  const moreProducts = document.querySelector('.more-products');
+  // Names first, then icons only, then as many icons as fit with the open product always among them.
+  const fitProducts = () => {
+    if (!productBar) return;
+    const row = productTabs[0].parentElement;
+    const isFull = () => row.scrollWidth > row.clientWidth + 1;
+    productBar.classList.remove('compact');
+    moreProducts.hidden = true;
+    productTabs.forEach((tab) => { tab.hidden = false; });
+    if (!isFull()) return;
+    productBar.classList.add('compact');
+    if (!isFull()) return;
+    moreProducts.hidden = false;
+    const spare = productTabs.filter((tab) => tab.getAttribute('aria-selected') !== 'true');
+    while (spare.length && isFull()) spare.pop().hidden = true;
+  };
   const productOf = (tab) => document.getElementById(tab.getAttribute('aria-controls'));
   const openProduct = (to, focus) => {
     const at = wrap(to, productTabs.length);
     const leaving = productTabs.map(productOf).find((product) => !product.hidden);
     if (!isOffered(chosenTheme)) leaving.dataset.themeName = root.dataset.themeName;
     all('video, audio', leaving).forEach((media) => media.pause());
-    pickTab(productTabs, at, focus);
+    pickTab(productTabs, at);
     productTabs.forEach((tab, i) => { productOf(tab).hidden = i !== at; });
     root.dataset.themeName = themeFor(productOf(productTabs[at]));
-    productTabs[at].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    fitProducts();
+    if (focus) productTabs[at].focus();
     scrollTo({ top: 0, behavior: 'instant' });
   };
+  // The address is a product, a tour or one block in it.
   const openFromHash = () => {
-    const at = productTabs.findIndex((tab) => `#${tab.getAttribute('aria-controls')}` === location.hash);
-    if (at >= 0) openProduct(at);
+    const target = document.getElementById(location.hash.slice(1));
+    const product = target?.closest('.product');
+    if (!product) return;
+    if (productTabs.length) openProduct(productTabs.findIndex((tab) => productOf(tab) === product));
+    if (target === product) return;
+    const reveal = () => target.scrollIntoView({ behavior: 'instant' });
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true, focusVisible: false });
+    reveal();
+    if (document.readyState !== 'complete') addEventListener('load', reveal, { once: true });
   };
   productTabs.forEach((tab, i) => {
     tab.onclick = () => fadePage(() => openProduct(i));
     onArrows(tab, SIDEWAYS, (by) => fadePage(() => openProduct(i + by, true)));
   });
-  const productBar = document.querySelector('.products');
-  const fitProducts = () => {
-    productBar.classList.remove('compact');
-    productBar.classList.toggle('compact', productBar.scrollWidth > productBar.clientWidth);
-  };
   if (productBar) {
+    const list = document.createElement('div');
+    list.className = 'all-products';
+    list.id = 'all-products';
+    list.popover = 'auto';
+    list.setAttribute('aria-label', 'Every product');
+    const rows = productTabs.map((tab, i) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.append(...[...tab.childNodes].map((node) => node.cloneNode(true)));
+      row.onclick = () => {
+        list.hidePopover();
+        fadePage(() => openProduct(i));
+      };
+      list.append(row);
+      return row;
+    });
+    onArrows(list, UP_DOWN, (by) => rows[wrap(rows.indexOf(document.activeElement) + by, rows.length)].focus());
+    list.addEventListener('beforetoggle', () => {
+      const { right, bottom } = moreProducts.getBoundingClientRect();
+      list.style.setProperty('--under', `${bottom + MENU_GAP}px`);
+      list.style.top = `${bottom + MENU_GAP}px`;
+      list.style.right = `${Math.max(MENU_GAP, innerWidth - right)}px`;
+      rows.forEach((row, i) => row.setAttribute('aria-current', productTabs[i].getAttribute('aria-selected')));
+    });
+    list.addEventListener('toggle', (event) => {
+      const isOpen = event.newState === 'open';
+      moreProducts.setAttribute('aria-expanded', isOpen);
+      if (isOpen) list.querySelector('[aria-current=true]').focus();
+    });
+    addEventListener('blur', () => list.hidePopover());
+    moreProducts.after(list);
+    moreProducts.setAttribute('popovertarget', list.id);
     new ResizeObserver(fitProducts).observe(productBar);
     document.fonts.ready.then(fitProducts);
   }

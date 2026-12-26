@@ -160,6 +160,28 @@ def block_for_claude(block, picture_of):
     return "\n".join(part for part in (f"{heading}{scope(block)}", block.get("text", ""), *rows) if part)
 
 
+def search_entries(spec, picture_of):
+    """Every heading, caption and line somebody can search for. at is the block it's in."""
+    entries = []
+    for at, block in enumerate(spec["blocks"]):
+        said = [sentences(block["title"], block.get("text", ""))] if block.get("title") else []
+        for key in ("shots", "figs", "devices", "steps"):
+            said += [caption(piece, picture_of) for piece in block.get(key, [])]
+        said += [line["text"] for line in block.get("lines", [])]
+        said += [bar["name"] for bar in block.get("bars", [])]
+        said += [f"{number['big']} {number['text']}" for number in block.get("numbers", [])]
+        said += [sound["name"] for sound in block.get("sounds", [])]
+        said += [words for row in block.get("session", []) for words in row.values()]
+        entries += [{"at": at, "text": words} for words in said if words]
+    return entries
+
+
+def caption(piece, picture_of):
+    has_picture = any(key in piece for key in PICTURE_KEYS)
+    name = picture_of(piece)[0] if has_picture else piece.get("name", "")
+    return sentences(name, piece["text"]) if piece.get("text") else name
+
+
 def step_for_claude(step, picture_of):
     said = sentences(step.get("name", ""), step.get("text", ""))
     shows_new_screen = any(key in step for key in PICTURE_KEYS)

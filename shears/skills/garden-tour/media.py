@@ -187,8 +187,10 @@ class Workspace:
         """A short H.264 copy of a recording, and its first frame."""
         video, still = self.new_file(".mp4"), self.new_file(".jpg")
         sound = ("-c:a", "aac", "-b:a", "96k") if options.get("sound") else ("-an",)
+        # A walkthrough jumps around in its recording, so that needs frequent keyframes. A loop never does.
+        seekable = [] if options.get("loop") else ["-g", str(KEYFRAME_EVERY)]
         ffmpeg(*trim(options), "-i", path, "-vf", f"{FIT}:force_divisible_by=2,fps={VIDEO_FPS}", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-               "-crf", "26", "-g", str(KEYFRAME_EVERY), *sound, "-map_metadata", "-1", "-movflags", "+faststart", video)
+               "-crf", "26", *seekable, *sound, "-map_metadata", "-1", "-movflags", "+faststart", video)
         ffmpeg("-i", video, "-frames:v", "1", "-q:v", "3", still)
         return video, still
 

@@ -30,6 +30,7 @@ h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -.02e
 h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; letter-spacing: -.015em; }
 p { max-width: 60ch; }
 h1 + p, h2 + p { margin-top: 12px; }
+h1 + p { min-height: 2lh; }
 header .top p, .feature p, figcaption, .sub, .count, small { color: var(--gt-mute); }
 .icon {
   display: block;
@@ -41,7 +42,7 @@ header .top p, .feature p, figcaption, .sub, .count, small { color: var(--gt-mut
 .version { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .version b { padding: 3px 12px; border-radius: 99px; background: var(--gt-raised); color: var(--gt-ink); font-variant-numeric: tabular-nums; }
 .version + h1 { margin-top: 0; }
-.icons { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.icons { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; min-height: 72px; margin-bottom: 16px; }
 .icons .icon { margin: 0; }
 .icons .icon:not(:only-child) { width: 52px; height: 52px; }
 .platforms { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 18px 0 0; padding: 0; color: var(--gt-mute); font-size: 15px; font-weight: 600; list-style: none; }
@@ -143,7 +144,9 @@ header .top p, .feature p, figcaption, .sub, .count, small { color: var(--gt-mut
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-[data-changes] { scroll-margin-top: 72px; outline-offset: -6px; }
+.tour, .tour section { scroll-margin-top: 72px; }
+.product { scroll-margin-top: 200px; } /* Opening a product shows the page from its top. */
+[data-changes] { outline-offset: -6px; }
 .pill.quiet { border-color: transparent; background: none; color: var(--gt-mute); }
 .controls { display: flex; gap: 10px; margin-top: 18px; }
 
@@ -304,13 +307,13 @@ figcaption { margin-top: 8px; font-size: 15px; }
   border: 0;
   background: none;
   border-radius: calc(10px / var(--zoom));
-  box-shadow: 0 0 0 calc(4px / var(--zoom)) var(--gt-primary), 0 0 0 calc(7px / var(--zoom)) var(--gt-surface), 0 0 calc(22px / var(--zoom)) calc(6px / var(--zoom)) #0006;
+  box-shadow: 0 0 0 calc(4px / var(--zoom)) var(--gt-surface), 0 0 0 calc(8px / var(--zoom)) var(--gt-ink), 0 0 0 calc(10px / var(--zoom)) var(--gt-surface), 0 0 calc(24px / var(--zoom)) calc(10px / var(--zoom)) #0006;
   cursor: pointer;
   transition: opacity .8s ease-in-out, left 1s var(--gt-glide), top 1s var(--gt-glide), width 1s var(--gt-glide), height 1s var(--gt-glide);
 }
 .spot:focus-visible {
   outline: calc(3px / var(--zoom)) solid var(--gt-link);
-  outline-offset: calc(7px / var(--zoom));
+  outline-offset: calc(10px / var(--zoom));
 }
 .spot[hidden] { display: block; opacity: 0; pointer-events: none; transition-duration: .5s; }
 .pointer {
@@ -471,13 +474,12 @@ figcaption { margin-top: 8px; font-size: 15px; }
   z-index: 5;
   display: flex;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
   padding: 10px var(--gt-gutter);
   background: var(--gt-bg);
   border-bottom: 1px solid var(--gt-hairline);
 }
-.products button {
+.product-tabs { display: flex; flex: 0 1 auto; gap: 6px; overflow: hidden; margin: -4px; padding: 4px; }
+.products button, .all-products button {
   position: relative;
   flex: none;
   display: flex;
@@ -492,13 +494,36 @@ figcaption { margin-top: 8px; font-size: 15px; }
   font-weight: 600;
   cursor: pointer;
 }
-.products button:hover { background: var(--gt-hover); }
-.products [aria-selected=true] { background: var(--gt-picked); color: var(--gt-ink); }
+.products button:hover, .products [aria-expanded=true], .all-products button:hover { background: var(--gt-hover); }
+.products [aria-selected=true], .all-products [aria-current=true] { background: var(--gt-picked); color: var(--gt-ink); }
 /* When the names don't fit, only the open product spells its out. The others keep theirs for
-   screen readers. */
-.products.compact { gap: 4px; }
-.products.compact button { justify-content: center; min-width: 48px; padding: 0 10px; }
-.products.compact [aria-selected=false] img + span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+   screen readers. When the icons don't fit either, More lists every product. */
+.compact .product-tabs { gap: 4px; }
+.compact .product-tabs button { justify-content: center; min-width: 48px; padding: 0 10px; }
+.compact [aria-selected=false] .small-icon + span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.more-products::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.all-products {
+  position: fixed;
+  inset: auto;
+  width: min(300px, calc(100vw - 32px));
+  max-height: min(620px, calc(100dvh - var(--under) - 16px));
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  border: 1px solid color-mix(in srgb, var(--gt-ink) 16%, var(--gt-bg));
+  border-radius: 18px;
+  background: var(--gt-surface);
+  box-shadow: 0 18px 50px #0005;
+}
+.all-products button { width: 100%; }
 .small-icon { width: 28px; height: 28px; border-radius: 23%; }
 .tour + .tour header { border-top: 1px solid var(--gt-hairline); }
 .tour + .tour .icon { display: none; }
@@ -522,6 +547,12 @@ figcaption { margin-top: 8px; font-size: 15px; }
 }
 .changes span { max-width: 64ch; }
 .changes small { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; }
+.changes .has-icon { grid-template-columns: 52px minmax(0, 1fr); gap: 0 16px; align-items: center; }
+.has-icon .tile { grid-row: 1 / 3; width: 52px; height: 52px; border-radius: 23%; }
+.has-icon b { align-self: end; padding: 0; background: none; font-size: 18px; }
+.has-icon span { align-self: start; color: var(--gt-mute); }
+.icon, .small-icon, .tile { background: var(--gt-raised); } /* An icon with a clear background still gets a tile. */
+.drawn { background: var(--gt-raised); fill: none; stroke: var(--gt-primary); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .line-icon { width: 20px; height: 20px; border-radius: 23%; }
 .bars li {
   display: grid;
@@ -688,7 +719,7 @@ figcaption { margin-top: 8px; font-size: 15px; }
   .products { padding-block: 4px; }
   header { padding-block: 24px; }
   .watch { flex: 1 0 100%; justify-content: center; margin: 0 0 8px; }
-  .changes li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .changes li:not(.has-icon) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .sounds li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .bars li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .bars span { grid-column: 1 / -1; }

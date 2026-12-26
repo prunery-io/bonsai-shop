@@ -66,7 +66,7 @@ class Brand:
         self.logo = self._full_paths(settings["logo"]) if settings.get("logo") else None
         self.icons = self._full_paths(settings.get("icons", {}))
         self.library = self._full_paths(settings["library"]) if settings.get("library") else None
-        self.screens = {**self._screens(settings.get("screens", {}), home), **self._library_screens()}
+        self.screens = {**self._library_screens(), **self._screens(settings.get("screens", {}), home)}  # the brand's own list wins
 
     @classmethod
     def load(cls, name, base):

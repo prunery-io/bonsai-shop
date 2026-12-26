@@ -40,7 +40,8 @@ pictures.
 the top of the page. `lang` is the page's language, `en` unless set.
 
 For several products, use `"tours": [ {...}, {...} ]` with one of these each. Every product gets a tab.
-`product` names the tab when the app's own name won't do.
+`product` names the tab when the app's own name won't do. A tour with no app can draw its tab's `icon`, from
+`assets/line-icons.json` or `assets/platform-icons.json`.
 
 ### Where It Applies
 
@@ -50,7 +51,8 @@ For several products, use `"tours": [ {...}, {...} ]` with one of these each. Ev
 | `platforms` | Where it's out: `["iphone", "mac"]`, or `{"iphone": "2.4", "mac": "2.3"}` when each has its own version. `assets/platforms.json` lists them |
 | `apps` | Every app one change touches, in place of `app`, with where each one has it: `{"kiln": ["iphone"], "wheel": ["iphone", "mac"]}`. It needs a `product` for its tab, and it counts for each of those apps |
 
-A line in `lines` takes `platforms` and `apps` too, and so does a block. Tag one only when it's narrower than the
+A line in `lines` takes `platforms` and `apps` too, and so does a block. Its `icon` is an app or a name from
+those two files, and then the tag works as its title. Tag one only when it's narrower than the
 tour. Check each platform before you list it. A change in shared code hasn't reached an app until that app has it.
 
 ## Blocks
@@ -105,6 +107,7 @@ gets the page is allowed to see it.
   highlight. Never put a second thing on screen while the first is still arriving.
 - Play waits long enough to read each step. `"speed": 0.5` or `2` on the block changes where it starts, and the
   button beside Play lets the reader pick.
+- Give every step `text`, one line on what they're looking at or why it helps. The same goes for `shots`.
 - `zoom` moves in on the box. `"tap": false` points without pressing.
 - A step with no picture stays on the last one.
 - **Only join screens that really follow each other.** If tapping that button doesn't open that screen, don't
@@ -133,13 +136,18 @@ A feed is one link that always has the latest, with a page a day and a tab per p
 progress updates and for anybody who makes these often.
 
 ```sh
-python3 feed.py add fern spec.json   # onto today's page
+python3 feed.py add fern spec.json   # onto today's page, or another with --day 2026-12-22
 python3 feed.py files fern           # what to publish, as JSON
 python3 feed.py published fern <url> <receipt>
 ```
 
 - **Five days stay up.** Older ones drop off the link and stay on disk. `pin` keeps a day up with a pin beside it,
   three at most, and `set <feed> --keep n` changes the five.
+- **One page can cover several days.** `--day 2026-12-19..2026-12-26` makes a roundup, and each day can still have its
+  own page. Somebody who reads often opens the days with a dot, and somebody new gets the roundup. The logo goes to the
+  newest roundup, or the newest day when there isn't one.
+- **Search is in the bar.** It looks through every heading, caption and line on the link, and a result opens that day at
+  that spot. The words come from the spec, so nothing needs setting up.
 - **The same tour again replaces itself.** A tour is its `app` plus its `id`, or its title without one. Give
   it an `id` when the title might change.
 - **Every session on the machine shares the feed.** A product gets four tours a day, and past that the

@@ -37,7 +37,8 @@ A click-through page of what got built, with almost no words. Ask Claude to **gi
 - **Many products** Each one gets a tab, and one change that reaches five apps is told once.
 - **Versions and platforms** Over and under the title, and on any change that's only on some of them.
 - **Text** The same tour in words, cut to what applies to each store, with Copy for Claude.
-- **Feeds** One link that keeps your last five days, so a new page never means a new link.
+- **Feeds** One link that keeps your last five days, so a new page never means a new link. A page can round up a whole week too.
+- **Search** A box at the top looks through every caption and line on the link, and takes you to the spot.
 - **Your brand** A `garden-tour.brand.json` in a project brings its colors, font, art, icons and screens.
 
 <!-- kicker: Cutting through it -->

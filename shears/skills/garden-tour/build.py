@@ -20,10 +20,11 @@ from html import escape
 from brand import ANY_THEME, BRAND_FILE, Brand, find_brand_file, swatch
 from files import SpecError, asset, asset_json, read_json, script_json, slug, write_text
 from media import MEGABYTE, Workspace, content_key, data_uri, is_video, picture_size, video_seconds, video_size
-from notes import PICTURE_KEYS, PLATFORMS, app_name, for_claude, notes_for, platform_list, text_choices, write_outlets
+from notes import PICTURE_KEYS, PLATFORMS, app_name, for_claude, notes_for, platform_list, search_entries, text_choices, write_outlets
 
 DEVICES = asset_json("devices.json")
 PLATFORM_ICONS = asset_json("platform-icons.json")
+LINE_ICONS = {**PLATFORM_ICONS, **asset_json("line-icons.json")}
 NO_FRAME = "none"
 MAX_PAGE_BYTES = 15 * MEGABYTE
 MAX_WORDS = {"title": 8, "lead": 20, "text": 32, "name": 6}
@@ -336,7 +337,22 @@ class Tour:
         if len(block["lines"]) > MAX_LINES:
             raise SpecError(f"{MAX_LINES} lines at most")
         return '<ul class="changes">' + "".join(
-            f'<li><b>{self.copy({"name": line["tag"]}, "name")}</b><span>{self.copy(line, "text")}{self.where(line)}</span></li>' for line in block["lines"]) + "</ul>"
+            f'<li{" class=has-icon" if line.get("icon") else ""}>{self.line_icon(line)}<b>{self.copy({"name": line["tag"]}, "name")}</b><span>{self.copy(line, "text")}{self.where(line)}</span></li>' for line in block["lines"]) + "</ul>"
+
+    def line_icon(self, line):
+        """An app's own icon, or a drawn one that takes the theme's colors."""
+        name = line.get("icon")
+        if not name:
+            return ""
+        if name in self.brand.icons:
+            return self.app_icon(name, "tile")
+        return self.drawn_icon(name, "tile")
+
+    @staticmethod
+    def drawn_icon(name, classes):
+        if name not in LINE_ICONS:
+            raise SpecError(f"{name} is not an icon, pick an app or one of {', '.join(sorted(LINE_ICONS))}")
+        return f'<svg class="drawn {classes}" viewBox="-9 -9 42 42" aria-hidden="true"><path d="{LINE_ICONS[name]}"/></svg>'
 
     def where(self, line):
         """The apps and platforms one change applies to, when it isn't all of them."""
@@ -394,7 +410,7 @@ class Tour:
             if kind == "themes":
                 offered = self.brand.screen(block["themes"])["themes"]
                 self.themes += [name for name in self.brand.themes if name in offered and name not in self.themes]
-        rendered = [self._render_block(block, kind) for block, kind in zip(blocks, kinds)]
+        rendered = [self._render_block(block, kind, at) for at, (block, kind) in enumerate(zip(blocks, kinds))]
         icon, icon_keys = self._icon()
         opener = ""
         if kinds and kinds[0] in self.OPENERS and not blocks[0].get("title"):
@@ -416,7 +432,7 @@ class Tour:
             "lead": self.spec["lead"],
             "version": self.notes["version"],
             "brand": brand,
-            "html": f'<div class="tour">{header}{"".join(rendered)}</div>',
+            "html": f'<div class="tour" id="tour-{self.id}">{header}{"".join(rendered)}</div>',
             "tabIcon": self._tab_icon(),
             "iconKeys": icon_keys,
             "pictures": self.pictures,
@@ -427,6 +443,7 @@ class Tour:
             "otherThemes": self._other_themes(),
             "notes": self.notes,
             "texts": text_choices(self.notes) if self.offers_text else [],
+            "search": search_entries(self.spec, self._name_and_alt),
             "claude": for_claude(self.spec, self.notes, self._name_and_alt) if self.offers_text else "",
         }
 
@@ -442,7 +459,7 @@ class Tour:
             raise SpecError(f"a block needs one of {', '.join(self.BLOCKS)}: {json.dumps(block)[:90]}")
         return kind
 
-    def _render_block(self, block, kind):
+    def _render_block(self, block, kind, at):
         try:
             body = self.BLOCKS[kind](self, block)
         except SpecError as error:
@@ -454,7 +471,7 @@ class Tour:
         heading = "" if kind == "figs" else self.heading(block)
         if kind in self.OPENERS and not heading:
             return body
-        return f'<section{" data-changes" if kind == "lines" else ""}>{heading}{body}</section>'
+        return f'<section id="tour-{self.id}-{at}"{" data-changes" if kind == "lines" else ""}>{heading}{body}</section>'
 
     @staticmethod
     def _changes_button(blocks, kinds):
@@ -496,11 +513,15 @@ class Tour:
 
     def _tab_icon(self):
         """The icon on the product's tab. No one icon fits a tour about several apps."""
+        if self.spec.get("icon"):
+            return self.drawn_icon(self.spec["icon"], "small-icon")
         apps = self.notes["apps"]
         return self.app_icon(apps[0], "small-icon") if len(apps) == 1 and self.brand.icons else ""
 
     def _icon(self):
         """The icon of each app the tour is about, and their keys in the tour's pictures."""
+        if self.spec.get("icon") and not self.notes["apps"]:
+            return f'<div class="icons">{self.drawn_icon(self.spec["icon"], "icon")}</div>', []
         if not self.notes["apps"] or not self.brand.icons:
             return "", []
         pictures = [self._app_picture(app, "icon") for app in self.notes["apps"]]
@@ -578,7 +599,8 @@ def page_html(tours, title, lang="en", theme_files=None):
         "TITLE": escape(title),
         "BRAND": brand_line,
         "CSS": "\n".join([asset("page.css"), asset("devices.css"), asset("theme-menu.css"), *other_themes, *own_css]),
-        "PRODUCTS": f'<nav class="products" role="tablist" aria-label="Products">{"".join(tabs)}</nav>' if several else "",
+        "PRODUCTS": f'<nav class="products"><div class="product-tabs" role="tablist" aria-label="Products">{"".join(tabs)}</div>'
+                    '<button type="button" class="more-products" aria-expanded="false" hidden>More</button></nav>' if several else "",
         "TOURS": "".join(articles),
         "PICTURES": script_json(pictures),
         "MEDIA": script_json(merged(tours, "media")),
@@ -595,9 +617,9 @@ def fill(template, parts):
     return re.sub(r"\{\{(\w+)\}\}", lambda match: parts[match[1]], template)
 
 
-def write_page(path, page):
-    if len(page) > MAX_PAGE_BYTES:
-        raise SpecError(f"{len(page) // MEGABYTE} MB, and a page holds {MAX_PAGE_BYTES // MEGABYTE}. Cut a recording shorter or use fewer themes")
+def write_page(path, page, most=MAX_PAGE_BYTES):
+    if len(page) > most:
+        raise SpecError(f"{len(page) // MEGABYTE} MB, and a page holds {most // MEGABYTE}. Cut a recording shorter or use fewer themes")
     write_text(path, page)
 
 

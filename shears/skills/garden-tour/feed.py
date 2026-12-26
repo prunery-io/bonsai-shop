@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keep one link that always has your latest garden tours, a page a day.
 
-  feed.py add <feed> spec.json               put a tour on today's page
+  feed.py add <feed> spec.json [--day day]   put a tour on today's page, or on another day's
   feed.py text <feed> [day]                  write the text version, a file for each place it gets posted
   feed.py list <feed>                        the days in it, and what's on each
   feed.py drop <feed> <day> [tour]           take a tour or a whole day off
@@ -10,6 +10,8 @@
   feed.py files <feed>                       what to publish and what to remove, as JSON
   feed.py published <feed> <url> <receipt>   record a publish, with the receipt from files
   feed.py set <feed> [--title text] [--keep number|all]
+
+A day is 2026-12-26. A page can also cover several, like 2026-12-19..2026-12-26, beside a page for each.
 
 A feed is a folder in ~/.garden-tour, or in GARDEN_TOUR_HOME. Every session on the machine shares it.
 The menu lists the newest days, and More lists every day that --keep leaves on the link. Days that
@@ -26,6 +28,7 @@ from html import escape
 
 from build import fill, make_tours, page_html, product_key, write_page
 from files import SpecError, asset, locked, read_json, read_text, script_json, slug, write_json, write_text
+from media import MEGABYTE
 from notes import PLATFORMS, write_outlets
 
 HOME = os.path.expanduser(os.environ.get("GARDEN_TOUR_HOME", "~/.garden-tour"))
@@ -34,10 +37,24 @@ DAYS_IN_MENU = 5
 MAX_PINS = 3
 MAX_TOURS_PER_PRODUCT = 4
 RECEIPTS_KEPT = 20
+MAX_DAY_BYTES = 28 * MEGABYTE  # a day is published as a file, which can be bigger than a page sent as text
+SPAN = "-to-"
 
 
 def fingerprint(text):
     return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def dates_of(day):
+    """The first and last date a page covers, which are the same for a single day."""
+    first, _, last = day.partition(SPAN)
+    return first, last or first
+
+
+def newest_first(day):
+    """Sorts by the last date. A page that covers several comes before the single day it ends on."""
+    first, last = dates_of(day)
+    return last, first != last, first
 
 
 class Feed:
@@ -66,7 +83,7 @@ class Feed:
         root = os.path.join(self.home, "days")
         if not os.path.isdir(root):
             return []
-        return sorted((day for day in os.listdir(root) if os.listdir(self.day_folder(day))), reverse=True)
+        return sorted((day for day in os.listdir(root) if os.listdir(self.day_folder(day))), key=newest_first, reverse=True)
 
     def require_day(self, day):
         if day not in self.all_days():
@@ -94,6 +111,9 @@ class Feed:
             "icons": tour["iconKeys"],
             "apps": tour["notes"]["apps"],
             "platforms": [PLATFORMS[platform]["label"] for platform in tour["notes"]["platforms"]],
+            "id": tour["id"],
+            "drawnIcon": "" if tour["iconKeys"] else tour["tabIcon"],
+            "search": tour.get("search", []),  # a tour added before search has none
             **{key: tour[key] for key in ("product", "version", "title", "lead", "claude")},
         }
 
@@ -103,7 +123,7 @@ class Feed:
         for tour in tours:
             others = [other["id"] for other in self.tours(day) if other["app"] == tour["app"] and other["id"] != tour["id"]]
             if tour["app"] and len(others) >= MAX_TOURS_PER_PRODUCT:
-                raise SpecError(f"{tour['product']} already has {len(others)} tours today: {', '.join(others)}. Give this one the same \"id\" to replace one, or drop one")
+                raise SpecError(f"{tour['product']} already has {len(others)} tours that day: {', '.join(others)}. Give this one the same \"id\" to replace one, or drop one")
         for tour in tours:
             tour["themeFiles"] = self.store_themes(tour.pop("otherThemes"))
         now = datetime.datetime.now().isoformat()
@@ -151,7 +171,7 @@ class Feed:
         os.makedirs(self.pages, exist_ok=True)
         if day in self.all_days():
             tours = self.tours(day)
-            write_page(self.day_page(day), page_html(tours, day, theme_files=[f"../themes/{file}" for file in self.theme_files(tours)]))
+            write_page(self.day_page(day), page_html(tours, day, theme_files=[f"../themes/{file}" for file in self.theme_files(tours)]), MAX_DAY_BYTES)
         else:
             with contextlib.suppress(FileNotFoundError):
                 os.remove(self.day_page(day))
@@ -164,7 +184,8 @@ class Feed:
                 self.render_day(day)
             tours = self.tours(day)
             brand = brand or next((tour["brand"] for tour in tours if tour["brand"]), None)
-            days.append({"id": day, "file": f"days/{day}.html", "version": fingerprint(read_text(self.day_page(day))),
+            first, last = dates_of(day)
+            days.append({"id": day, "first": first, "last": last, "file": f"days/{day}.html", "version": fingerprint(read_text(self.day_page(day))),
                          "pinned": day in self.settings["pinned"], "tours": [self.summary(tour) for tour in tours]})
             themes.update(self.theme_files(tours))
             icons.update({key: tour["pictures"][key] for tour in tours for key in tour["iconKeys"]})
@@ -246,6 +267,17 @@ def open_feed(name):
         feed.save()
 
 
+def a_day(text):
+    """The id of a page, from a date or from two with .. between them."""
+    try:
+        dates = [datetime.date.fromisoformat(date).isoformat() for date in text.replace(SPAN, "..").split("..")]
+    except ValueError:
+        dates = []
+    if len(dates) not in (1, 2) or dates != sorted(set(dates)):
+        raise argparse.ArgumentTypeError(f"a day like 2026-12-26, or several like 2026-12-19..2026-12-26: {text}")
+    return SPAN.join(dates)
+
+
 def day_count(text):
     """A number of days, or None for all of them."""
     if text == "all":
@@ -273,7 +305,9 @@ def read_args():
         command = commands.add_parser(name)
         command.add_argument("feed")
         for positional in positionals:
-            command.add_argument(positional.rstrip("?"), nargs="?" if positional.endswith("?") else None)
+            name = positional.rstrip("?")
+            command.add_argument(name, nargs="?" if positional.endswith("?") else None, type=a_day if name == "day" else str)
+    commands.choices["add"].add_argument("--day", type=a_day, default=datetime.date.today().isoformat())
     commands.choices["set"].add_argument("--title")
     commands.choices["set"].add_argument("--keep", type=day_count, default=argparse.SUPPRESS)
     return parser.parse_args()
@@ -285,7 +319,7 @@ def main():
         _, tours = make_tours(args.spec)  # slow, so it happens before the lock
     with open_feed(args.feed) as feed:
         if args.command == "add":
-            feed.add(tours, datetime.date.today().isoformat())
+            feed.add(tours, args.day)
             feed.render_index()
             print("\n".join(f"{tour['product']}: {tour['title']}" for tour in tours))
             print(os.path.join(feed.site, "index.html"))
