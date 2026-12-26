@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <path fill="var(--raised)" d="M0 0h96v96H0z"/>
+  <path fill="var(--primary)" d="M22 76V44a26 26 0 0 1 52 0v32z"/>
+  <path fill="var(--raised)" d="M34 76V48a14 14 0 0 1 28 0v28z"/>
+  <path fill="var(--flame)" d="M48 42c8 8 10 13 10 18a10 10 0 0 1-20 0c0-5 2-10 10-18z"/>
+</svg>

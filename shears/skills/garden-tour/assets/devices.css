@@ -1,0 +1,56 @@
+/* Device frames, the shape of a thing and never a picture of one.
+
+   <div class="device" data-device="iphone" data-shape="phone" style="--ar:.46"><img></div>
+
+   --ar is the picture's width over its height. The frame fits the box around it, which
+   needs container-type:size, or give it --fit-w and --fit-h. A new shape is a --rim and
+   a --round, both shares of the screen's short side. Colors come from --gt-* and fall
+   back to plain --ink, --bg and --accent, so any page can use this file alone. */
+.device {
+  --d-ink: var(--gt-ink, var(--ink, #14171b));
+  --d-bg: var(--gt-bg, var(--bg, #f4f5f7));
+  --d-accent: var(--gt-link, var(--accent, #0b6278));
+  --ar: 1; --rim: 0; --round: .03; --extra-w: 0; --extra-h: 0;
+  --sw: min(calc(var(--fit-w, 90cqw) / (1 + var(--rim) * 2 + var(--extra-w))), calc(var(--fit-h, 90cqh) * var(--ar) / (1 + var(--rim) * 2 + var(--extra-h))));
+  --short: min(var(--sw), calc(var(--sw) / var(--ar)));
+  --rim-w: calc(var(--short) * var(--rim));
+  --corner: calc(var(--short) * var(--round));
+  --shell: color-mix(in srgb, var(--d-ink) 12%, black);
+  --shell-edge: color-mix(in srgb, var(--d-ink) 40%, var(--d-bg));
+  position: relative; box-sizing: content-box; flex: none;
+  width: var(--sw); height: calc(var(--sw) / var(--ar));
+  padding: var(--rim-w);
+  border-radius: calc(var(--corner) + var(--rim-w));
+  background: var(--shell);
+  box-shadow: 0 0 0 1px var(--shell-edge), 0 18px 44px #0005;
+}
+.device > :first-child { display: block; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: var(--corner); overflow: hidden; }
+.device img, .device video { display: block; width: 100%; height: 100%; max-width: none; max-height: none; aspect-ratio: auto; object-fit: cover; border: 0; border-radius: var(--corner); }
+
+.device[data-shape=none] { --round: .015; background: none; box-shadow: none; }
+.device[data-shape=phone] { --rim: .034; --round: .13; }
+.device[data-device=android] { --round: .085; }
+.device[data-device=iphone]:not([data-turned], [data-no-island])::after { content: ''; position: absolute; left: 50%; top: calc(var(--rim-w) + var(--sw) * .034); width: calc(var(--sw) * .3); height: calc(var(--sw) * .086); translate: -50% 0; border-radius: 99px; background: black; pointer-events: none; }
+.device[data-shape=tablet] { --rim: .045; --round: .03; }
+.device[data-shape=bumper] { --rim: .085; --round: .025; --shell: color-mix(in oklab, var(--d-accent) 62%, black); --shell-edge: color-mix(in srgb, var(--d-accent) 60%, var(--d-ink)); border-radius: calc(var(--rim-w) * 1.5); }
+.device[data-shape=tv] { --rim: .014; --round: .004; --extra-h: .1; margin-bottom: calc(var(--short) * .09); }
+.device[data-shape=tv]::after { content: ''; position: absolute; left: 50%; top: 100%; width: calc(var(--sw) * .3); height: calc(var(--short) * .08); translate: -50% 0; background: linear-gradient(var(--shell), var(--shell)) 50% 0 / 22% 100% no-repeat, linear-gradient(var(--shell), var(--shell)) 50% 100% / 100% 24% no-repeat; }
+.device[data-shape=car] { --rim: .06; --round: .04; }
+.device[data-shape=watch] { --rim: .07; --round: .24; --extra-h: .44; margin-block: calc(var(--sw) * .2); }
+.device[data-shape=watch]::before, .device[data-shape=watch]::after { content: ''; position: absolute; z-index: -1; left: 14%; right: 14%; height: calc(var(--sw) * .24); background: color-mix(in srgb, var(--shell) 80%, var(--d-ink)); }
+.device[data-shape=watch]::before { bottom: calc(100% - var(--sw) * .04); border-radius: 12% 12% 0 0; }
+.device[data-shape=watch]::after { top: calc(100% - var(--sw) * .04); border-radius: 0 0 12% 12%; }
+.device[data-shape=widget] { --round: .14; }
+.device[data-device=windows] { --round: .012; }
+.device[data-device=linux] { --round: 0; }
+.device[data-shape=browser] { --round: .016; --extra-h: .06; --bar: calc(var(--sw) * .036); --shell: color-mix(in srgb, var(--d-ink) 10%, var(--d-bg)); padding-top: var(--bar); border-radius: var(--corner); }
+.device[data-shape=browser] > :first-child, .device[data-shape=browser] :is(img, video) { border-radius: 0 0 var(--corner) var(--corner); }
+.device[data-shape=browser]::after { --dot: color-mix(in srgb, var(--d-ink) 50%, var(--d-bg)); content: ''; position: absolute; left: calc(var(--bar) * .5); top: calc(var(--bar) * .33); width: calc(var(--bar) * .34); height: calc(var(--bar) * .34); border-radius: 50%; background: var(--dot); box-shadow: calc(var(--bar) * .6) 0 var(--dot), calc(var(--bar) * 1.2) 0 var(--dot); }
+.device[data-device=terminal] { --shell: #24262b; }
+.device[data-shape=slab] { --rim: .05; --round: .1; }
+.device[data-shape=long] { --rim: .12; --round: .05; --extra-w: .07; padding-right: calc(var(--rim-w) + var(--sw) * .07); }
+.device[data-shape=long]::after { content: ''; position: absolute; right: calc(var(--sw) * .022); top: 50%; width: calc(var(--sw) * .034); aspect-ratio: 1; translate: 0 -50%; border-radius: 50%; background: #0c0d10; box-shadow: inset 0 0 0 2px #5a5d66; }
+.device[data-shape=stick] { --rim: .11; --round: .03; --extra-w: .3; margin-right: calc(var(--sw) * .26); }
+.device[data-shape=stick]::after { content: ''; position: absolute; left: 100%; top: 20%; bottom: 20%; width: calc(var(--sw) * .26); border-radius: 0 4px 4px 0; background: linear-gradient(#1b1c20, #1b1c20) 62% 28% / 22% 15% no-repeat, linear-gradient(#1b1c20, #1b1c20) 62% 72% / 22% 15% no-repeat, linear-gradient(#e6e8ec, #9da1aa); }
+.device[data-shape=cube] { --rim: .04; --round: .05; --extra-w: .12; padding: var(--rim-w) var(--rim-w) var(--rim-w) calc(var(--rim-w) + var(--sw) * .12); background: #050506; box-shadow: 0 0 0 calc(var(--short) * .03) #b9bdc6, 0 24px 50px #0007; }
+.device[data-shape=cube]::after { content: ''; position: absolute; left: calc(var(--rim-w) * .8 + var(--sw) * .03); top: 22%; width: calc(var(--sw) * .05); aspect-ratio: 1; border-radius: 50%; --gap: calc(var(--short) * .28); --c: #7d7f88; background: var(--c); box-shadow: 0 var(--gap) var(--c), 0 calc(var(--gap) * 2) var(--c); }

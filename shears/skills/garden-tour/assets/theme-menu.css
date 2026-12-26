@@ -1,0 +1,61 @@
+/* The theme menu. The button wears the current theme's colors, and the menu has a tile for
+   each theme over a choice of light or dark. page.html and feed.html both load this. */
+.theme-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+.theme-button:hover, .theme-button[aria-expanded=true] { background: color-mix(in srgb, var(--gt-primary) 10%, transparent); }
+.theme-dots { display: flex; }
+.theme-dots i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--gt-bg); }
+.theme-dots i + i { margin-left: -5px; }
+.theme-menu {
+  position: fixed;
+  inset: 60px max(16px, calc((100vw - 1240px) / 2), 4vw) auto auto;
+  width: min(312px, calc(100vw - 32px));
+  max-height: calc(100dvh - 76px);
+  margin: 0;
+  padding: 16px;
+  overflow-y: auto;
+  border: 1px solid color-mix(in srgb, var(--gt-ink) 16%, var(--gt-bg));
+  border-radius: 18px;
+  background: var(--gt-surface);
+  color: var(--gt-ink);
+  font-weight: 600;
+  font-size: 16px;
+  box-shadow: 0 18px 50px #0005;
+}
+.theme-menu p { margin: 0 0 12px; }
+.theme-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.theme-tiles button {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--gt-ink) 22%, transparent);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.theme-tiles .theme-dots i { box-shadow: none; }
+.theme-menu [aria-pressed=true] { outline: 3px solid var(--gt-primary); outline-offset: 2px; }
+.theme-modes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.theme-tiles + .theme-modes, .theme-original + .theme-modes { margin-top: 16px; }
+.theme-modes button, .theme-original {
+  height: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--gt-ink) 22%, transparent);
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.theme-original { width: 100%; margin-top: 12px; }
+.theme-modes button:disabled { opacity: .4; cursor: default; }

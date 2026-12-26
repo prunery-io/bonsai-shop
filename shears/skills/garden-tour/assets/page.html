@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}" data-theme-name="{{THEME}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<div class="bar">{{BRAND}}<button type="button" class="theme-button" hidden></button></div>
+{{PRODUCTS}}
+{{TOURS}}
+<dialog class="text-version" aria-labelledby="text-title">
+  <h2 id="text-title">Text version</h2>
+  <div class="text-choices">
+    <select aria-label="Platform"></select>
+    <button type="button" data-format="plain">Plain</button>
+    <button type="button" data-format="markdown">Markdown</button>
+  </div>
+  <textarea readonly aria-label="Text"></textarea>
+  <div class="text-actions">
+    <button type="button" class="pill copy">Copy</button>
+    <button type="button" class="pill copy-for-claude">Copy for Claude</button>
+    <button type="button" class="pill quiet done">Close</button>
+  </div>
+</dialog>
+<dialog class="viewer" aria-label="Picture">
+  <div class="stage"></div>
+  <button type="button" class="back" aria-label="Previous">&#8249;</button>
+  <button type="button" class="forward" aria-label="Next">&#8250;</button>
+  <p></p>
+  <button type="button" class="shut" aria-label="Close">&#10005;</button>
+</dialog>
+<script>
+const PICTURES = {{PICTURES}};
+const MEDIA = {{MEDIA}};
+const TEXTS = {{TEXTS}};
+const THEMES = {{THEMES}};
+const THEME_FILES = {{THEME_FILES}};
+{{SCRIPT}}
+</script>
+</body>
+</html>

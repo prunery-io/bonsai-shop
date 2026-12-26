@@ -1,0 +1,7 @@
+{
+  "app-store-ios": { "label": "App Store, iPhone and iPad", "platforms": ["iphone", "ipad", "watch", "carplay"], "limit": 4000 },
+  "app-store-mac": { "label": "Mac App Store", "platforms": ["mac"], "limit": 4000 },
+  "app-store-tv": { "label": "App Store, Apple TV", "platforms": ["apple-tv"], "limit": 4000 },
+  "google-play": { "label": "Google Play", "platforms": ["android", "android-tablet", "android-auto"], "limit": 500 },
+  "google-play-tv": { "label": "Google Play, TV", "platforms": ["android-tv"], "limit": 500 }
+}

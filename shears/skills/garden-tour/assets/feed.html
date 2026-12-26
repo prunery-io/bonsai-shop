@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="A running garden-tour page. Pick a day along the top to click through what got built, with a tab for each product. The newest day opens first.">
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<header><h1>{{LOGO}}<span>{{NAME}}</span></h1><button type="button" class="theme-button" hidden></button><button type="button" class="day" popovertarget="days" aria-expanded="false"></button></header>
+<nav class="days" id="days" popover aria-label="Days"></nav>
+<iframe title="Garden tour" allow="clipboard-write"></iframe>
+<main class="archive" hidden>
+  <div class="archive-top"><h1></h1><button type="button" class="outlined copy-for-claude">Copy for Claude</button></div>
+  <div class="find">
+    <button type="button" class="outlined picker" id="product-picker"></button>
+    <button type="button" class="outlined picker" id="platform-picker"></button>
+    <input type="search" placeholder="Search" aria-label="Search">
+  </div>
+  <div class="list"></div>
+</main>
+<script>
+const DAYS = {{DAYS}};
+const DAYS_IN_MENU = {{DAYS_IN_MENU}};
+const ICONS = {{ICONS}};
+const LOGOS = {{LOGOS}};
+{{SCRIPT}}
+</script>
+</body>
+</html>

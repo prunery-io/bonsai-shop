@@ -1,0 +1,262 @@
+{
+  "title": "Kiln starts itself",
+  "lead": "A pottery kiln you can light, watch and open from anywhere.",
+  "app": "kiln",
+  "version": "2.4",
+  "versionName": "Celadon",
+  "platforms": {
+    "iphone": "2.4",
+    "android": "2.4",
+    "windows": "2.3",
+    "watch": "2.4",
+    "terminal": "1.9"
+  },
+  "blocks": [
+    {
+      "steps": [
+        {
+          "screen": "iphone/kiln/home",
+          "box": [
+            52,
+            1535,
+            676,
+            105
+          ],
+          "name": "Tap Start a firing"
+        },
+        {
+          "screen": "iphone/kiln/start",
+          "box": [
+            52,
+            416,
+            676,
+            129
+          ],
+          "name": "Pick glaze",
+          "tap": false
+        },
+        {
+          "box": [
+            52,
+            1535,
+            676,
+            105
+          ],
+          "name": "Light it"
+        },
+        {
+          "screen": "iphone/kiln/firing",
+          "box": [
+            52,
+            256,
+            676,
+            381
+          ],
+          "zoom": true,
+          "name": "It tells you when"
+        }
+      ]
+    },
+    {
+      "title": "Pick a glaze",
+      "themes": "iphone/kiln/home"
+    },
+    {
+      "title": "See it from both sides",
+      "text": "The shelf and the schedule, a tap apart.",
+      "figs": [
+        {
+          "screen": "iphone/kiln/home"
+        },
+        {
+          "screen": "iphone/kiln/start"
+        }
+      ]
+    },
+    {
+      "title": "Three to try",
+      "shots": [
+        {
+          "screen": "iphone/kiln/firing"
+        },
+        {
+          "img": "screens/wide.webp",
+          "dark": "screens/wide-dark.webp",
+          "device": "mac",
+          "name": "On the Mac",
+          "alt": "Kiln with the firing graph beside the shelf"
+        },
+        {
+          "video": "screens/firing.mp4",
+          "device": "iphone",
+          "loop": true,
+          "name": "Starting one",
+          "alt": "Starting a glaze firing on a phone"
+        }
+      ]
+    },
+    {
+      "title": "The same firing everywhere",
+      "devices": [
+        {
+          "img": "screens/wide.webp",
+          "dark": "screens/wide-dark.webp",
+          "device": "windows",
+          "name": "Windows",
+          "alt": "Kiln with the firing graph beside the shelf"
+        },
+        {
+          "img": "screens/wide.webp",
+          "dark": "screens/wide-dark.webp",
+          "device": "android-tablet",
+          "name": "Tablet",
+          "alt": "Kiln on a tablet"
+        },
+        {
+          "img": "screens/tv.webp",
+          "device": "fire-tv",
+          "name": "Studio TV",
+          "alt": "Kiln on a TV"
+        },
+        {
+          "img": "screens/car.webp",
+          "device": "car",
+          "name": "On the drive in",
+          "alt": "412 degrees, safe to open at 6:40"
+        },
+        {
+          "img": "screens/terminal.webp",
+          "device": "terminal",
+          "name": "Terminal",
+          "alt": "kiln status in a terminal"
+        },
+        {
+          "img": "screens/watch.webp",
+          "device": "watch",
+          "name": "Watch",
+          "alt": "412 degrees, open at 6:40"
+        },
+        {
+          "img": "screens/widget.webp",
+          "device": "widget",
+          "name": "Widget",
+          "alt": "412 degrees, open at 6:40"
+        }
+      ]
+    },
+    {
+      "title": "It used to look like this",
+      "device": "linux",
+      "before": {
+        "img": "screens/old.webp",
+        "alt": "Kiln Monitor version 1, plain grey text"
+      },
+      "after": {
+        "img": "screens/wide.webp",
+        "alt": "The new Kiln with a graph and a shelf"
+      }
+    },
+    {
+      "title": "Watch one start",
+      "video": "screens/firing.mp4",
+      "device": "iphone",
+      "alt": "Starting a glaze firing on a phone",
+      "steps": [
+        {
+          "at": 0.5,
+          "name": "Cooling down",
+          "box": [
+            52,
+            256,
+            676,
+            381
+          ]
+        },
+        {
+          "at": 2.2,
+          "name": "Pick a program",
+          "box": [
+            52,
+            416,
+            676,
+            129
+          ]
+        },
+        {
+          "at": 4,
+          "name": "And it's lit"
+        }
+      ]
+    },
+    {
+      "title": "From a terminal too",
+      "session": [
+        {
+          "run": "kiln start glaze"
+        },
+        {
+          "out": "lit at 8:12 PM\ndone tomorrow at 7:10 AM"
+        },
+        {
+          "run": "kiln watch"
+        },
+        {
+          "out": "24°  climbing 95° an hour"
+        }
+      ],
+      "platforms": [
+        "terminal"
+      ]
+    },
+    {
+      "title": "It opens sooner",
+      "text": "Hours from lit to safe to open.",
+      "bars": [
+        {
+          "name": "Old schedule",
+          "value": 26,
+          "show": "26 h"
+        },
+        {
+          "name": "New schedule",
+          "value": 19,
+          "show": "19 h",
+          "win": true
+        }
+      ]
+    },
+    {
+      "title": "It rings when it's ready",
+      "sounds": [
+        {
+          "audio": "screens/chime.mp3",
+          "name": "Safe to open"
+        }
+      ]
+    },
+    {
+      "numbers": [
+        {
+          "big": "0",
+          "text": "cracked mugs since March"
+        }
+      ]
+    },
+    {
+      "title": "Smaller things",
+      "lines": [
+        {
+          "tag": "New",
+          "text": "Name a piece on the shelf and find it again in the spring."
+        },
+        {
+          "tag": "Fixed",
+          "text": "The graph keeps its scale when a firing runs long.",
+          "platforms": [
+            "windows"
+          ]
+        }
+      ]
+    }
+  ]
+}

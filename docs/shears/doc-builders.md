@@ -25,6 +25,21 @@ The animated Claude sessions on these pages. The person types, Claude runs tools
   {"t": "idle"}]}
 ```
 
+<!-- kicker: Showing people around -->
+## Garden Tour
+
+A click-through page of what got built, with almost no words. Ask Claude to **give somebody a Garden Tour**, or to **add this to my Garden Tour**.
+
+- **Real screens** Each one sits in a frame for its device, from a phone to a TV to a USB stick.
+- **Walkthroughs** A highlight moves through your screens, and people can tap along or press Play. It works over recordings too.
+- **Recordings** From a file or an https link, copied into the page.
+- **No screen, no problem** Terminal sessions, bars, sounds and short lines for smaller changes.
+- **Many products** Each one gets a tab, and one change that reaches five apps is told once.
+- **Versions and platforms** Over and under the title, and on any change that's only on some of them.
+- **Text** The same tour in words, cut to what applies to each store, with Copy for Claude.
+- **Feeds** One link that keeps your last five days, so a new page never means a new link.
+- **Your brand** A `garden-tour.brand.json` in a project brings its colors, font, art, icons and screens.
+
 <!-- kicker: Cutting through it -->
 ## Ground Truth
 
