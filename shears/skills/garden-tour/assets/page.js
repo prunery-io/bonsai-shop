@@ -119,6 +119,7 @@
   for (const element of all('[data-media]')) element.src = MEDIA[element.dataset.media];
   if (themeMenu) applyChoice(themeMenu.choice);
   applyTheme();
+  root.dataset.ready = '';
   prefersDark.addEventListener('change', applyTheme);
   new MutationObserver(applyTheme).observe(root, { attributeFilter: ['data-theme', 'data-theme-name'] });
 

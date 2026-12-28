@@ -3,6 +3,9 @@
 
   build.py spec.json out.html        one HTML file with everything inside it
   build.py --text spec.json folder   the text version, a file for each place it gets posted
+  build.py --pack spec.json folder   everything a page needs, for another machine to build
+  build.py --render pack.json out.json --media address --title words
+                                     a page from a pack, with its files at that address
   build.py --screens [word]          the screens this project's brand already has
   build.py --devices                 the frames a picture can go in
 
@@ -19,7 +22,7 @@ from html import escape
 
 from brand import ANY_THEME, BRAND_FILE, Brand, find_brand_file, swatch
 from files import SpecError, asset, asset_json, read_json, script_json, slug, speak_utf8, write_text
-from media import MEGABYTE, Workspace, content_key, data_uri, is_video, picture_size, video_seconds, video_size
+from media import MEGABYTE, Workspace, address, content_key, is_packed, is_video, picture_size, video_seconds, video_size
 from notes import PICTURE_KEYS, PLATFORMS, app_name, for_claude, notes_for, platform_list, search_entries, text_choices, write_outlets
 
 DEVICES = asset_json("devices.json")
@@ -39,8 +42,8 @@ TEAM_TALK = re.compile(
     r"|(hasn.?t|haven.?t) been (tested|tried|released|deployed|merged|checked)"
     r"|needs? (a |an |to be )?(\w+ )?(release|deploy|merge|code review)",
     re.I)
-STEP_PICTURE_KEYS = (*PICTURE_KEYS, "dark", "device", "alt", "theme", "mode", "save", "app")
-RECORDING_KEYS = ("video", "url", "device", "alt", "start", "end")
+STEP_PICTURE_KEYS = (*PICTURE_KEYS, "packed", "dark", "device", "alt", "theme", "mode", "save", "app")
+RECORDING_KEYS = ("img", "packed", "video", "url", "device", "alt", "start", "end")
 CAPTION = '<div class="caption"><p class="count"></p><div aria-live="polite"><p class="now"></p><p class="sub"></p></div></div>'
 LINK = re.compile(r"https://[^\s<&]+[\w/]")
 
@@ -97,6 +100,8 @@ class Tour:
     # Pictures
 
     def file(self, given):
+        if self.workspace is None:
+            raise SpecError("a packed page only has what was packed")
         if "://" in given:
             return self.workspace.fetch(given)
         path = os.path.join(self.base, os.path.expanduser(given))
@@ -110,12 +115,15 @@ class Tour:
         if not source:
             raise SpecError(f"a picture needs img, video, url or screen: {json.dumps(picture)}")
         done = dict(picture)
-        by_theme = self._screen_files(done) if picture.get("screen") else {ANY_THEME: self._own_files(done, source, allow_video)}
+        packed = picture.get("packed", {})
+        by_theme = packed["files"] if packed else self._screen_files(done) if picture.get("screen") else {ANY_THEME: self._own_files(done, source, allow_video)}
         done["by_theme"] = by_theme
         done["fallback"] = self.theme if self.theme in by_theme else next(iter(by_theme))
         done["files"] = by_theme[done["fallback"]]
-        width, height = done["size"] = picture_size(next(iter(done["files"].values())))
+        width, height = done["size"] = packed.get("size") or done.get("size") or picture_size(next(iter(done["files"].values())))
         done["ratio"] = width / height
+        if packed.get("recording"):
+            done["recording"] = packed["recording"]
         done["device"] = done.get("device") or NO_FRAME
         self._check_device(done, source)
         if not done.get("alt"):
@@ -129,6 +137,8 @@ class Tour:
         screen = self.brand.screen(picture["screen"])
         for key in ("name", "alt", "device"):
             picture.setdefault(key, screen.get(key))
+        if screen.get("size"):
+            picture["size"] = screen["size"]
         theme = picture.get("theme")
         if theme and theme not in screen["themes"]:
             raise SpecError(f"{picture['screen']} has no picture in {theme}")
@@ -173,7 +183,7 @@ class Tour:
                     if every_theme or self.offers_themes or theme in self.themes or theme == picture["fallback"]}
         key = hashlib.sha256(json.dumps(by_theme, sort_keys=True).encode()).hexdigest()[:10]
         if key not in self.pictures:
-            self.pictures[key] = {theme: {mode: data_uri(self.workspace.shrink(file)) for mode, file in files.items()}
+            self.pictures[key] = {theme: {mode: address(self.small(file)) for mode, file in files.items()}
                                   for theme, files in by_theme.items()}
         picture["key"] = key
         fixed = f' data-only-theme="{escape(picture["theme"])}"' if picture.get("theme") in by_theme else ""
@@ -181,9 +191,12 @@ class Tour:
         return (f'<img{class_name} data-picture="{key}" data-fallback="{escape(picture["fallback"])}"{fixed}'
                 f' alt="{escape(picture.get("alt") or "")}" draggable="false">')
 
+    def small(self, path):
+        return path if is_packed(path) else self.workspace.shrink(path)
+
     def add_media(self, path):
         key = content_key(path)
-        self.media[key] = data_uri(path)
+        self.media[key] = address(path)
         return key
 
     def framed(self, picture, inside):
@@ -259,7 +272,7 @@ class Tour:
             raise SpecError(f"speed is one of {', '.join(map(str, SPEEDS))}: {title}")
         if len(steps) < 2:
             raise SpecError(f"a walkthrough needs two steps or more: {title}")
-        recorded = block.get("video") or block.get("url")
+        recorded = block.get("video") or block.get("url") or block.get("packed")
         screen, layer, watch, moments = self._recording_steps(block) if recorded else self._screen_steps(block)
         classes = ["walkthrough", "player"]
         classes += ["touch"] if DEVICES[screen["device"]].get("touch") else []
@@ -293,15 +306,16 @@ class Tour:
         screen = self.resolve(given)
         if not screen.get("recording"):
             raise SpecError(f"a walkthrough's own video or url is a recording. Give pictures to its steps: {block.get('title', '')}")
-        seconds, size = video_seconds(screen["recording"]), video_size(self.file(block.get("url") or block["video"]))
+        packed = block.get("packed")
+        seconds, size = (packed["seconds"], packed["clip"]) if packed else (video_seconds(screen["recording"]), video_size(self.file(block.get("url") or block["video"])))
         moments = []
         for step in block["steps"]:
             if not 0 <= step.get("at", -1) <= seconds:
                 raise SpecError(f"at is a time from 0 to {seconds:.1f}: {step.get('name', '')}")
             moments.append({**self._moment(step, size), "at": step["at"]})
         key, alt = self.add_media(screen["recording"]), escape(screen.get("alt") or "")
-        poster = data_uri(next(iter(screen["files"].values())))
-        layer = f'<video data-media="{key}" muted playsinline preload="auto" poster="{poster}" aria-label="{alt}"></video><i class="progress"></i>'
+        poster = address(next(iter(screen["files"].values())))
+        layer = f'<video data-media="{key}" muted playsinline preload="auto" poster="{escape(poster)}" aria-label="{alt}"></video><i class="progress"></i>'
         name = escape(block.get("title") or "The recording")
         watch = f'<button type="button" class="pill watch" data-video="{key}" data-name="{name}" data-alt="{alt}">Watch video</button>'
         return screen, layer, watch, moments
@@ -395,7 +409,8 @@ class Tour:
     def sounds(self, block):
         rows = ""
         for sound in block["sounds"]:
-            key = self.add_media(self.workspace.audio(self.file(sound["audio"]), sound))
+            audio = sound["audio"]
+            key = self.add_media(audio if is_packed(audio) else self.workspace.audio(self.file(audio), sound))
             name = self.copy(sound, "name")
             rows += f'<li><span>{name}</span><audio controls preload="metadata" data-media="{key}" aria-label="{name}"></audio></li>'
         return f'<ul class="sounds">{rows}</ul>'
@@ -544,7 +559,7 @@ class Tour:
         if not self.brand.name or not self.spec.get("showBrand", True):
             return None
         logo = self.brand.by_theme(self.brand.logo, self.workspace) if self.brand.logo else {}
-        return {"name": self.brand.name, "font": self.brand.font_css(), "logo": {theme: {mode: data_uri(file) for mode, file in files.items()} for theme, files in logo.items()}}
+        return {"name": self.brand.name, "font": self.brand.font_css(), "logo": {theme: {mode: address(file) for mode, file in files.items()} for theme, files in logo.items()}}
 
     def save_pictures(self):
         for picture in self.to_save:
@@ -648,6 +663,18 @@ def write_text_version(spec_path, folder):
     print("\n".join(write_outlets([notes_for(given) for given in spec.get("tours") or [spec]], folder)))
 
 
+def write_pack(spec_path, folder):
+    import pack  # it builds on this file
+    with tempfile.TemporaryDirectory() as temporary:
+        packed = pack.pack(spec_path, folder, Workspace(temporary))
+    print(f"{folder}, {len(packed['tours'])} tours, {len(pack.media_in(packed))} files")
+
+
+def render_pack(path, out, media_base, title):
+    import pack
+    write_text(out, json.dumps(pack.render(read_json(path), title, media_base), ensure_ascii=False))
+
+
 def list_devices():
     for name, device in DEVICES.items():
         print(f"{name:16}{device['label']}")
@@ -670,6 +697,10 @@ def main(args):
         list_screens(*args[1:])
     elif args[:1] == ["--text"] and len(args) == 3:
         write_text_version(*args[1:])
+    elif args[:1] == ["--pack"] and len(args) == 3:
+        write_pack(*args[1:])
+    elif args[:1] == ["--render"] and len(args) == 7 and args[3] == "--media" and args[5] == "--title":
+        render_pack(args[1], args[2], args[4], args[6])
     elif len(args) == 2:
         build(*args)
     else:

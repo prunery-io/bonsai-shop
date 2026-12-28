@@ -189,6 +189,19 @@ A tour is also a product's release notes, and they need three things:
 - **Everything a customer would notice.** The two or three big changes get pictures, and `lines` carries the
   rest. Only what's in that release goes in.
 
+### Somewhere Else Builds It
+
+`build.py --pack spec.json folder` writes `pack.json` and a `media` folder. Every picture, recording, sound, icon and font is found,
+shrunk and named by its own hash, with camera notes stripped out. The words stay as plain spec, so another machine can
+change them and build the page without the brand or the original pictures:
+
+```sh
+python3 build.py --render pack.json out.json --media https://example.com/media/ --title "December 28"
+```
+
+`out.json` has the `page`, the `media` it uses, and each tour's title, lead, platforms and search entries for a list of
+releases. Use it when somebody approves notes in a tool of their own, or when a page is too big to hold its pictures.
+
 ## Brands
 
 A `garden-tour.brand.json` in a project gives every page its colors, font, art, icons and screens. It's found

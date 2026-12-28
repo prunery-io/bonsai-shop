@@ -6,7 +6,7 @@ import shutil
 import subprocess
 
 from files import SpecError, locked, read_json, read_text, slug, write_json, write_text
-from media import data_uri
+from media import address, is_packed
 
 BRAND_FILE = "garden-tour.brand.json"
 LIBRARY_LIST = "screens.json"
@@ -105,13 +105,13 @@ class Brand:
     def _full_paths(self, value, only=None):
         if isinstance(value, dict):
             return {key: self._full_paths(inner) if only in (None, key) else inner for key, inner in value.items()}
-        return os.path.join(self.home, os.path.expanduser(value))
+        return value if is_packed(value) else os.path.join(self.home, os.path.expanduser(value))
 
     @staticmethod
     def _screens(listed, home):
         screens = {}
         for name, screen in listed.items():
-            themes = {theme: {mode: os.path.join(home, file) for mode, file in modes.items()} for theme, modes in screen["themes"].items()}
+            themes = {theme: {mode: file if is_packed(file) else os.path.join(home, file) for mode, file in modes.items()} for theme, modes in screen["themes"].items()}
             screens[name] = {"device": name.split("/")[0], **screen, "themes": themes}
         return screens
 
@@ -173,7 +173,7 @@ class Brand:
 
     def _font_faces(self):
         return [
-            f"@font-face{{font-family:'{self.font['family']}';font-weight:{weight};font-display:swap;src:url({data_uri(file)})}}"
+            f"@font-face{{font-family:'{self.font['family']}';font-weight:{weight};font-display:swap;src:url({address(file)})}}"
             for weight, file in self.font.get("files", {}).items()
         ]
 
@@ -196,7 +196,7 @@ class Brand:
     def _mode_rule(theme, mode):
         declarations = [f"--gt-{name}:{value}" for name, value in full_colors(theme, mode).items()]
         if theme["art"].get(mode):
-            declarations.append(f"--gt-art:url({data_uri(theme['art'][mode])})")
+            declarations.append(f"--gt-art:url({address(theme['art'][mode])})")
         return ";".join([*declarations, f"color-scheme:{mode}"])
 
     def save_screen(self, picture, app, theme, workspace):
