@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-THEMES = json.loads((ROOT / "assets/themes.json").read_text())
+THEMES = json.loads((ROOT / "assets/themes.json").read_text(encoding="utf-8"))
 
 NAV = {
     None: [
@@ -174,7 +174,7 @@ def demo_html(demo):
 
 
 def render(md_path):
-    src = md_path.read_text()
+    src = md_path.read_text(encoding="utf-8")
     lines = src.split("\n")
     out, i, title, sub, has_demo, in_qa = [], 0, "", "", False, False
     toc = []
@@ -191,7 +191,7 @@ def render(md_path):
         ln = lines[i]
         m_demo = re.match(r"<!-- demo: ([\w-]+) -->", ln)
         if m_demo:
-            demo = json.loads((md_path.parent / "demos" / f"{m_demo.group(1)}.json").read_text())
+            demo = json.loads((md_path.parent / "demos" / f"{m_demo.group(1)}.json").read_text(encoding="utf-8"))
             out.append(demo_html(demo))
             has_demo = True
             new_md.append(ln)
@@ -309,13 +309,13 @@ def render(md_path):
 
     md_new = "\n".join(new_md)
     if md_new != src:
-        md_path.write_text(md_new)
+        md_path.write_text(md_new, encoding="utf-8")
     return title, sub, "\n".join(out), has_demo, toc
 
 
 def theme_choices():
     """What the theme menu shows for each theme: three of its colors, on its own background."""
-    css = (ROOT / "assets/prunery-theme.css").read_text() + (ROOT / "assets/themes.css").read_text()
+    css = (ROOT / "assets/prunery-theme.css").read_text(encoding="utf-8") + (ROOT / "assets/themes.css").read_text(encoding="utf-8")
     blocks = {}
     for selector, rules in re.findall(r":root([^{,]*)\s*\{([^}]*)\}", css):
         look = re.search(r"data-look=([\w-]+)", selector)
@@ -337,7 +337,7 @@ def write_theme_menu():
     """The menu is Garden Tour's own, so there is one to look after. Its files are copied in as they are."""
     for name in ("theme-menu.js", "theme-menu.css"):
         shutil.copyfile(ROOT.parent / "shears/skills/garden-tour/assets" / name, ROOT / "assets" / name)
-    (ROOT / "assets/theme-list.js").write_text(f"window.SHOP_THEMES = {json.dumps(theme_choices())};\n")
+    (ROOT / "assets/theme-list.js").write_text(f"window.SHOP_THEMES = {json.dumps(theme_choices())};\n", encoding="utf-8")
 
 
 SEARCH = ('<div class="search" hidden><input type="search" placeholder="Search" aria-label="Search the docs" role="combobox" aria-autocomplete="list" aria-keyshortcuts="Meta+K Control+K" '
@@ -432,7 +432,7 @@ def page(md_path):
 </html>
 """
     out = md_path.with_suffix(".html")
-    out.write_text(doc)
+    out.write_text(doc, encoding="utf-8")
     url = pretty(str(rel.with_suffix("")))
     return out, sections("" if url == "./" else url, section.capitalize() if section else "", title, sub, body)
 
@@ -445,7 +445,7 @@ def main():
         out, found = page(p)
         index += found
         print(out.relative_to(ROOT))
-    (ROOT / "assets/search.json").write_text(json.dumps(index, ensure_ascii=False, indent=0) + "\n")
+    (ROOT / "assets/search.json").write_text(json.dumps(index, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

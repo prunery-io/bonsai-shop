@@ -1,6 +1,6 @@
 // The montage PDF: the one thing a montage keeps. A page per step, the caption over its
 // screenshot with the proof and any flag under it, printed by a Chromium browser that is already
-// on the machine (Chrome or Edge on a Mac, Edge or Chrome on Windows) so there is nothing to
+// on the machine (Chrome or Edge on a Mac or Linux, Edge or Chrome on Windows) so there is nothing to
 // install. The text stays text, so a person or a bot can read it.
 
 import { writePage } from './headless.mjs'
@@ -16,6 +16,13 @@ const MAC_BROWSERS = [
   '/Applications/Chromium.app/Contents/MacOS/Chromium',
   '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
 ]
+const LINUX_BROWSERS = [
+  '/usr/bin/google-chrome',
+  '/usr/bin/microsoft-edge',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/snap/bin/chromium',
+]
 const EDGE = 'Microsoft\\Edge\\Application\\msedge.exe'
 const CHROME = 'Google\\Chrome\\Application\\chrome.exe'
 
@@ -30,7 +37,7 @@ export async function findBrowser($) {
     }
     return null
   }
-  for (const path of MAC_BROWSERS) if (await $.fs.exists(path)) return path
+  for (const path of [...MAC_BROWSERS, ...LINUX_BROWSERS]) if (await $.fs.exists(path)) return path
   return null
 }
 

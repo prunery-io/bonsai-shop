@@ -27,7 +27,7 @@ import shutil
 from html import escape
 
 from build import fill, make_tours, page_html, product_key, write_page
-from files import SpecError, asset, locked, read_json, read_text, script_json, slug, write_json, write_text
+from files import SpecError, asset, locked, read_json, read_text, script_json, slug, speak_utf8, write_json, write_text
 from media import MEGABYTE
 from notes import PLATFORMS, write_outlets
 
@@ -343,6 +343,7 @@ def main():
 
 
 if __name__ == "__main__":
+    speak_utf8()
     try:
         main()
     except SpecError as error:

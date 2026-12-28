@@ -24,7 +24,8 @@ The marker on the current page had one square corner poking out past the round o
 
 ## Before You Open One
 
-- **Any plugin** Run `claude plugin validate <folder>`.
+- **Any plugin** Run `node scripts/gate.mjs <folder>`. It checks the plugin on every platform it
+  runs on.
 - **Trellis** Run `npm run lint` and `npm test` in `trellis/`. [`AGENTS.md`](trellis/AGENTS.md) has
   its rules.
 - **Quota** Run `claude plugin test quota` too.
@@ -32,6 +33,19 @@ The marker on the current page had one square corner poking out past the round o
 
 The [README](README.md#adding-something) covers adding something new, and what
 [stays out](README.md#out-of-scope).
+
+## Platforms
+
+`platforms.json` says where each plugin runs, and the README table says the same thing.
+
+- **What the gate does** It looks for code that can't work on one of those platforms, runs the plugin's
+  checks on your machine, and runs what it can in a Linux container when Docker is up.
+- **What passing means** The plugin was written for each platform, checked every way we can from here,
+  and everything that turned up got fixed. You don't need to own the machine.
+- **What to say about it** Nothing, when it passes. A pull request or a doc names a platform when
+  something is broken there, and the fix goes in with it.
+- **A new trap** When something breaks on a platform and the gate missed it, add the pattern to
+  `scripts/platform-traps.mjs`, with a line in its test. `node --test scripts/` runs those.
 
 ## Security
 

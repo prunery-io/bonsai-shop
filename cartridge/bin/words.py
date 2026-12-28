@@ -667,7 +667,7 @@ def cmd_pull(game, out):
         lines.append("")
     out.mkdir(parents=True, exist_ok=True)
     (out / "words.txt").write_text("\n".join(lines), encoding="utf-8")
-    (out / "words.json").write_text(json.dumps({"game": game.name, "words": record}) + "\n")
+    (out / "words.json").write_text(json.dumps({"game": game.name, "words": record}) + "\n", encoding="utf-8")
     msg = f"{len(book.words)} strings from {len(book.files)} files"
     if bmg:
         msg += f" ({bmg} in message files)"
@@ -684,13 +684,13 @@ def cached_words(game):
     key = cache / f"{''.join(c if c.isalnum() else '_' for c in game.name)}-{st.st_size}-{int(st.st_mtime)}.json"
     if key.exists():
         try:
-            return [tuple(w) for w in json.loads(key.read_text())]
+            return [tuple(w) for w in json.loads(key.read_text(encoding="utf-8"))]
         except ValueError:
             pass
     words = pull(game).words
     if cache.is_dir():
         tmp = key.with_suffix(".tmp")
-        tmp.write_text(json.dumps(words))
+        tmp.write_text(json.dumps(words), encoding="utf-8")
         tmp.replace(key)  # a half-written cache never gets read
     return words
 
@@ -735,7 +735,7 @@ def raw_search(game, text):
 
 
 def read_edits(folder):
-    meta = json.loads((folder / "words.json").read_text())
+    meta = json.loads((folder / "words.json").read_text(encoding="utf-8"))
     edits = {}
     for line in (folder / "words.txt").read_text(encoding="utf-8").splitlines():
         if not line or line.startswith("#") or "\t" not in line:

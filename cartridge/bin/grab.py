@@ -1096,7 +1096,7 @@ def main():
         sys.exit(1)
     if out.manifest:
         import json
-        (dest / "positions.json").write_text(json.dumps(out.manifest, indent=1))
+        (dest / "positions.json").write_text(json.dumps(out.manifest, indent=1), encoding="utf-8")
     if not out.counts:
         print("FAIL nothing is drawn right now (a video or loading screen?); grab again during play")
         sys.exit(1)

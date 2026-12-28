@@ -760,7 +760,7 @@ def cmd_rip(game, out):
     if not rec:
         die("found no videos in a format cart knows (ps1 STR, psp PMF, ds Mobiclip/VX)")
     (out / "video.json").write_text(json.dumps({"game": game.name, "console": console, "videos": rec},
-                                               indent=1) + "\n")
+                                               indent=1) + "\n", encoding="utf-8")
     got = sum(1 for r in rec if r.get("mp4"))
     if not got:
         die(f"found {len(rec)} videos but none decode ({rec[0]['format']}; nothing free reads it)")
@@ -772,7 +772,7 @@ def cmd_rip(game, out):
 
 
 def cmd_splice(game_out, vdir):
-    meta = json.loads((vdir / "video.json").read_text())
+    meta = json.loads((vdir / "video.json").read_text(encoding="utf-8"))
     if meta["console"] == "ds":
         die("ds videos can't go back in (no Mobiclip or VX encoder exists)")
     changed = [v for v in meta["videos"] if v.get("mp4") and (vdir / v["mp4"]).exists()

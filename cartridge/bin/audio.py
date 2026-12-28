@@ -745,7 +745,7 @@ class RawIso:
 def parse_cue(cue):
     """[(file name, track number, kind, index 01 byte offset)] for a cue with one file per track."""
     tracks, cur = [], None
-    for line in Path(cue).read_text(errors="replace").splitlines():
+    for line in Path(cue).read_text(errors="replace", encoding="utf-8").splitlines():
         w = line.strip().split()
         if not w:
             continue
@@ -766,7 +766,7 @@ def find_cue(path):
     if path.suffix.lower() == ".cue":
         return path
     for c in sorted(path.parent.glob("*.cue")):
-        if f'"{path.name}"' in c.read_text(errors="replace"):
+        if f'"{path.name}"' in c.read_text(errors="replace", encoding="utf-8"):
             return c
     return None
 
@@ -993,13 +993,13 @@ def dub_ps1(game, folder, dest, edits, new_cue):
         lines = []
         tracks = parse_cue(cue)
         data_name = tracks[0][0] if tracks else None
-        for line in cue.read_text(errors="replace").splitlines():
+        for line in cue.read_text(errors="replace", encoding="utf-8").splitlines():
             if line.strip().upper().startswith("FILE") and line.count('"') >= 2:
                 name = line.split('"')[1]
                 rep = final.name if name == data_name else new_tracks.get(name, name)
                 line = line.replace(f'"{name}"', f'"{rep}"')
             lines.append(line)
-        Path(new_cue).write_text("\n".join(lines) + "\n")
+        Path(new_cue).write_text("\n".join(lines) + "\n", encoding="utf-8")
     return done, skipped, trimmed
 
 
@@ -1133,12 +1133,12 @@ def cmd_rip(game, dest):
         fail(f"can't pull sounds from {Path(game).suffix} files")
     if not out.counts:
         fail("found no sounds this game stores in a standard format")
-    (Path(dest) / "sound.json").write_text(json.dumps({"game": Path(game).name, "sounds": out.sources}) + "\n")
+    (Path(dest) / "sound.json").write_text(json.dumps({"game": Path(game).name, "sounds": out.sources}) + "\n", encoding="utf-8")
     print(" ".join(f"{v} {k}" for k, v in sorted(out.counts.items())))
 
 
 def cmd_dub(game, folder, dest, new_cue=None):
-    meta = json.loads((Path(folder) / "sound.json").read_text())
+    meta = json.loads((Path(folder) / "sound.json").read_text(encoding="utf-8"))
     edits, bad = [], []
     for rel, info in meta["sounds"].items():
         p = Path(folder) / rel

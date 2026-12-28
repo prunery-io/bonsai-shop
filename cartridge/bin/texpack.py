@@ -122,8 +122,8 @@ def cache_key(ram, vram, t):
 def dump_psp(state, out):
     """dump into out, adding to an earlier dump there: a png the user already edited is left alone."""
     ram, vram = grab.psp_regions(state)
-    old = json.loads((out / "dump.json").read_text()) if (out / "dump.json").exists() else {}
-    old_aliases = json.loads((out / "aliases.json").read_text()) if (out / "aliases.json").exists() else {}
+    old = json.loads((out / "dump.json").read_text(encoding="utf-8")) if (out / "dump.json").exists() else {}
+    old_aliases = json.loads((out / "aliases.json").read_text(encoding="utf-8")) if (out / "aliases.json").exists() else {}
     made, aliases, kept = {}, {}, 0
     for t in grab.ge_bindings(ram, vram, state):
         if t["fmt"] > 10 or hash_rows(t) is None:
@@ -155,9 +155,9 @@ def dump_psp(state, out):
     if not made:
         return 0, 0, 0
     new = len(set(made) - set(old))
-    (out / "textures.ini").write_text("[options]\nversion = 1\nhash = quick\n")
-    (out / "dump.json").write_text(json.dumps({**old, **made}, indent=1) + "\n")
-    (out / "aliases.json").write_text(json.dumps({**old_aliases, **aliases}, indent=1) + "\n")
+    (out / "textures.ini").write_text("[options]\nversion = 1\nhash = quick\n", encoding="utf-8")
+    (out / "dump.json").write_text(json.dumps({**old, **made}, indent=1) + "\n", encoding="utf-8")
+    (out / "aliases.json").write_text(json.dumps({**old_aliases, **aliases}, indent=1) + "\n", encoding="utf-8")
     return len(made), new, kept
 
 

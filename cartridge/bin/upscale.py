@@ -161,7 +161,7 @@ def bundle(folder, factor, kind=None):
         old.unlink()
     items, skipped, done = [], 0, 0
     meta_path = out / "upscale.json"
-    old = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+    old = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
     ps2 = old.get("ps2_alpha", ps2_alpha(folder))
     for rel, p in textures(folder):
         name = flat_name(rel)
@@ -199,7 +199,7 @@ def bundle(folder, factor, kind=None):
     known = {it["file"]: it for it in old.get("items", [])}
     known.update({it["file"]: it for it in items})
     meta_path.write_text(json.dumps({"factor": factor, "kind": kind or kind_of(folder), "ps2_alpha": ps2,
-                                     "items": list(known.values())}, indent=1) + "\n")
+                                     "items": list(known.values())}, indent=1) + "\n", encoding="utf-8")
     tail = f", {skipped} too small or flat left as is" if skipped else ""
     tail += f", {done} already in" if done else ""
     print(f"{len(items)} textures in {len(batches)} batch{'es' if len(batches) != 1 else ''} of up to {BATCH}{tail}")
@@ -381,7 +381,7 @@ def take(src, folder):
     if not meta_path.exists():
         print(f"FAIL {folder.name} has no upscale bundle")
         sys.exit(1)
-    meta = json.loads(meta_path.read_text())
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
     got = returned(src)
     if not got:
         print(f"FAIL no images in {src.name}")
@@ -415,7 +415,7 @@ def take(src, folder):
     if not matched:
         print(f"FAIL none of the returned names match the bundle (expected names like {meta['items'][0]['file']})")
         sys.exit(1)
-    (folder / "upscale" / "report.txt").write_text("\n".join(report) + ("\n" if report else ""))
+    (folder / "upscale" / "report.txt").write_text("\n".join(report) + ("\n" if report else ""), encoding="utf-8")
     flagged = sum(1 for r in report if ": ok" not in r)
     tail = f", {flagged} flagged (reasons in upscale/report.txt)" if flagged else ""
     print(f"{passed} of {matched} upscales went in{tail}")

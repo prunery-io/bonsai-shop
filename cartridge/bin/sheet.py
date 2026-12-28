@@ -29,7 +29,7 @@ def same(a, b):
 
 def main():
     folder, out, options = Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
-    names = json.loads((folder / "labels.json").read_text())
+    names = json.loads((folder / "labels.json").read_text(encoding="utf-8"))
     pictures, seen = [], []
     for i, name in enumerate(names):
         try:

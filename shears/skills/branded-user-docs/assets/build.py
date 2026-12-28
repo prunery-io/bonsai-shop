@@ -103,7 +103,7 @@ def demo_html(demo):
 
 
 def render(md_path):
-    src = md_path.read_text()
+    src = md_path.read_text(encoding="utf-8")
     lines = src.split("\n")
     out, i, title, sub, has_demo, in_qa = [], 0, "", "", False, False
     toc = []
@@ -120,7 +120,7 @@ def render(md_path):
         ln = lines[i]
         m_demo = re.match(r"<!-- demo: ([\w-]+) -->", ln)
         if m_demo:
-            demo = json.loads((md_path.parent / "demos" / f"{m_demo.group(1)}.json").read_text())
+            demo = json.loads((md_path.parent / "demos" / f"{m_demo.group(1)}.json").read_text(encoding="utf-8"))
             out.append(demo_html(demo))
             has_demo = True
             new_md.append(ln)
@@ -239,7 +239,7 @@ def render(md_path):
 
     md_new = "\n".join(new_md)
     if md_new != src:
-        md_path.write_text(md_new)
+        md_path.write_text(md_new, encoding="utf-8")
     return title, sub, "\n".join(out), has_demo, toc
 
 
@@ -301,7 +301,7 @@ def page(md_path):
 </html>
 """
     out = md_path.with_suffix(".html")
-    out.write_text(doc)
+    out.write_text(doc, encoding="utf-8")
     return out
 
 

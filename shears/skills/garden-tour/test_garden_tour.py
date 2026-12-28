@@ -14,7 +14,7 @@ class GardenTour(unittest.TestCase):
 
     def run_it(self, tool, *args):
         env = {**os.environ, "GARDEN_TOUR_HOME": f"{self.dir}/home"}
-        return subprocess.run([sys.executable, f"{HERE}/{tool}", *args], capture_output=True, text=True, cwd=self.dir, env=env)
+        return subprocess.run([sys.executable, f"{HERE}/{tool}", *args], capture_output=True, encoding="utf-8", cwd=self.dir, env=env)
 
     def spec(self, name="spec.json", **spec):
         path = f"{self.dir}/{name}"
@@ -275,6 +275,24 @@ class GardenTour(unittest.TestCase):
         self.assertEqual(len(days), 9)
         self.assertEqual(days[0]["tours"][0]["version"], "2.4")
         self.assertNotIn("Traceback", self.run_it("feed.py", "set", "kiln", "--keep", "none").stderr)
+
+    @unittest.skipIf(os.name == "nt", "this stands in for Windows")
+    def test_the_windows_lock_holds(self):
+        with open(f"{self.dir}/msvcrt.py", "w") as f:
+            f.write("import _real_fcntl as real\nLK_NBLCK, LK_UNLCK = 2, 0\n"
+                    "def locking(fd, mode, size):\n    real.flock(fd, real.LOCK_UN if mode == LK_UNLCK else real.LOCK_EX | real.LOCK_NB)\n")
+        with open(f"{self.dir}/windows.py", "w") as f:
+            f.write("import sys, fcntl\nsys.modules['_real_fcntl'] = fcntl\nsys.modules['fcntl'] = None\n"
+                    f"sys.path[:0] = [{HERE!r}, {self.dir!r}]\nimport files, time\nassert files.fcntl is None\n"
+                    f"path = {self.dir + '/count'!r}\n"
+                    f"with files.locked({self.dir + '/shared'!r}):\n    n = int(files.read_text(path))\n    time.sleep(.02)\n    files.write_text(path, str(n + 1))\n")
+        with open(f"{self.dir}/count", "w") as f:
+            f.write("0")
+        with ThreadPoolExecutor(12) as pool:
+            done = list(pool.map(lambda _: subprocess.run([sys.executable, f"{self.dir}/windows.py"], capture_output=True, encoding="utf-8"), range(12)))
+        self.assertEqual([d.stderr for d in done if d.returncode], [])
+        with open(f"{self.dir}/count") as f:
+            self.assertEqual(f.read(), "12")
 
     def test_sixteen_sessions_at_once(self):
         specs = [self.spec(f"{n}.json", title=f"Thing {n}", blocks=[{"shots": [PHONE]}]) for n in range(16)]

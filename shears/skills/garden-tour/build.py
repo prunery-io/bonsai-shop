@@ -18,7 +18,7 @@ import tempfile
 from html import escape
 
 from brand import ANY_THEME, BRAND_FILE, Brand, find_brand_file, swatch
-from files import SpecError, asset, asset_json, read_json, script_json, slug, write_text
+from files import SpecError, asset, asset_json, read_json, script_json, slug, speak_utf8, write_text
 from media import MEGABYTE, Workspace, content_key, data_uri, is_video, picture_size, video_seconds, video_size
 from notes import PICTURE_KEYS, PLATFORMS, app_name, for_claude, notes_for, platform_list, search_entries, text_choices, write_outlets
 
@@ -677,6 +677,7 @@ def main(args):
 
 
 if __name__ == "__main__":
+    speak_utf8()
     try:
         main(sys.argv[1:])
     except SpecError as error:

@@ -1,0 +1,20 @@
+{
+  "cartridge": {
+    "runs": ["mac", "windows", "linux"],
+    "checks": ["{python} -B cartridge/bin/cart formats"]
+  },
+  "quota": {
+    "runs": ["mac", "windows", "linux"],
+    "checks": ["claude plugin validate quota", "claude plugin test quota"]
+  },
+  "shears": {
+    "runs": ["mac", "windows", "linux"],
+    "checks": ["claude plugin validate shears", "{python} -B -m unittest discover -s shears/skills/garden-tour -p test_*.py"],
+    "container": { "image": "python:3.13-slim", "checks": ["python3 -B -m unittest discover -s shears/skills/garden-tour -p test_*.py"] }
+  },
+  "trellis": {
+    "runs": ["mac", "windows", "linux"],
+    "checks": ["npm run lint --prefix trellis", "npm test --prefix trellis"],
+    "container": { "image": "node:22-bookworm", "checks": ["node --test 'trellis/tests/*.test.mjs'"] }
+  }
+}

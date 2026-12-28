@@ -762,7 +762,7 @@ def paint_png(f, info, img):
 
 def main():
     game, art_dir, dest = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
-    meta = json.loads((art_dir / "art.json").read_text())
+    meta = json.loads((art_dir / "art.json").read_text(encoding="utf-8"))
     edits = []
     for rel, info in meta["art"].items():
         img = changed(art_dir, rel, info)
