@@ -143,7 +143,7 @@
     },
     "code:push": {
       "what": "Sends the branch to its remote.",
-      "does": "Pushes the commits, setting up tracking the first time, and never force-pushes.",
+      "does": "Pushes the commits, catching up with the remote first when it has moved on, and never force-pushes.",
       "for": "Backing the work up or getting it ready for a pull request."
     },
     "/trellis:open-pr": {

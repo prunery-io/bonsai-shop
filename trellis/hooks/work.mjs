@@ -2,7 +2,7 @@
 // and the bar's mark.
 
 import { changedPaths, dueList, lanesOf, lanesTouched, suggested, suggestsFor } from './lanes.mjs'
-import { isBoundary, mainSteps, stepFromMove } from './line.mjs'
+import { goalOf, isBoundary, mainSteps, stepFromMove } from './line.mjs'
 import { readKits, readLine, readPlace, readWork, updateWork } from './state.mjs'
 import { shortNames } from './folders.mjs'
 import { lookNow } from './place.mjs'
@@ -99,15 +99,20 @@ function passMove(passes, id) {
 
 // The passes due for the work as it stands, each with why. The page offers them where they'd run
 export async function dueHere($) {
+  const goal = goalOf(await readLine($))
   const w = await readWork($)
   const r = await rulesOf($)
   const label = id => r.lanes.find(l => l.id === id)?.label || id
   const passes = await passesNow($)
-  return dueList(passes?.ids || [], w.touched || [], w.suggests || {}, label)
+  return dueList(passes?.ids || [], w.touched || [], w.suggests || {}, label).filter(d => d.id === HOUSEKEEPING || (REVIEWERS.includes(d.id) && (d.id !== ACCEPTANCE || goal)))
 }
 
-// Lanes suggest these beside the reviews, and they're proof that the work holds up, not a look at it
-const NOT_REVIEWS = new Set(['montage', 'gates'])
+// The reviewers, in the order a round goes in. These four are the only ones that come up as reviews, whatever else a
+// lane suggests, and the work decides which. Acceptance comes in when something written down says what to build
+const ACCEPTANCE = 'acceptance'
+const REVIEWERS = ['accessibility', 'security', 'durability', ACCEPTANCE]
+// Always runs, after the reviews, so it's never a choice
+const HOUSEKEEPING = 'housekeeping'
 
 // A command without its plugin, so a /security of the person's own counts as the security pass that
 // shears would run
@@ -127,19 +132,20 @@ export async function suggestedSteps($) {
   const ran = passes ? ranSince((await lookNow($))?.mark) : new Set()
   const steps = []
   const left = shortNames((await readPlace($)).others ?? []).map(name => ({ label: `${name} folder`, why: 'the reviews run in one folder' }))
-  for (const id of ids) {
+  const goal = goalOf(await readLine($))
+  for (const id of REVIEWERS.filter(r => ids.includes(r) || (r === ACCEPTANCE && goal))) {
     const move = findMove(kits, id) || passMove(passes, id)
     const label = move?.label || id
-    const isReview = !NOT_REVIEWS.has(id)
-    if (!isReview && (!move || have.has(bare(move.text)))) continue
-    else if (!move) left.push({ label, why: 'no toolkit here has it' })
+    if (!move) left.push({ label, why: 'no toolkit here has it' })
+    else if (id === ACCEPTANCE && !goal) left.push({ label, why: "nothing written down says what to build, so that's you" })
     else if (have.has(bare(move.text))) left.push({ label, why: 'already on the line' })
     else if (ran.has(id)) left.push({ label, why: 'already run since the last change' })
     else {
-      have.add(bare(move.text))
       const step = stepFromMove(move)
-      if (step) steps.push({ ...step, isReview, why: reasons[id] || '' })
+      if (step) steps.push({ ...step, isReview: true, ...(id === ACCEPTANCE ? { goal, why: `Against ${goal}` } : { why: reasons[id] || '' }) })
     }
   }
+  const tidy = findMove(kits, HOUSEKEEPING) || passMove(passes, HOUSEKEEPING)
+  if (tidy && !have.has(bare(tidy.text))) steps.push({ ...stepFromMove(tidy), isReview: false, why: '' })
   return { steps, left }
 }

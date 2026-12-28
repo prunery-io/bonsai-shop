@@ -14,7 +14,7 @@ import { ROLES } from '../hooks/step-files.mjs'
 import { kindLabel } from '../hooks/montage-files.mjs'
 import { parseLanes } from '../hooks/lanes.mjs'
 import { KINDS, indexSkills } from '../hooks/skill-files.mjs'
-import { retext, workStarted, blankLine, dropStep, featureOf, findingsOf, fixAndRecheck, insertStep, isBoundary, makeStep, nextValue, patchStep, runAnyway, stepFromMove, stepsView, workView } from '../hooks/line.mjs'
+import { retext, workStarted, blankLine, dropStep, featureOf, findingsOf, fixAndRecheck, insertStep, makeStep, nextValue, patchStep, runAnyway, stepFromMove, stepsView, workView } from '../hooks/line.mjs'
 import { saidIn } from '../hooks/doing.mjs'
 import { kitFromJson } from '../hooks/kit-files.mjs'
 import { CATCHES, blockDelete, cleanTone, planSave, resolveTones } from '../hooks/tone-files.mjs'
@@ -146,8 +146,8 @@ function stepsNow() {
 const rules = parseLanes(JSON.parse(readFileSync(fileURLToPath(new URL('../lanes/lanes.json', import.meta.url)), 'utf8')))
 const labels = ids => ids.map(id => rules.lanes.find(l => l.id === id)?.label || id).join(', ')
 
-// A line already moving: a worktree made before the work, the work running, then its passes and the
-// gates in front of Commit, Push straight after, and the montage in front of the PR
+// A line already moving: a worktree made before the work, the work running, then its passes in
+// front of Commit, Push straight after, and the montage in front of the PR
 const fromKit = (id, extra = {}) => {
   const st = stepFromMove(kits[0].moves.find(m => m.id === id))
   return { ...st, ...extra }
@@ -157,9 +157,8 @@ let line = {
   work: { text: 'Retry the sync twice before it gives up, with backoff' },
   steps: [
     fromKit('worktree', { state: 'done' }),
-    fromKit('housekeeping'),
-    fromKit('gates'),
     fromKit('security'),
+    fromKit('housekeeping'),
     fromKit('commit'),
     fromKit('push'),
     fromKit('montage'),
@@ -168,9 +167,8 @@ let line = {
 }
 // What each check finds the first time it runs, so the sample shows a finding and its fix
 const SCRIPT = {
-  'Housekeeping pass': { found: false, note: 'Removed 2 stray logs' },
-  'Run the gates': { found: false, note: 'Lint, 73 tests and the build clean' },
-  'Security pass': { found: true, note: 'The retry logs the request body, token included, in sync/retry.ts:58' },
+  'Housekeeping pass': { found: false, note: 'Removed 2 stray logs. Lint, 73 tests and the build clean' },
+  'Security pass': { found: true, note: 'Support reads these logs. Drop the request body, or keep it without the token?' },
 }
 const ran = new Set()
 const main = () => line.steps.filter(s => !s.piece)
@@ -196,8 +194,8 @@ function summary() {
   if (line.phase === 'work') return { stage: 'Work', note: busy ? `Claude is on it. ${after} waiting after` : `${after} waiting after the work`, tone: busy ? 'info' : 'neutral', action: 'done', pageAction: null, actionLabel: 'Done', pageLabel: null }
   if (line.phase === 'done') return { stage: 'Done', note: `${total} completed`, tone: 'success', action: null, pageAction: 'again', actionLabel: null, pageLabel: 'Run again' }
   if (line.waiting === 'found') {
-    const found = findingsOf(line, cur.id)
-    return { stage: `${found[0].label} found ${found.length > 1 ? `${found.length} problems` : 'a problem'}`, note: `${cur.label} waits for a fix, or for you`, tone: 'critical', action: 'fix', pageAction: 'fix', actionLabel: 'Fix and recheck', pageLabel: 'Fix and recheck', also: 'anyway', alsoLabel: 'Run anyway' }
+    const found = findingsOf(line, cur?.id)
+    return { stage: found.length > 1 ? `${found.length} checks need you` : `${found[0].label} needs you`, note: 'It has a question. Nothing else runs until you choose', tone: 'warning', action: 'fix', pageAction: 'fix', actionLabel: 'Fix and recheck', pageLabel: 'Fix and recheck', also: 'anyway', alsoLabel: 'Move on anyway' }
   }
   if (line.waiting === 'you') return { stage: `Step ${pos} of ${total}`, note: `Paused before ${cur.label}`, tone: 'warning', action: 'continue', pageAction: 'continue', actionLabel: 'Continue', pageLabel: 'Continue' }
   return { stage: `Step ${pos} of ${total}`, note: cur ? cur.label : '', tone: 'info', action: null, pageAction: null, actionLabel: null, pageLabel: null }
@@ -323,7 +321,7 @@ function publish() {
 }
 
 // Runs the next step after a beat, so the page can be watched moving. A check ends with its verdict;
-// a move held by what its checks found waits for Fix and recheck or Run anyway
+// one that leaves a problem open stops there for Fix and recheck or Move on anyway
 function advance() {
   if (line.forking || line.phase === 'work') return publish()
   const run = main().find(s => s.state === 'run')
@@ -334,13 +332,13 @@ function advance() {
     line = patchStep(line, run.id, { state: 'done', verdict: verdict && { ...verdict, anyway: false } })
   }
   const next = upNext()
-  if (!next) {
-    line.phase = 'done'
+  if (findingsOf(line, next?.id).length) {
+    line.waiting = 'found'
     busy = false
     return publish()
   }
-  if (isBoundary(next) && findingsOf(line, next.id).length) {
-    line.waiting = 'found'
+  if (!next) {
+    line.phase = 'done'
     busy = false
     return publish()
   }
@@ -474,8 +472,8 @@ function act(a) {
       else if (a.action === 'done') { line.phase = 'checks'; busy = true; later(600) }
       else if (a.action === 'again') { line = { ...line, steps: line.steps.map(x => (x.before ? x : { ...x, state: 'next', verdict: null, fixed: false })) }; ran.clear(); line.phase = 'checks'; later(600) }
       else if (a.action === 'fix' || a.action === 'anyway') {
-        const move = upNext()
-        line = { ...(a.action === 'fix' ? fixAndRecheck(line, move.id) : runAnyway(line, move.id)), waiting: null }
+        const next = upNext()
+        line = { ...(a.action === 'fix' ? fixAndRecheck(line, next?.id) : runAnyway(line, next?.id)), waiting: null }
         busy = true
         later(600)
       } else { line.waiting = null; line.go = true; later(600) }

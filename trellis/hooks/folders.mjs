@@ -281,12 +281,12 @@ const TEMP = /^(\/private)?(\/tmp|\/var\/folders)\/|[\\/](Temp|tmp|scratchpad)[\
 export const isTrial = (root, home) => TEMP.test(`${root}/`) && !TEMP.test(`${home.root}/`)
 
 // Which of the checkouts that changed the work is in, best first. Another session can be changing a checkout this
-// one only looked in, so having changed says the least. An edit says the most, then how much ran there, then a
+// one only looked in, so having changed says the least. What it edited says the most, then how much ran there, then a
 // worktree over the checkout every session shares
 export function byWork(roots, seen, home) {
   const rank = root => {
     const s = seen[root] ?? {}
-    return [!isTrial(root, home), (s.edited ?? []).length > 0, s.runs ?? 0, !isSame(root, s.main ?? root)].map(Number)
+    return [!isTrial(root, home), s.edits ?? ((s.edited ?? []).length > 0 ? 1 : 0), s.runs ?? 0, !isSame(root, s.main ?? root)].map(Number)
   }
   return [...roots].sort((a, b) => {
     const [x, y] = [rank(a), rank(b)]

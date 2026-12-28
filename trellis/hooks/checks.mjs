@@ -2,17 +2,18 @@
 // person's presses on the line, and what the Work page draws of it.
 
 import {
-  CLOSERS, DONE_TOOL, FINISHED, PIECES_MAX, dropStep, endOf, REVIEW, STEPS_MAX, asWork, blankLine, blanksOf, callsDone, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isCommit, lineUpAgain, isMontage, isPipeline, isSuggested, isTooLong, isTurnOf, kindOf, optionOf, mainSteps, makeStep, motionOf, movedOn, movesAhead, nextValue, noteOf, noted, oneJob, outgoing, patchStep, pause, piecesIn, piecesWait, removeStep, reset, resolved, retext, runAnyway, startChecks, stepFromMove, stepsView, TOO_LONG, unstick, upNext, workStarted, workView,
+  AUTO, CLOSER, allFixed, isPush, openProblems, stopFixing, joinPicks, leaveUnfixed, reportOf, togglePick, wentThrough, DONE_TOOL, FINISHED, PIECES_MAX, dropStep, endOf, STEPS_MAX, asWork, blankLine, blanksOf, callsDone, current, expandSuggested, featureOf, filled, findingsOf, fixAndRecheck, insertStep, isBoundary, isCommit, lineUpAgain, isMontage, isPipeline, isSuggested, isTooLong, isTurnOf, kindOf, optionOf, mainSteps, makeStep, motionOf, movedOn, movesAhead, nextValue, noteOf, noted, oneJob, outgoing, patchStep, pause, piecesIn, piecesWait, removeStep, reset, resolved, retext, runAnyway, startChecks, stepFromMove, stepsView, TOO_LONG, unstick, upNext, workStarted, workView,
 } from './line.mjs'
 import { isPassed, overLimit, passLimit, pauseAtLimit } from './limits.mjs'
 import { isAtWork, isBusy, notice, readBudget, readKits, readLine, readView, readPlace, untilIdle, updateLine, updateView } from './state.mjs'
 import { publish } from './app.mjs'
-import { doingOf, updatesOf } from './doing.mjs'
+import { noteFindings, doingOf, updatesOf } from './doing.mjs'
 import { afterMontage, endMotion } from './montage.mjs'
 import { PIECE_ADDED, addPiece, goPieces, mergeNote, piecePress, piecesSlice, spawnReady } from './pieces.mjs'
 import { sendText } from './steps.mjs'
 import { findMove, lineMoves } from './ways.mjs'
-import { lookNow, placeSlice, placeWords, settlePlace, startPlace } from './place.mjs'
+import { isPushed, lookNow, placeSlice, placeWords, settlePlace, startPlace } from './place.mjs'
+import { hasJobSince } from './background.mjs'
 import { startPipeline } from './pipeline.mjs'
 import { summary } from './summary.mjs'
 import { dueHere, suggestedSteps } from './work.mjs'
@@ -25,7 +26,8 @@ export const ACTION_LABEL = {
   retry: 'Retry',
   again: 'Run again',
   fix: 'Fix and recheck',
-  anyway: 'Run anyway',
+  anyway: 'Move on anyway',
+  these: 'Run these',
 }
 
 // How addStep's answer reads when the step went in
@@ -94,16 +96,16 @@ export async function noteBase($) {
   if (now) await updateLine($, l => (l.base ? l : { ...l, base: now.mark, seen: { mark: now.mark, head: now.head } }))
 }
 
-// A step ended, or a turn that wasn't one while the line stands: housekeeping and the gates go back on the line when
-// the code isn't what they last saw. Only git is asked
+// A step ended, or a turn that wasn't one while the line stands: housekeeping goes back on the line when
+// the code isn't what it last saw. Only git is asked
 async function bringBack($, step = null) {
   const now = (await readPlace($)).isSettled ? await lookNow($).catch(() => null) : null
   if (!now) return
   if (step) await updateLine($, l => ({ ...patchStep(l, step.id, { mark: now.mark }), ...(isBoundary(step) ? { base: now.mark, seen: { mark: now.mark, head: now.head } } : {}) }))
   if (step && isBoundary(step)) return
   const kits = await readKits($)
-  const made = Object.fromEntries(CLOSERS.map(id => [id, findMove(kits, id)]).filter(([, m]) => m).map(([id, m]) => [id, stepFromMove(m)]))
-  await updateLine($, l => lineUpAgain(l, made, now, !step))
+  const move = findMove(kits, CLOSER)
+  await updateLine($, l => lineUpAgain(l, move && stepFromMove(move), now, !step))
 }
 
 async function sendNext($) {
@@ -120,6 +122,9 @@ async function sendNext($) {
     await updateLine($, l => ({ ...l, phase: 'work', forking: true, waiting: null, go: false, sent: null }))
     return spawnReady($)
   }
+  // A check that left a problem open stops the line right there, whatever comes next. Only the person can say
+  // whether it's fixed first or let through
+  if (findingsOf(line, next?.id).length) return void (await updateLine($, l => pause(l, 'found')))
   if (!next) {
     await updateLine($, l => ({ ...l, phase: 'done', waiting: null, sent: null }))
     $.ui.status(undefined)
@@ -129,8 +134,9 @@ async function sendNext($) {
   // Nothing after the work runs until it's settled which checkout the work is in
   if (!next.before) await settlePlace($)
   if (!next.before) await noteBase($)
-  // What a move's checks found holds it, ahead of its own pause: Fix and recheck, or Run anyway
-  if (isBoundary(next) && findingsOf(line, next.id).length) return void (await updateLine($, l => pause(l, 'found')))
+  // Claude saying it's done isn't the person saying so. They see what's suggested, and nothing runs
+  // until they pick. A step that waits for them anyway is stop enough
+  if (line.isUnconfirmed && !next.before && !isSuggested(next)) return void (await updateLine($, l => (next.hold ? pause({ ...l, isUnconfirmed: false }, 'hold') : pause(l, 'pick'))))
   if (next.hold && !line.go) return void (await updateLine($, l => pause(l, 'hold')))
   // Pick reviews is never sent: it becomes the passes due and the lanes' other suggestions
   if (isSuggested(next)) return expand($, next)
@@ -154,10 +160,12 @@ async function expand($, step) {
   } catch (err) {
     return stopAt($, step, `Couldn't work out the passes: ${err.message}`)
   }
-  const room = STEPS_MAX - (await readLine($)).steps.length
+  const line = await readLine($)
+  const room = STEPS_MAX - line.steps.length
   if (made.length > room) return stopAt($, step, `${made.length} checks are due and the line has room for ${room}. Remove some steps, then retry`)
-  const review = optionOf(step) === REVIEW
-  await updateLine($, l => ({ ...expandSuggested(l, step.id, made, review, left), go: false }))
+  const isAuto = optionOf(step) === AUTO
+  await updateLine($, l => ({ ...(isAuto ? joinPicks : x => x)(expandSuggested(l, step.id, made, left)), go: false, isUnconfirmed: l.isUnconfirmed && !isAuto }))
+  if (!isAuto && (made.length || line.isUnconfirmed)) return void (await updateLine($, l => pause(l, 'pick')))
   return sendNext($)
 }
 
@@ -174,9 +182,36 @@ async function hasMoved($, line) {
 let advancing = Promise.resolve()
 
 export function advance($, ended = null) {
-  const step = advancing.then(() => advanceOnce($, ended)).catch(err => stopped($, err))
+  const step = advancing.then(() => advanceOnce($, ended)).catch(err => stopped($, err)).then(() => quietStatus($))
   advancing = step.catch(() => undefined)
   return advancing
+}
+
+// The status line names the step that's running. One that's over is said on its own row, and only there
+async function quietStatus($) {
+  const line = await readLine($)
+  if (line.phase === 'checks' && !current(line)) $.ui.status(undefined)
+}
+
+// A push or a commit that failed can go through some other way: by hand, from another session, or by Claude once the
+// person has had a word. Git knows, so nobody has to say
+async function settleFailed($, line) {
+  const step = line.waiting === 'failed' && line.steps.find(s => s.state === 'failed' && !s.piece)
+  if (!step) return line
+  const note = isPush(step) && (await isPushed($)) ? 'Pushed' : isCommit(step) && (await hasMoved($, line)) ? 'Committed' : ''
+  if (note) await updateLine($, l => wentThrough(l, step, note))
+  return readLine($)
+}
+
+// Claude's turn ended after it started on the open problems. It's asked once what's left of them, and with no answer
+// they stand as they were found
+async function askIfFixed($, line, ended) {
+  if (!line.fixingAt || !ended) return
+  if (ended.reason === 'answer' && (await hasJobSince($, line.fixingAt))) return
+  if (ended.reason !== 'answer' || line.isFixAsked) return void (await updateLine($, stopFixing))
+  await updateLine($, l => ({ ...l, isFixAsked: true }))
+  const open = openProblems(line).map(s => `${s.label}: ${s.verdict.note || 'something is left'}`).join('; ')
+  $.clock.after(0, () => void untilIdle($).then(() => $.prompt.submit({ text: `The reviews left these for the person: ${open}. If every one is fixed, call ${DONE_TOOL} now with verdict "pass" and add nothing. If you're still on them, say so in one line and carry on. If you're stopping with some left, call it with verdict "found" and what's left in note.` })).catch(() => undefined))
 }
 
 // Claude's turn ended on work that changed something, with steps waiting and no word on whether it's finished. It
@@ -205,7 +240,7 @@ async function advanceOnce($, ended) {
   if (line.phase === 'work' && line.forking) {
     if (!line.pieces.length || !piecesIn(line)) return publish($)
     // Every piece is in: the main line's checks take over
-    line = { ...startChecks(line), merge: mergeNote(line) }
+    line = { ...startChecks(line), merge: mergeNote(line), isUnconfirmed: true }
     await updateLine($, () => line)
     if (line.phase === 'checks') await sendNext($)
     return publish($)
@@ -221,8 +256,15 @@ async function advanceOnce($, ended) {
     return publish($)
   }
   if (line.phase !== 'checks') return publish($)
+  line = await settleFailed($, line)
   const step = current(line)
   const own = step && ended && isTurnOf(line, step, ended.turnId)
+  // What it was waiting on came back during somebody else's turn, so nothing would bring the step back
+  if (step?.isParked && !own && ended && !step.ended && !(await hasJobSince($, step.sentAt))) {
+    await updateLine($, l => patchStep(l, step.id, { isParked: false }))
+    await sendText($, `What you left running for ${step.label} is back. Finish that now: read what came of it, fix what it shows, and report.${callsDone(step) ? ` Then call ${DONE_TOOL}.` : ''}`)
+    return publish($)
+  }
   if (step) {
     if (own && !step.ended) {
       if (ended.reason === 'aborted') {
@@ -233,6 +275,11 @@ async function advanceOnce($, ended) {
       if (ended.reason !== 'answer') {
         await updateLine($, l => pause(patchStep(l, step.id, { state: 'failed' }), 'failed', `${step.label} ended on ${ended.reason === 'refusal' ? 'a refusal' : 'an error'}`))
         await endMotion($, step)
+        return publish($)
+      }
+      // It left something running that it's waiting on, and its notice brings the step back
+      if (await hasJobSince($, step.sentAt)) {
+        await updateLine($, l => patchStep(l, step.id, { turnId: null, isParked: true }))
         return publish($)
       }
       if (!callsDone(step)) {
@@ -252,7 +299,8 @@ async function advanceOnce($, ended) {
       }
     }
     if (!step.ended) return publish($)
-    await updateLine($, l => patchStep(l, step.id, { state: endOf(step.verdict), ended: false, turnId: null, verdict: step.verdict ?? l.steps.find(x => x.id === step.id)?.verdict ?? null }))
+    if (own && kindOf(step) === 'check' && step.verdict && ended.answer) step.verdict = { ...step.verdict, report: reportOf(ended.answer) }
+    await updateLine($, l => patchStep(l, step.id, { state: endOf(step.verdict), endedAt: Date.now(), ended: false, turnId: null, verdict: step.verdict ?? l.steps.find(x => x.id === step.id)?.verdict ?? null }))
     if (isMontage(step)) await afterMontage($, step)
     if (!step.before && !step.piece) await bringBack($, step)
   }
@@ -266,6 +314,7 @@ async function advanceOnce($, ended) {
     return publish($)
   }
   if (line.waiting && line.waiting !== 'open') {
+    if (!step) await askIfFixed($, line, ended)
     if (unstick(line) !== line) await updateLine($, unstick)
     return publish($)
   }
@@ -343,6 +392,12 @@ export async function resumeStep($) {
 export async function done($, by, said = {}) {
   const line = await readLine($)
   if (by === 'claude' && said.step && said.step !== current(line)?.id) return aheadDone($, line, String(said.step), said)
+  // Nothing runs while the person picks, and going on is their yes
+  if (line.waiting === 'pick') {
+    if (by === 'claude') return 'Already marked done. The person picks what runs next, so there is nothing to do.'
+    await run($)
+    return 'Running what you picked'
+  }
   // Claude can't pass it: the answer is the host's
   if (by === 'claude' && line.phase === 'checks' && current(line) && isPipeline(current(line))) return 'The pipeline is still running, and Trellis is waiting for it. Nothing to mark.'
   const failed = by === 'claude' && said.verdict === 'found'
@@ -352,7 +407,22 @@ export async function done($, by, said = {}) {
   if (stuck && kindOf(stuck) === 'move') {
     await updateLine($, l => pause(patchStep(l, stuck.id, { state: 'failed', ended: false, verdict: noted(note) }), 'failed', note || `${stuck.label} didn't go through`))
     void publish($)
-    return 'Marked as not done. The line waits for the person.'
+    return 'Marked as not done. The line waits for the person. If it goes through later, call this again.'
+  }
+  // How the open problems came out
+  const open = by === 'claude' && line.fixingAt ? openProblems(line) : []
+  if (open.length) {
+    await updateLine($, l => (failed ? { ...patchStep(stopFixing(l), open.at(-1).id, { verdict: { ...open.at(-1).verdict, note: note || open.at(-1).verdict.note } }), waiting: 'found' } : allFixed(l)))
+    void publish($)
+    return failed ? 'Marked as still open. The person chooses what happens next.' : 'Marked fixed. The person says when the line goes on, so there is nothing to do.'
+  }
+  // What failed went through after all
+  const late = by === 'claude' && !failed && line.waiting === 'failed' && !current(line) && line.steps.find(s => s.state === 'failed' && !s.piece)
+  if (late) {
+    await updateLine($, l => wentThrough(l, late, note))
+    if (!(await isBusy($))) kick($)
+    else void publish($)
+    return `${late.label} marked done.`
   }
   // Something run by hand while the work is still open says nothing about the work
   if (failed && line.phase !== 'checks') return 'Nothing in the line to mark. The work is still open.'
@@ -372,13 +442,14 @@ export async function done($, by, said = {}) {
     kick($)
     return 'Work handed to the pieces. They start when this turn ends.'
   } else {
-    await updateLine($, l => ({ ...l, phase: 'work', ending: true }))
+    await updateLine($, l => ({ ...l, phase: 'work', ending: true, isUnconfirmed: by === 'claude' }))
   }
   if (!(await isBusy($))) kick($)
   else void publish($)
   const after = await readLine($)
   if (line.phase === 'work' && !after.steps.length) return 'Work marked done. No checks are lined up.'
-  return line.phase === 'checks' ? 'Check marked done. The next one runs when this turn ends.' : 'Work marked done. The checks run when this turn ends.'
+  if (failed) return 'Marked as found. The line stops here for the person, so end your turn by listing what is still wrong, one short line each.'
+  return line.phase === 'checks' ? 'Check marked done. The next one runs when this turn ends.' : by === 'claude' ? 'Work marked done. The person picks what runs next, so end your turn with one line on what they have now.' : 'Work marked done. The checks run when this turn ends.'
 }
 
 async function skip($, id) {
@@ -389,6 +460,8 @@ async function skip($, id) {
     const step = id ? l.steps.find(s => s.id === id) : current(l) || upNext(l)
     if (!step || step.state === 'done' || step.state === 'skipped') return l
     const out = patchStep(l, step.id, { state: 'skipped', ended: false, turnId: null, verdict: noted('You skipped it') })
+    // Leaving one out says nothing about running the rest
+    if (l.waiting === 'pick' || l.waiting === 'found') return unstick(out)
     return l.phase === 'checks' && (step.state === 'run' || l.waiting) ? { ...out, waiting: null, error: null, go: false } : out
   })
   kick($)
@@ -408,14 +481,17 @@ export async function run($) {
     await updateLine($, sendPieces)
     return kick($)
   }
-  await updateLine($, was => {
+  // Going on past an open problem is a press of its own
+  if (line.waiting === 'found') return
+  await updateLine($, before => {
+    const was = before.waiting === 'pick' ? joinPicks(before) : before
     // Run again starts a finished line over
     const l = was.phase === 'done' ? reset(was) : was
     if (!l.steps.length && !l.pendingWork && !piecesWait(l)) return l
     let steps = l.steps
     if (l.waiting === 'failed' || l.waiting === 'stopped') steps = steps.map(s => (s.state === 'failed' || s.state === 'run' ? { ...s, state: 'next', ended: false, verdict: null } : s))
     // Continue on a step still running takes the pause back, and says nothing about the step after it
-    const out = startChecks({ ...passLimit(l), steps }, !!was.waiting && !steps.some(s => !s.piece && s.state === 'run'))
+    const out = startChecks({ ...passLimit(l), steps, isUnconfirmed: false }, !!was.waiting && was.waiting !== 'pick' && !steps.some(s => !s.piece && s.state === 'run'))
     // Work still to be sent goes out even when the moves before it are gone
     return l.pendingWork ? { ...out, phase: 'checks' } : out
   })
@@ -601,11 +677,15 @@ export async function act($, action, key) {
   if (action === 'done' || action === 'next') return done($, 'you')
   if (action === 'fix' || action === 'anyway') {
     const line = await readLine($)
-    const move = upNext(line)
-    if (line.waiting !== 'found' || !move) return
+    if (action === 'anyway' && line.waiting === 'failed') {
+      await updateLine($, l => ({ ...leaveUnfixed(l), waiting: null, error: null }))
+      return kick($)
+    }
+    const next = upNext(line)
+    if (line.waiting !== 'found') return
     let full = false
     await updateLine($, l => {
-      const after = action === 'fix' ? fixAndRecheck(l, move.id) : runAnyway(l, move.id)
+      const after = action === 'fix' ? fixAndRecheck(l, next?.id) : runAnyway(l, next?.id)
       full = after === l
       return full ? l : { ...after, waiting: null, error: null }
     })
@@ -630,7 +710,7 @@ async function addSaid($, a, said) {
 export async function checksPress($, a) {
   switch (a.type) {
     case 'act': return act($, a.action, a.lineKey)
-    case 'pause': return (await pressedOn($, a.lineKey)) && updateLine($, l => pause(l, 'you'))
+    case 'pause': return (await pressedOn($, a.lineKey)) && updateLine($, l => (l.waiting === 'pick' || l.waiting === 'found' ? l : pause(l, 'you')))
     case 'skip': return (await pressedOn($, a.lineKey)) && skip($, a.id || null)
     case 'add': {
       const said = await addStep($, { text: String(a.text || ''), piece: a.piece ? String(a.piece) : null, own: true })
@@ -647,6 +727,7 @@ export async function checksPress($, a) {
       if (!next) return notice($, !step?.own ? 'Only words you wrote can be changed' : step.state !== 'next' ? 'That step has already run' : isTooLong(a.text) ? TOO_LONG : 'That would run Trellis on itself, so it was kept as it was', 'critical', a.draft && a.text ? { key: String(a.draft), text: String(a.text) } : null)
       return updateLine($, l => unstick({ ...l, steps: l.steps.map(x => (x.id === step.id ? next : x)) }))
     }
+    case 'pick': return updateLine($, l => togglePick(l, String(a.id || '')))
     case 'remove': return updateLine($, l => removeStep(l, a.id))
     case 'move': return moveStep($, a.id, a.by < 0 ? -1 : 1)
     case 'drop': return updateLine($, l => unstick(dropStep(l, String(a.id || ''), a.piece ? String(a.piece) : null, a.before ? String(a.before) : null)))
@@ -669,6 +750,7 @@ export async function checksPress($, a) {
 
 export async function checksSlice($) {
   const line = await readLine($)
+  noteFindings(line)
   const s = summary(line, await isAtWork($))
   return {
     summary: { ...s, actionLabel: s.action && ACTION_LABEL[s.action], pageLabel: s.pageAction && ACTION_LABEL[s.pageAction], alsoLabel: s.also && ACTION_LABEL[s.also] },
@@ -679,6 +761,8 @@ export async function checksSlice($) {
     line: {
       phase: line.phase,
       waiting: line.waiting,
+      // Claude was asked and said there's more to do, or it would have moved the line on
+      isUnfinished: line.phase === 'work' && !!line.wasAsked,
       ending: line.ending,
       max: STEPS_MAX,
       piecesMax: PIECES_MAX,

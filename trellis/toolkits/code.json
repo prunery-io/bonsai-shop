@@ -120,7 +120,6 @@
       "group": "Git",
       "pause": true,
       "wants": [
-        "gates",
         "housekeeping"
       ],
       "run": "/trellis:commit"
@@ -131,7 +130,7 @@
       "kind": "move",
       "group": "Git",
       "pause": true,
-      "run": "Push this branch to its remote, setting the upstream when it has none. Never force-push. When the push is rejected, say why and stop."
+      "run": "Push this branch to its remote, setting the upstream when it has none. Never force-push. When the remote has moved on, that's an ordinary part of pushing: fetch, put these commits on top of it, sort out any conflicts, check that the result still holds up, and push again. Other people's uncommitted changes in the folder stay as they are, so do it in a temporary worktree when there are any. The person already said to push, so don't ask again. Stop only when it takes a decision they haven't made, such as a conflict where both sides can't be kept, or when the remote refuses you."
     },
     {
       "id": "pr",
@@ -173,7 +172,6 @@
     "accessibility",
     "security",
     "durability",
-    "gates",
     "review",
     "montage"
   ],

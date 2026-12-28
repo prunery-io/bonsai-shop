@@ -2,7 +2,7 @@
 // card goes to that lane, which app.js reads off the card's `data-lane`.
 
 import { ago, args, esc, icon, ifCut, more, named, plural } from './dom.js'
-import { doingIn, isWorking, needsYou, statusOf } from './lane-status.js'
+import { doingIn, isWorking, needsYou, statusOf, tendState } from './lane-status.js'
 import { laneParts } from './page-checks.js'
 
 // The ways to tend a lane, with what its box asks for. The ones that say enough alone can go empty
@@ -78,10 +78,11 @@ function toldBy(lane) {
 }
 
 // The mark beside an update, so the ones that matter stand out on the way down. The rest only get a dot
-var MOODS = { checkpoint: ['star', 'Checkpoint'], good: ['check', 'Went well'], snag: ['flag', 'Snag'] }
-// The same marks pick what the list shows. Work steps start out hidden
-var SIFTS = [['checkpoint', 'Checkpoints'], ['snag', 'Snags'], ['good', 'Went well'], ['', 'Work steps']]
-export var SIFT_START = 'checkpoint snag good'
+var MOODS = { checkpoint: ['star', 'Checkpoint'], good: ['check', 'Went well'], snag: ['flag', 'Snag'], tend: ['prompt', 'Note'], finding: ['search', 'Finding'] }
+// The same marks pick what the list shows. Work steps and snags start out hidden, since the lane
+// is already on them
+var SIFTS = [['tend', 'Notes to it'], ['checkpoint', 'Checkpoints'], ['finding', 'Findings'], ['snag', 'Snags'], ['good', 'Went well'], ['', 'Work steps']]
+export var SIFT_START = 'tend checkpoint finding good'
 function moodOf(u) {
   return MOODS[u.mood] ? u.mood : ''
 }
@@ -94,13 +95,21 @@ function sifter(lane, told, isShown) {
   }).join('') + '</div>'
 }
 
+// A note it was sent, in the words it was sent in, with where it got to under it
+function tendRow(t) {
+  var got = tendState(t)
+  return '<li data-mood="tend"><span class="mood">' + icon('prompt') + '<span class="sr-only">Note: </span></span><div class="said"><p><span class="tend-by">' + (t.isPerson ? 'You' : 'Pergola') + '</span> ' + esc(t.note || (t.kind === 'clear' ? 'Took a strike back' : tendOf(t.kind).hint)) + '</p>' +
+    '<div class="tend-got" data-state="' + got.state + '">' + (got.state === 'sent' ? '' : icon('check')) + '<span>' + esc(got.words) + '</span></div></div>' + agoOf(t.at) + '</li>'
+}
+
 // What it said lately, a line and a few points each, under the whole of anything it's asking. Whatever's longer
 // is in the session itself
 function details(lane, asks, sift) {
-  var told = toldBy(lane)
+  var told = toldBy(lane).concat((lane.tends || []).map(function (t) { return { mood: 'tend', at: t.at, tend: t } })).sort(function (a, b) { return b.at - a.at })
   // With nothing picked there's nothing to narrow it by, so it's all there
   var isShown = function (mood) { return sift.split(' ').indexOf(mood || 'step') >= 0 }
   var rows = told.filter(function (u) { return !sift || isShown(moodOf(u)) }).map(function (u) {
+    if (u.tend) return tendRow(u.tend)
     // Every update has a headline, so one with no status opens with its first point
     var points = u.status ? u.points : u.points.slice(1)
     var head = [u.piece, u.status || u.points[0]].filter(Boolean).join(': ')
@@ -114,16 +123,34 @@ function details(lane, asks, sift) {
     (rows || (asks ? '' : '<li class="told-none">Nothing of that kind yet</li>')) + '</ol></div>'
 }
 
+function hasMore(lane) {
+  return !!(toldBy(lane).length || (lane.tends || []).length)
+}
+
+// What stopped the line, when it's a check's question or a step that didn't go through
+function heldBy(lane) {
+  var line = lane.line && lane.line.line
+  if (!line || isWorking(lane)) return null
+  var said = function (test) { return line.steps.filter(function (x) { return !x.piece && test(x) && x.verdict && x.verdict.note }) }
+  var open = line.waiting === 'found' ? said(function (x) { return x.finding }) : []
+  var newest = toldBy(lane).filter(function (u) { return u.mood === 'finding' })[0]
+  if (open.length) return { name: 'Asks', text: open[0].verdict.note + (open.length > 1 ? ', and ' + (open.length - 1) + ' more under Findings' : ''), at: newest && newest.at }
+  var stuck = line.waiting === 'failed' ? said(function (x) { return x.state === 'failed' })[0] : null
+  return stuck ? { name: 'Now', text: stuck.verdict.note, at: 0 } : null
+}
+
 var DOING_MARK = { done: 'check', failed: 'x', run: 'play', held: 'hand' }
 // Where it stands, in a few words. Only pieces go by name: the card's title already says what a lane by
 // itself is on. A question takes the same place, so a card never changes size when one comes in
 function now(lane, isOpen, asks, isSlim) {
   var jobs = doingIn(lane)
   var isSplit = !!lane.line && lane.line.line.phase === 'work' && lane.line.line.forking
-  var side = asks || toldBy(lane).length ? '<button type="button" class="link-btn" data-ui="earlier"' + args({ lane: lane.id }) + ' aria-expanded="' + isOpen + '"' + named((isOpen ? 'Less' : 'More') + ' from ' + lane.title) + '>' + (isOpen ? 'Less' : 'More') + '</button>' : ''
+  var side = asks || hasMore(lane) ? '<button type="button" class="link-btn" data-ui="earlier"' + args({ lane: lane.id }) + ' aria-expanded="' + isOpen + '"' + named((isOpen ? 'Less' : 'More') + ' from ' + lane.title) + '>' + (isOpen ? 'Less' : 'More') + '</button>' : ''
   var row = function (words, at) { return '<div class="fact-job is-main">' + words + '<span class="fact-side">' + agoOf(at) + side + '</span></div>' }
   // Whole in what More opens, so it needs no hover of its own
   if (asks) return fact('Asks', row('<span class="fact-words">' + esc(asks) + '</span>', lane.said.at), 'warning')
+  var held = heldBy(lane)
+  if (held) return fact(held.name, row(words(held.name, held.text), held.at), held.name === 'Asks' ? 'warning' : '')
   if (!jobs.length) return fact('Now', row(quiet('Nothing running')))
   // The steps under a narrow card list the pieces with what each is doing, so here they're only counted
   if (isSplit && isSlim) {
@@ -134,7 +161,7 @@ function now(lane, isOpen, asks, isSlim) {
     // What it ran last is still worth seeing, as long as it doesn't pass for what's running
     var isOver = d.state === 'next' && !d.status && !d.isSaid && !!d.act
     var act = d.status || (isOver ? 'Nothing running. Last: ' + d.act : d.act)
-    return '<div class="fact-job' + (isSplit ? '' : ' is-main') + '" data-state="' + esc(d.state) + '"' + (d.mood === 'snag' ? ' data-mood="snag"' : '') + '>' + (d.mood === 'snag' ? icon('flag') : DOING_MARK[d.state] ? icon(DOING_MARK[d.state]) : '') +
+    return '<div class="fact-job' + (isSplit ? '' : ' is-main') + '" data-state="' + esc(d.state) + '"' + '>' + (d.tend ? icon('prompt') : DOING_MARK[d.state] ? icon(DOING_MARK[d.state]) : '') +
       (isSplit ? '<span class="fact-name">' + esc(d.label) + '</span>' : '') + (act ? words(isSplit ? d.label : 'Now', act) : '<span class="fact-words"></span>') +
       '<span class="fact-side">' + agoOf(d.at) + (i === jobs.length - 1 ? side : '') + '</span></div>'
   }).join(''))
@@ -151,7 +178,7 @@ function facts(lane, isOpen, isSlim, sift) {
   var asks = lane.said && lane.said.needs ? lane.said.note : ''
   return '<dl class="lane-facts">' +
     fact('Win', '<div class="fact-win">' + (lane.win ? words('Win', lane.win) + track(lane.track) : quiet('Not said yet')) + '</div>') +
-    now(lane, isOpen, asks, isSlim) + '</dl>' + (isOpen && (asks || toldBy(lane).length) ? details(lane, asks, sift) : '')
+    now(lane, isOpen, asks, isSlim) + '</dl>' + (isOpen && (asks || hasMore(lane)) ? details(lane, asks, sift) : '')
 }
 
 // A lane's name. Double-clicking it, or F2 on it, turns it into a box to type another
@@ -191,7 +218,7 @@ function laneCard(lane, ctx, noteMax) {
       ? (parts.list ? '<div class="lane-list slim">' + parts.list + '</div>' : '<ol class="lane-line" aria-label="Steps">' + parts.chips + '</ol>') +
         (parts.row ? '<div class="lane-row slim">' + parts.row + '</div>' : '') +
         // Desktop's own question comes first, and only that session can answer it
-        '<div class="lane-acts">' + (asks ? '' : parts.acts) + parts.found.map(function (note) { return '<p class="lane-found" data-focus="found" tabindex="0"' + more('What it found', note) + '>' + esc(note) + '</p>' }).join('') + '</div>' + parts.sheet
+        (asks ? '' : parts.picker) + '<div class="lane-acts">' + (asks ? '' : parts.acts) + '</div>' + parts.sheet
       : '') +
     '</section>'
 }

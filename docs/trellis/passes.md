@@ -22,12 +22,12 @@ Trellis sorts every file you change into a lane, and each lane suggests the pass
 
 | Lane | Suggests |
 |---|---|
-| UX | Accessibility, acceptance, a montage |
-| Frontend | Security, accessibility, acceptance, a montage |
-| Backend | Security, durability, the gates |
+| UX | Accessibility |
+| Frontend | Accessibility, security |
+| Backend | Security, durability |
 | Data, Infra/DevOps | Security, durability |
-| Tests/QA | The gates |
-| Docs | A tone pass |
+
+A defined goal adds acceptance to any of them. Housekeeping runs after them all.
 
 A repo can change what a lane suggests in its own `.trellis.json`. See [Commands and Files](reference.md#lanes).
 
@@ -37,7 +37,7 @@ A repo can change what a lane suggests in its own `.trellis.json`. See [Commands
 - **Add them to the queue** A pass that's due waits in the queue by itself, dashed, at the spot it would run and with the reason, like **Due · Backend changed**. Press it to add it. For any other pass, press **Add** and pick its card. See [Adding a Step](adding.md#adding-a-step).
 - **Run passes on the bar** Shows up as soon as an edit calls for a pass, and runs every pass that's due in one go, each with the skill its step is given to.
 - **Say it in a prompt** `trellis passes` runs every pass due. `trellis passes a11y and security` runs just the ones you name.
-- **Pick reviews** Run `/trellis suggested` to put it in the queue, where it waits while you work. When its turn comes, it turns into the passes the changed files call for, each marked **Suggested**. It skips any you've added yourself.
+- **Pick reviews** Run `/trellis suggested` to put it in the queue, where it waits while you work. Once the work is done it shows you the reviewers this work calls for, and you pick who goes in.
 
 <!-- demo: passes -->
 ```text
@@ -53,9 +53,15 @@ If it can't tell what changed, or the queue has no room for every check, the lin
 
 Press **Pick reviews** once it's done to see what it chose and why, how each one went, and what it left out. It goes by what git says changed since the work began, committed or not, and a pass only stays off when it has run since the last change.
 
-When a review changes the code, housekeeping lines itself up again before the next move, and so do the gates if they'd already run. They show as **Housekeeping again** and **Run the gates again**. The same happens when you change something while the line waits. Checks bring each one back once a round, and working out that it's needed takes no model call.
+Housekeeping runs lint, the tests and the build itself, so nothing else has to. When the code changes after it ran, it lines itself up again before the next move, as **Housekeeping again**. The same happens when you change something while the line waits. Checks bring it back once a round, and working out that it's needed takes no model call. To run only the gates, add **Run the gates** by hand.
 
-Pick reviews runs the passes it picks straight through. Press **Show me the list first** on its row and it stops before the first one. Look the list over, drop any, and press Continue.
+Nothing runs until you say so. When Claude says the work is done, the line stops and lists the reviewers with a tick beside each. Untick any you don't want and press **Run these**. Say something instead, and the work is open again.
+
+![A lane that says it's done, with three reviews ticked, acceptance against coupon-plan.md, and Run these](../assets/trellis/pergola-pick@2x.png)
+
+Only four can come up: accessibility, security, durability and acceptance. Acceptance checks the work against its goal, so it needs something that says what to build: a ticket, a plan, a handoff, requirements, or a list in your prompt. The list says which one it found. When you only described a problem, you're the one who knows whether it's right. It never judges [the win](why.md#why-a-win-and-not-a-goal), which is yours to call. The ones you picked go in together as one round with one report, and housekeeping always follows.
+
+Press **Run without asking** on its row and the reviews start by themselves.
 
 A pass that finds something it can't fix holds the next move in the queue, such as a commit. See [When a Check Finds Something](checks.md#when-a-check-finds-something).
 

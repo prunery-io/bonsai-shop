@@ -26,7 +26,7 @@ Trellis runs shears' reviewers as its passes and shears' tones on its Tones tab.
 ## Try It
 
 1. Run `/trellis`. The Work tab opens.
-2. Press **Add defaults** above the **Queue**. The passes, the gates, a code review and a montage land in it.
+2. Press **Add defaults** above the **Queue**. The passes, a code review and a montage land in it.
 3. Press **Add** under the queue, or hover the gap between two rows and press **+**, to add something right there. Add **Commit** at the end and the checks above it become its checks.
 4. In **Work**, describe a change and press **Start**. When Claude finishes it marks the work done, or press **Done** yourself, and the line runs one step at a time.
 5. Press **Create montage** on the bar. Claude walks the change in the browser and each screenshot lands on the Montage tab.
@@ -46,9 +46,9 @@ Trellis runs shears' reviewers as its passes and shears' tones on its Tones tab.
 
 The line is moves and checks in the order they run. A check ends with a verdict: a pass, the gates, a review, a montage. It may fix what it finds on the way. A move just does its thing: the work itself, a fix, a commit, a push. Moves draw square with their icon and checks draw round with their number.
 
-The checks between a move and the move before it are that move's checks, tied into it by a stem. A check ends with a verdict through `mcp__trellis__done`: passed, or found something it couldn't fix. A finding doesn't stop the line on the spot. The rest of that move's checks still run, then the line stops in front of the move, which reads **Blocked**. **Fix and recheck** puts a Fix in after the finding, its blank filled with what was found, then the check again. **Run anyway** goes ahead and keeps the finding on its check. A slash command check that ends clean has passed.
+The checks between a move and the move before it are that move's checks, tied into it by a stem. A check ends with a verdict through `mcp__trellis__done`: passed, or found something it couldn't fix. When it couldn't, the line stops there and nothing after it runs until you choose. **Fix and recheck** puts a Fix in after the finding, its blank filled with what was found, then the check again. **Move on anyway** goes on and keeps the finding on its check. A slash command check that ends clean has passed.
 
-A session moves through Work, Checks and Done. Work ends when you press **Done** or Claude calls `mcp__trellis__done`, and the line after it runs one step at a time, each as its own turn. A prompt step is done when Claude marks it done or its turn ends. When that turn ends on a question, the step waits for you to answer or press **Next step**. A new prompt after the line finishes reopens the work and resets every step, except the moves that ran before the work.
+A session moves through Work, Checks and Done. Work ends when you press **Done** or Claude calls `mcp__trellis__done`. When it's Claude, the line waits for your yes. Then it runs one step at a time, each as its own turn. A prompt step is done when Claude marks it done or its turn ends. When that turn ends on a question, the step waits for you to answer or press **Next step**. A new prompt after the line finishes reopens the work and resets every step, except the moves that ran before the work.
 
 ### Pausing Near a Plan Limit
 
@@ -92,7 +92,7 @@ The pergola's Claude leads the lanes, and you can too. Ask it in your own words,
 | Side quest | A job near what it already knows. It sends a Sonnet and keeps going |
 | Hand off | It writes the work up and stops |
 
-Lanes speak up when they're blocked, done, changing the plan or touching another lane's work. Each card shows the lane's win, whether the work is on it, and where the lane stands. **More** opens its last updates, marked as checkpoints, snags, what went well and work steps, and the marks filter the list. Double-click a lane's name, or press F2 on it, to rename it. Only the pergola's Claude sees the strikes. They clear when the job is done, and it can take back one that was wrong.
+Lanes speak up when they're blocked, done, changing the plan or touching another lane's work. Each card shows the lane's win, whether the work is on it, and where the lane stands. **More** opens its last updates, marked as checkpoints, snags, what went well and work steps, and the marks filter the list. Your notes are in there too, each with whether it was read and what the lane said back. Double-click a lane's name, or press F2 on it, to rename it. Only the pergola's Claude sees the strikes. They clear when the job is done, and it can take back one that was wrong.
 
 #### Handing Off
 
@@ -132,7 +132,7 @@ Work made of separate changes can split into up to four pieces that run at the s
 | Security | `/shears:paul-blart` |
 | Durability | `/shears:gordon-ramsay` |
 
-Each lane suggests the passes that suit it: accessibility and acceptance for UX and frontend, security for frontend too, security and durability for backend, data and infra, a tone pass for docs. Housekeeping is due after any edit. The **Pick reviews** check stands in the queue until the work is done, then turns into the passes the changed files call for, minus any you've lined up. `trellis passes` in a prompt runs every pass due, and `trellis passes a11y and security` runs the ones it names.
+Each lane suggests the passes that suit it: accessibility for UX and frontend, security for frontend too, and security and durability for backend, data and infra. A goal that's written down, such as a ticket, a plan or a handoff, adds acceptance. The **Pick reviews** check stands in the queue until the work is done, then lists the ones the changed files call for. You pick, they go in as one round, and housekeeping always follows. `trellis passes` in a prompt runs every pass due, and `trellis passes a11y and security` runs the ones it names.
 
 On the Steps tab, give a pass to a skill of your own, for all work or for one lane. An API reviewer of yours can take Security for Backend while shears keeps the rest. Trellis only records the name and never writes into your skills.
 
@@ -156,7 +156,8 @@ A montage is a step-by-step walkthrough that proves a change did its job. Claude
 | `/trellis` | Open the app, or print where the line stands in a terminal |
 | `/trellis checks`, `montage`, `toolkits`, `steps`, `tones` | Open that tab |
 | `/trellis done` | Finish the work, or the open step |
-| `/trellis run` | Start the line now, or continue after a pause or a failure |
+| `/trellis run` | Start the line now, run what you picked, or continue after a pause or a failure |
+| `/trellis fix`, `/trellis anyway` | When a check needs you: fix it and check again, or move on |
 | `/trellis add <prompt or /command>` | Add a check at the end of the line |
 | `/trellis suggested` | Add Pick reviews |
 | `/trellis pipeline` | Add the Pipeline check |
@@ -201,7 +202,7 @@ Trellis works on install, and adds nothing to a repo. A repo that works differen
 ```json
 {
   "merge": "Safe any time. Releasing is its own step.",
-  "line": ["housekeeping", "gates", "commit", "push"],
+  "line": ["suggested", "commit", "push"],
   "proof": "pipeline",
   "pergola": "The server goes out before its apps."
 }

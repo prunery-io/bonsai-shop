@@ -11,16 +11,16 @@
 
 import { activate, onAct, publish } from './app.mjs'
 import { checksSlice } from './checks.mjs'
-import { adoptDoing, allDoing, isSumming, noteDoing, noteShipped, noteWords, restoreDoing, saidIn, setSumming, startDoing, stopDoing, winIn } from './doing.mjs'
+import { adoptDoing, allDoing, gotIn, isSumming, noteDoing, noteShipped, noteWords, restoreDoing, saidIn, setSumming, startDoing, stopDoing, winIn, withoutGot } from './doing.mjs'
 import { TRELLIS_DIR, baseName, homeOf, isMadeUp, isSpare } from './kit-files.mjs'
 import { PERGOLA_TITLE, bringUp, fileIn, fileOut, isGone, nameSelf, self } from './sidebar.mjs'
-import { typedByPerson } from './line.mjs'
+import { reopened, typedByPerson } from './line.mjs'
 import { rootOf, waysHere } from './repo.mjs'
 import { waysInWords } from './ways.mjs'
 import { barLanes } from './pergola-bar.mjs'
 import { BLANK_WORDS, inDesktop, isActive, isAtWork, isBusy, notice, readDoing, readLine, readView, readWords, saveDoing, saveLanes, untilIdle, updateLine, updateWords } from './state.mjs'
 import { toolkitsSlice } from './toolkits.mjs'
-import { KINDS, NOTELESS, NOTE_MAX, freshPrompt, isSameWin, nameFrom, noteFor, standing, startedId, tended, titleAsk, titleFrom, winAsk, winFrom, wordFrom } from './words.mjs'
+import { KINDS, NOTELESS, NOTE_MAX, freshPrompt, isSameWin, nameFrom, noteFor, standing, startedId, tended, titleAsk, titleFrom, winAsk, winFrom, withReply, wordFrom } from './words.mjs'
 
 const LOOK_MS = 20_000
 const TITLE_MS = 15_000
@@ -247,8 +247,10 @@ async function obey($, command) {
     case 'off':
     case 'released':
       return changePlace($, command)
-    case 'note':
-      return hand($, noteFor(command.kind, command.note, command.isLast), !command.later)
+    case 'note': {
+      const text = noteFor(command.kind, command.note, command.isLast, command.isPerson === true)
+      return hand($, command.n ? { text: withReply(command.kind, text), n: command.n } : text, !command.later)
+    }
     case 'word':
       return hand($, wordFrom(command), command.needs || !!command.isAnswer)
     case 'fresh':
@@ -414,7 +416,10 @@ export function noteStep($, e, step) {
   if (e.index === 0) $.clock.after(0, () => void nameByWork($).catch(() => undefined))
   const loop = e.agentId ?? ''
   if (!loop) void quietly($, shareWin($, winIn(step?.answer)))
-  const isNew = noteDoing(loop, step, Date.now())
+  const got = !loop && unanswered.length ? gotIn(step?.answer) : []
+  if (got.length) void quietly($, answerNotes($, got))
+  // The answer shows under the note it's for, so it isn't an update of its own too
+  const isNew = noteDoing(loop, got.length ? { ...step, answer: withoutGot(step.answer) } : step, Date.now())
   if (isNew) shareSoon($)
   if (isSumming() && me?.role === 'lane') void noteLoop($, loop, step)
 }
@@ -426,8 +431,9 @@ export function tellShipped($, news) {
 }
 
 // A turn of the session's own began, or was cut short
-export function noteTurnStart($) {
+export function noteTurnStart($, text = '') {
   startDoing(Date.now())
+  void quietly($, startedWith($, String(text)))
   shareSoon($)
 }
 export function noteTurnStopped($) {
@@ -448,6 +454,7 @@ async function noteLoop($, loop, step) {
 export async function restoreWork($, isSummed) {
   setSumming(isSummed)
   restoreDoing(await readDoing($))
+  unanswered = (await readWords($)).unanswered ?? []
 }
 
 function shareSoon($) {
@@ -586,6 +593,7 @@ async function putDown() {
 }
 async function disarm($) {
   await putDown()
+  unanswered = []
   await updateWords($, () => BLANK_WORDS)
 }
 
@@ -600,13 +608,71 @@ async function hand($, text, isNow) {
     return
   }
   if (!isNow) return void (await updateWords($, w => ({ ...w, held: [...w.held, text].slice(-HELD_MAX) })))
-  await askNow($, text)
+  await askNow($, [text])
 }
 
-async function askNow($, text) {
+const textOf = words => (typeof words === 'string' ? words : words.text)
+const numbersOf = all => all.map(w => w.n).filter(Boolean)
+
+async function askNow($, all) {
+  const text = all.map(textOf).join('\n\n')
+  const numbers = numbersOf(all)
+  // They count as read once the turn that carries them starts
+  if (numbers.length) await updateWords($, w => ({ ...w, asked: [...(w.asked ?? []), { text, numbers }].slice(-HELD_MAX) }))
   // Its turn is its own, and never the running step's
   await updateLine($, l => typedByPerson(l, text))
   $.clock.after(0, () => void quietly($, untilIdle($).then(() => $.prompt.submit({ text }))))
+}
+
+// The notes Claude has read and still owes an answer, by number
+let unanswered = []
+
+// Notes are in front of Claude now. The hub hears it, and the lane is asked again whether its work is finished,
+// since a note can change that
+async function readNotes($, numbers) {
+  if (!numbers.length) return
+  unanswered = [...unanswered, ...numbers].slice(-HELD_MAX)
+  await updateWords($, w => ({ ...w, unanswered }))
+  await updateLine($, l => reopened(l.wasAsked ? { ...l, wasAsked: false } : l))
+  await receipt($, { read: numbers })
+}
+
+// One line for each note, oldest first. When there are fewer lines than notes, the last one answers the rest
+async function answerNotes($, lines) {
+  const answered = unanswered.map((n, i) => ({ n, text: lines[Math.min(i, lines.length - 1)] }))
+  unanswered = []
+  await updateWords($, w => ({ ...w, unanswered }))
+  await receipt($, { answered })
+}
+
+// The hub can be restarting right then, and a note that was read would say it wasn't for good
+const RECEIPT_TRIES = 3
+let receipts = Promise.resolve()
+function receipt($, body) {
+  receipts = receipts.then(() => quietly($, sendReceipt($, body)))
+  return receipts
+}
+async function sendReceipt($, body) {
+  for (let n = 1; ; n++) {
+    try {
+      return await post($, 'news', body)
+    } catch (err) {
+      if (n >= RECEIPT_TRIES) throw err
+      await $.clock.sleep(RETRY_MS)
+    }
+  }
+}
+
+// A turn asked for to carry notes has started
+async function startedWith($, text) {
+  let numbers = []
+  await updateWords($, w => {
+    const asked = w.asked ?? []
+    const isHere = a => text.includes(a.text)
+    numbers = asked.filter(isHere).flatMap(a => a.numbers)
+    return numbers.length ? { ...w, asked: asked.filter(a => !isHere(a)) } : w
+  })
+  await readNotes($, numbers)
 }
 
 // Taken as they're cleared, so no two take the same ones
@@ -638,17 +704,18 @@ export async function withWords($, e, out) {
     })
     if (isMine) taken.unshift(text)
   }
-  return taken.length ? { ...out, context: [...(out.context ?? []), ...taken] } : out
+  void quietly($, readNotes($, numbersOf(taken)))
+  return taken.length ? { ...out, context: [...(out.context ?? []), ...taken.map(textOf)] } : out
 }
 
 // The turn is over and ran no tool after they came, so they get one of their own
 export async function handLeft($) {
   const taken = await takeSoon($)
-  if (taken.length) await askNow($, taken.join('\n\n'))
+  if (taken.length) await askNow($, taken)
 }
 
 // Goes up when prompts/lane.md or pergola.md says something new, so sessions already going hear it too
-const ROLE_WORDS = 2
+const ROLE_WORDS = 3
 const toldAs = role => `${role}-${ROLE_WORDS}`
 
 async function roleText($, role, isHere = true) {
@@ -668,7 +735,8 @@ export async function wordsBeside($) {
     held = [...w.soon, ...w.held]
     return { ...w, told: toldAs(role), held: [], soon: [] }
   })
-  return [...text, ...held]
+  void quietly($, readNotes($, numbersOf(held)))
+  return [...text, ...held.map(textOf)]
 }
 
 // A compacted conversation may have lost what it was told
@@ -696,16 +764,16 @@ export async function tendTool($, e) {
   return tendLane($, e)
 }
 
-async function sendTend($, { lane, kind, note = '', later = false }) {
+async function sendTend($, { lane, kind, note = '', later = false, isPerson = false }) {
   if (!String(note).trim() && !NOTELESS.has(kind)) throw new Error('Say what happened in a note')
-  return post($, 'tend', { lane, kind, note, later })
+  return post($, 'tend', { lane, kind, note, later, isPerson })
 }
 async function tendLane($, e) {
-  return tended({ ...(await sendTend($, e)), kind: e.kind, isHeld: e.later === true })
+  return tended({ ...(await sendTend($, { ...e, isPerson: false })), kind: e.kind, isHeld: e.later === true })
 }
 // The page only hears that it went. How many strikes a lane has is for the pergola's Claude
 async function tendFromPage($, a) {
-  const { title, strikes } = await sendTend($, a)
+  const { title, strikes } = await sendTend($, { ...a, isPerson: true })
   // The person's own strike counts too, so the Claude that keeps track of them hears about it
   if (a.kind === 'strike' || a.kind === 'clear') await hand($, `From the page, the person ${a.kind === 'strike' ? `gave "${title}" a strike` : `took a strike back from "${title}"`}. It has ${strikes} now.`, false)
   return title

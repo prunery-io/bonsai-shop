@@ -17,6 +17,8 @@ const GOING = /\b(?:waiting|still|running|checking|testing|reading|writing|looki
 export function moodOf(headline) {
   const said = String(headline ?? '')
   if (/^snag\s*:/i.test(said) || DOUBT.test(said)) return 'snag'
+  // It says itself that there's more to do, whatever it names as left
+  if (/^not (?:finished|done)\b/i.test(said)) return ''
   // It opens on what it's doing, so nothing has come of it yet
   if (/^(?!fixing\b)\w+ing\b/i.test(said)) return ''
   const plain = said.replace(UNSAID, ' ')

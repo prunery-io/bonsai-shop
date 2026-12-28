@@ -35,9 +35,11 @@ export function statusOf(lane) {
   if (!lane.line) return 'Connecting'
   var line = lane.line.line
   if (piecesRun(line)) return line.pieces.some(function (p) { return p.state === 'failed' }) ? 'A piece failed' : line.pieces.some(function (p) { return p.state === 'held' }) ? 'Waiting on you' : 'Working'
-  if (line.phase === 'work' && !line.forking) return lane.line.busy ? 'Working' : line.work ? 'Your turn' : 'Nothing started'
+  if (line.phase === 'work' && !line.forking) return lane.line.busy ? 'Working' : line.isUnfinished ? 'Not finished' : line.work ? 'Your turn' : 'Nothing started'
   // A line that's stopped says why. Its stage alone reads the same as one that's running
   if (hasOpenFinding(line)) return 'Done, with a problem found'
+  if (line.steps.some(function (x) { return x.isFixing })) return 'Fixing what it found'
+  if (line.waiting === 'found') return 'Needs your call'
   var s = lane.line.summary
   return s.tone === 'warning' && s.note ? s.note : s.stage
 }
@@ -56,6 +58,12 @@ function piecesRun(line) {
 export function isWorking(lane) {
   if (lane.away || lane.handoff || lane.isStarting || !lane.line) return false
   return !!lane.line.busy || lane.status === 'working' || (piecesRun(lane.line.line) && lane.line.line.pieces.some(function (p) { return p.state === 'run' }))
+}
+
+// Where a note got to, in words, and when it got there
+export function tendState(t) {
+  if (t.answer) return { state: 'answered', words: t.answer, at: t.answeredAt }
+  return t.readAt ? { state: 'read', words: 'Read, no answer yet', at: t.readAt } : { state: 'sent', words: 'Sent, not read yet', at: t.at }
 }
 
 // What a lane is doing, or was last: a row for each piece while they're out, else one for the session
@@ -81,6 +89,12 @@ export function doingIn(lane) {
   // One from before this turn says nothing about it, and a turn cut short is past what was said
   var isSaid = !!words && !/^Stopped/.test(h.act || '') && (!busy || newest.at >= (h.since || 0))
   var ran = h.act || (busy ? 'Starting' : h.last) || ''
+  // The person's own note, until the lane says something newer than what came of it
+  var tend = (lane.tends || []).filter(function (t) { return t.isPerson })[0]
+  var got = tend && tendState(tend)
+  if (got && got.at >= (newest ? newest.at : 0)) {
+    return [{ label: lane.title, state: busy ? 'run' : 'next', status: '', isSaid: true, mood: '', tend: got.state, act: got.state === 'answered' ? got.words : 'Your note: ' + got.words.toLowerCase(), at: got.at }]
+  }
   if (!isSaid && !ran) return []
   var step = line.steps.filter(function (x) { return x.id === line.current })[0]
   return [{ label: step ? step.label : (line.work && line.work.label) || lane.title, state: busy ? 'run' : 'next', status: '', isSaid: isSaid, mood: isSaid ? newest.mood : '', act: isSaid ? words : ran, at: (isSaid ? newest.at : h.at) || 0 }]

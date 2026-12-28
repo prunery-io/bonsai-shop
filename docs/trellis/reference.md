@@ -11,7 +11,8 @@ Every command, the settings a repo can change, and where Trellis keeps what it m
 | `/trellis on` | Turns Trellis on without opening a tab |
 | `/trellis checks`, `montage`, `toolkits`, `steps`, `tones` | Opens that tab. `checks` is the Work tab |
 | `/trellis done` | Finishes the work, or the step that's open |
-| `/trellis run` | Starts the line now, or continues after a pause or a failure |
+| `/trellis run` | Starts the line now, runs what you picked, or continues after a pause or a failure |
+| `/trellis fix`, `/trellis anyway` | When a check needs you, fixes it and checks again, or moves on |
 | `/trellis add <prompt or /command>` | Adds a check at the end of the line. `/trellis:commit` and `/trellis:open-pr` go in as moves |
 | `/trellis suggested` | Adds the Pick reviews check |
 | `/trellis pipeline` | Adds the Pipeline check |
@@ -59,7 +60,7 @@ Install Trellis once and it works in every repo you open, with nothing added to 
 ```json
 {
   "merge": "Safe any time. Releasing is its own step.",
-  "line": ["housekeeping", "gates", "commit", "push"],
+  "line": ["suggested", "commit", "push"],
   "proof": "pipeline",
   "pergola": "The server goes out before its apps."
 }

@@ -41,6 +41,11 @@ function isOnWork() {
   return !!state.busy && state.line.phase === 'work' && !state.line.pieces.length
 }
 
+// On the pergola, a lane that said it isn't finished has nothing to press. Its own page keeps a quiet Done
+function isOnPergola() {
+  return !!(ui.inLane || ui.isLaneList)
+}
+
 // The presses that move the line on, wherever it's drawn. `onRow` and `workHasIt` leave out what a row
 // in the slim view already shows
 function pressesOf(onRow, workHasIt) {
@@ -52,7 +57,7 @@ function pressesOf(onRow, workHasIt) {
   var acts = ''
   if (s.pageAction && !onRow) acts += '<button class="btn btn-primary" data-act="act"' + args({ action: s.pageAction, lineKey: key }) + '>' + icon(s.pageAction === 'next' || s.pageAction === 'done' ? 'check' : s.pageAction === 'fix' ? 'refresh' : 'play') + esc(s.pageLabel) + '</button>'
   if (s.also && !onRow) acts += '<button class="btn btn-quiet" data-act="act"' + args({ action: s.also, lineKey: key }) + '>' + esc(s.alsoLabel) + '</button>'
-  if (s.action === 'done' && s.pageAction !== 'done' && s.pageAction !== 'start' && !line.pieces.length && !workHasIt) acts += '<button class="btn ' + (acts ? '' : 'btn-primary') + '" data-act="act"' + args({ action: 'done', lineKey: key }) + '>' + icon('check') + 'Done' + (steps.length ? ', run the line' : '') + '</button>'
+  if (s.action === 'done' && s.pageAction !== 'done' && s.pageAction !== 'start' && !line.pieces.length && !workHasIt && !(line.isUnfinished && isOnPergola())) acts += '<button class="btn ' + (acts || line.isUnfinished ? '' : 'btn-primary') + '" data-act="act"' + args({ action: 'done', lineKey: key }) + '>' + icon('check') + 'Done' + (steps.length ? ', run the line' : '') + '</button>'
   if (line.phase === 'checks' && !line.waiting && (mainStep('run') || mainStep('next'))) acts += '<button class="btn btn-quiet" data-act="pause"' + args({ lineKey: key }) + '>' + icon('pause') + 'Pause</button>'
   if (line.phase === 'checks' && line.current) acts += '<button class="btn btn-quiet" data-act="skip"' + args({ lineKey: key }) + '>' + icon('skip') + 'Skip</button>'
   return acts
@@ -69,7 +74,7 @@ function standing() {
   var phase = stageLabel()
   var away = state.place && state.place.away
   var segs = '<i data-state="' + (line.phase === 'work' ? 'work' : 'done') + '"></i>' +
-    line.pieces.concat(steps).map(function (x) { return '<i data-state="' + esc(x.state === 'held' ? 'next' : x.finding ? 'failed' : x.state) + '"></i>' }).join('')
+    line.pieces.concat(steps).map(function (x) { return '<i data-state="' + esc(x.state === 'held' || x.finding ? 'next' : x.state) + '"></i>' }).join('')
   // In the slim view a press sits on the row it's about, and only what has no row stays up here. A
   // running step's row only has Mark done, so any other press, such as Continue after a pause, stays too
   var live = ui.slim ? liveStep() : null
@@ -82,8 +87,17 @@ function standing() {
     '<h1 id="standing-stage">' + esc(s.stage) + '</h1>' +
     '<p class="standing-note">' + esc(s.note) + '</p></div>' +
     (acts ? '<div class="standing-acts">' + acts + '</div>' : '') + '</div>' +
-    (steps.length ? '<div class="rail-row"><div class="rail" aria-hidden="true">' + segs + '</div><span>' + done + ' of ' + steps.length + '</span></div>' : '') +
+    (steps.length ? '<div class="rail-row"><div class="rail" aria-hidden="true">' + segs + '</div><span>' + done + ' of ' + steps.length + '</span></div>' : '') + picker() +
     '</section>'
+}
+
+// The reviews the work calls for, for the person to pick from. Nothing runs while this is up
+function picker() {
+  var picks = state.line.steps.filter(function (x) { return x.pick })
+  if (!picks.length) return ''
+  return '<div class="picker" role="group"' + named('Suggested reviews') + '>' + picks.map(function (x) {
+    return '<button type="button" class="pick" role="checkbox" data-act="pick"' + args({ id: x.id }) + ' aria-checked="' + x.pick.isOn + '"><span class="pick-box">' + (x.pick.isOn ? icon('check') : '') + '</span><span class="pick-name">' + esc(x.label) + '</span><span class="pick-why">' + esc(x.pick.why) + '</span></button>'
+  }).join('') + '</div>'
 }
 
 // ---------- the slim view ----------
@@ -99,6 +113,9 @@ function liveStep() {
   // Until the work has started, a stop is about the work or a move ahead of it, never a step after it
   var unsent = !!line.work && line.work.state === 'next'
   var main = line.steps.filter(function (x) { return !x.piece && (x.before || !unsent) })
+  if (line.waiting === 'pick') return null
+  // A problem is chosen on where it was found
+  if (line.waiting === 'found') return line.steps.filter(function (x) { return !x.piece && x.finding }).pop() || null
   var first = function (st) { return main.filter(function (x) { return x.state === st })[0] }
   return first('run') || (line.waiting === 'failed' && first('failed')) || (line.waiting && first('next')) || null
 }
@@ -248,7 +265,7 @@ var REVIEW = 'review'
 function reviewToggle(x) {
   var f = x.feature
   if (!f || f.id !== REVIEW || x.state !== 'next') return ''
-  return '<button type="button" class="chip chip-sm chip-toggle" data-act="feature"' + args({ id: x.id }) + ' aria-pressed="' + !!f.on + '" title="' + esc(f.title) + '">' + (f.on ? icon('check') : '') + 'Show me the list first</button>'
+  return '<button type="button" class="chip chip-sm chip-toggle" data-act="feature"' + args({ id: x.id }) + ' aria-pressed="' + !!f.on + '" title="' + esc(f.title) + '">' + (f.on ? icon('check') : '') + 'Run without asking</button>'
 }
 
 function featureSlot(x) {
@@ -269,7 +286,7 @@ function holdSlot(act, id, on, label, title) {
 function stepRow(x, n) {
   var move = x.kind === 'move'
   var next = x.state === 'next'
-  var mark = move ? iconInLine(x) : x.state === 'done' && !(x.verdict && x.verdict.found) ? icon('check') : x.state === 'failed' || x.finding ? icon('x') : iconInLine(x, n)
+  var mark = move ? iconInLine(x) : x.state === 'done' && !(x.verdict && x.verdict.found) ? icon('check') : x.isFixing ? icon('play') : x.finding ? icon('flag') : x.state === 'failed' ? icon('x') : iconInLine(x, n)
   var tools = featureSlot(x)
   tools += next ? holdSlot('hold', x.id, x.hold, x.label, 'Stop and wait for you before this runs') : SLOT
   if (x.state === 'run') {
@@ -293,19 +310,20 @@ function stepRow(x, n) {
       }).join('') + '</div>'
     : ''
   var verdict = x.verdict && x.verdict.note
-    ? '<div class="verdict"' + (x.verdict.found && !x.fixed && !x.verdict.anyway ? ' data-tone="critical"' : '') + laneCut(x.label, x.verdict.note) + '>' + esc(x.verdict.note) + '</div>'
+    ? '<div class="verdict"' + laneCut(x.label, x.verdict.note) + '>' + esc(x.verdict.note) + '</div>'
     : picksList(x)
   var status = (x.picks && x.picks.short) || x.status || STATE_TEXT[x.state] || ''
-  var tone = x.blocked || x.finding ? 'critical' : STATE_TONE[x.state]
+  var tone = x.finding ? 'warning' : STATE_TONE[x.state]
   // What a finished step came to says more than the prompt it ran
   var isOver = (x.state === 'done' || x.state === 'skipped') && !!(x.picks || (x.verdict && x.verdict.note))
   var kind = move ? 'move' : 'check'
-  var cls = 'step is-' + kind + (x.piece ? ' in-piece' : '') + (x.stem ? ' in-gate gate-' + x.stem : '') + (x.fixed ? ' is-fixed' : '')
+  var cls = 'step is-' + kind + (x.piece ? ' in-piece' : '') + (x.stem ? ' in-gate gate-' + (x.stem === 'pass' ? 'pass' : 'wait') : '') + (x.fixed ? ' is-fixed' : '') + (x.finding ? x.isFixing ? ' is-fixing' : ' is-found' : '')
   var drag = next && !ui.inLane ? ' draggable="true" data-drag="' + esc(x.id) + '"' : ''
   var spot = next ? ' data-ins="' + esc(JSON.stringify(spotArgs({ piece: x.piece || null, before: x.id }))) + '"' : ''
   var attrs = ' data-state="' + esc(x.state) + '" data-step="' + esc(x.id) + '" data-group="' + esc(x.piece || '') + '"' + drag + spot
   if (ui.slim && !rowIsOpen(x.id)) {
-    var found = x.verdict && x.verdict.found ? verdict : ''
+    // On the pergola the lane's timeline has what it said
+    var found = x.verdict && x.verdict.found && !ui.isLaneList ? verdict : ''
     return slimRow(cls, attrs, mark, rowName(x.id, x.label, kind), stepSide(x, tone), found + rowActs(x))
   }
   return '<li class="' + cls + '"' + attrs + '>' +
@@ -358,12 +376,12 @@ function workRow(w) {
   if (ui.slim) {
     // The work has no controls to open to, so a press shows its words in full
     return slimRow('step is-work' + (rowIsOpen(WORK_ROW) ? ' is-open' : ''), ' data-state="' + esc(w.state) + '"' + spot, icon('pencil'), rowName(WORK_ROW, ui.isLaneList ? 'Work' : w.label, 'the work'),
-      isOnWork() ? stateCell('Running', 'info') : w.state === 'run' ? wide('act', { action: 'done', lineKey: state.line.key }, 'Mark the work done', 'Done') : w.state === 'done' ? '<span class="sr-only">Done</span>' : '', '')
+      isOnWork() ? stateCell('Running', 'info') : w.state === 'run' && state.line.isUnfinished && isOnPergola() ? stateCell('Not finished') : w.state === 'run' ? wide('act', { action: 'done', lineKey: state.line.key }, 'Mark the work done', 'Done') : w.state === 'done' ? '<span class="sr-only">Done</span>' : '', '')
   }
   return '<li class="step is-work" data-state="' + esc(w.state) + '"' + spot + '>' +
     '<span class="marker" aria-hidden="true">' + icon('pencil') + '</span>' +
     '<div class="step-body"><div class="step-title"><span class="label">' + esc(w.label) + '</span><span class="sr-only">, the work</span></div></div>' +
-    stateCell(w.state === 'run' ? (state.busy ? 'Running' : 'Your turn') : w.state === 'done' ? 'Done' : ahead ? 'After ' + plural(ahead, 'move') : '', w.state === 'run' ? 'info' : '') +
+    stateCell(w.state === 'run' ? (state.busy ? 'Running' : state.line.isUnfinished ? 'Not finished' : 'Your turn') : w.state === 'done' ? 'Done' : ahead ? 'After ' + plural(ahead, 'move') : '', w.state === 'run' ? 'info' : '') +
     '<div class="step-tools">' + tools + '</div></li>'
 }
 
@@ -863,11 +881,11 @@ export function checksParts(state) {
 
 // ---------- a line on the pergola's page ----------
 
-var CHIP_MARK = { done: 'check', failed: 'x', skipped: 'skip', run: 'play' }
+var CHIP_MARK = { done: 'check', failed: 'x', found: 'flag', skipped: 'skip', run: 'play' }
 
 // A step as a chip. Pressing it opens the step's own row under the line
 function stepChip(x, isOpen) {
-  var state = x.finding ? 'failed' : x.state
+  var state = x.isFixing ? 'run' : x.finding ? 'found' : x.state
   var word = x.status || STATE_TEXT[x.state] || (x.hold ? 'Pauses before this' : 'Waiting')
   // What came of it: what a move made, what a check fixed, or why it never ran
   var note = !x.finding && x.state !== 'next' && x.state !== 'run' && x.verdict && x.verdict.note ? (x.state === 'skipped' ? 'Skipped: ' : '') + x.verdict.note : ''
@@ -896,8 +914,8 @@ function laneRows(line) {
   var picked = ui.piece && line.pieces.some(function (p) { return p.id === ui.piece && takesChecks(p) }) ? ui.piece : null
   var any = line.steps.length || line.pieces.length || line.work
   return {
-    list: '<ol class="steps' + (ui.ins ? ' is-adding' : '') + '" aria-label="Steps">' + (any ? queueRows(line, picked) : addEnd([], { piece: null, before: null }, 'to the line')) + '</ol>',
-    found: [],
+    list: '<ol class="steps' + (ui.ins ? ' is-adding' : '') + '" aria-label="Steps">' + (any ? queueRows(Object.assign({}, line, { steps: line.steps.filter(function (x) { return !x.pick }) }), picked) : addEnd([], { piece: null, before: null }, 'to the line')) + '</ol>',
+    picker: picker(),
     row: '',
     acts: pressesOf(onRow, !!line.work && line.work.state === 'run'),
     sheet: sheet,
@@ -920,7 +938,8 @@ export function laneParts(s, ctx) {
   drafts = ctx.drafts
   var line = state.line
   if (ctx.ui.slim) return laneRows(line)
-  var main = line.steps.filter(function (x) { return !x.piece })
+  // A review being picked is in the list under the line, so it's no chip as well
+  var main = line.steps.filter(function (x) { return !x.piece && !x.pick })
   var w = line.work
   var seq = main.filter(function (x) { return x.before }).map(seqEntry)
     .concat(w || line.pieces.length || line.phase !== 'work' ? [{ work: true, edits: true, label: w ? w.label : 'The work', html: '' }] : [], main.filter(function (x) { return !x.before }).map(seqEntry))
@@ -954,11 +973,10 @@ export function laneParts(s, ctx) {
   var live = liveStep()
   return {
     chips: chips,
-    found: main.filter(function (x) { return x.finding && x.verdict && x.verdict.note && x !== open }).map(function (x) { return x.verdict.note }),
-    // A step that's over only says how it went. Its prompt is on the lane's own page
-    row: open && (open.state === 'done' || open.state === 'skipped') && !open.finding ? laneResult(open) : open ? '<ol class="steps">' + stepRow(open, main.indexOf(open) + 1) + '</ol>' : '',
+    picker: picker(),
+    row: open && (open.state === 'done' || open.state === 'skipped') ? laneResult(open) : open ? '<ol class="steps">' + stepRow(open, main.indexOf(open) + 1) + '</ol>' : '',
     // An open row carries its own presses
-    acts: open && live && open.id === live.id && open.state !== 'run' ? '' : pressesOf(false, false),
+    acts: open && live && open.id === live.id && open.state !== 'run' && !open.finding ? '' : pressesOf(false, false),
     sheet: sheet,
   }
 }

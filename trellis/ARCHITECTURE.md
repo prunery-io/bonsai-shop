@@ -53,9 +53,9 @@ type Budget = {
 
 ### Suggestions
 
-A Pick reviews check (`/trellis suggested`) is never sent. When `checks.mjs` reaches it, `work.mjs` reads the lanes of the files git says changed and takes what each lane `suggests` in lanes.json, or the repo's `.trellis.json`, plus the passes `library.mjs` has as due. A pass is left out only when `library.mjs` knows it ran since the last change, because what it has as due is lost on a reload. The step keeps what was left out and why. A pass no toolkit has a move for runs by its own command. With no person at the session the lanes give the passes too. `expandSuggested` in `line.mjs` marks the placeholder done and puts the new checks after it, each marked with `from`. In review the first of them is held. `reset` drops every check with a `from`, and the next round suggests again.
+A Pick reviews check (`/trellis suggested`) is never sent. When `checks.mjs` reaches it, `work.mjs` reads the lanes of the files git says changed and takes what each lane `suggests` in lanes.json, or the repo's `.trellis.json`, plus the passes `library.mjs` has as due. A pass is left out only when `library.mjs` knows it ran since the last change, because what it has as due is lost on a reload. The step keeps what was left out and why. A pass no toolkit has a move for runs by its own command. With no person at the session the lanes give the passes too. `expandSuggested` in `line.mjs` marks the placeholder done and puts the new checks after it, each marked with `from`. The line waits on `pick` there, where `togglePick` leaves one out, and `joinPicks` turns the reviews still in into one step, so they run in one turn with one report. Only the four in `REVIEWERS` come up, acceptance only when `goalOf` finds what says what to build (a ticket, a plan, a handoff, requirements or a list in the prompt), and housekeeping always follows. `reset` drops every check with a `from`, and the next round suggests again.
 
-Each step on the main line keeps a mark of how the code looked when it ended, from `lookNow` in `place.mjs`, which only asks git. When the code no longer matches, `lineUpAgain` in `line.mjs` puts housekeeping and the gates back in front of the next move.
+Each step on the main line keeps a mark of how the code looked when it ended, from `lookNow` in `place.mjs`, which only asks git. When the code no longer matches, `lineUpAgain` in `line.mjs` puts housekeeping back in front of the next move.
 
 `skill-files.mjs` sorts skills into kinds, lanes and roles, first by the skill's own name and then by its description. A skill the words can't sort goes to Haiku in one batch from `toolkits.mjs`, off the clock. The answers are kept by a fingerprint of the description.
 
@@ -90,6 +90,7 @@ The mod posts each new state to `/api/state` and pages long-poll `/api/poll`. A 
 | Lane to pergola | The same slices its own Work page draws, each time `publish` runs and something changed |
 | Pergola to lane | A press, handed to `onAct` as if it came from the lane's own page |
 | Pergola to lane | A note, from its `tend` tool or the page |
+| Lane to pergola | That a note was read, once it's in front of Claude, and the `Got it:` line that answers it |
 | Lane to pergola, or to another lane | A word, from its `tell` tool |
 
 The hub takes only the presses in `PRESSES`, and only from the pergola. A press carries the line key it was made against. When two people press at once, or a page is behind, the lane drops the older press like it does on its own page.
@@ -158,6 +159,7 @@ The outputs are built by the Chrome or Edge already installed:
 | `doing.mjs`, `command-words.mjs` | What a session and its pieces are doing and last said, and the words for a command Claude ran without describing it |
 | `moods.mjs`, `shipped.mjs` | The mark beside an update, and what a push sends up |
 | `state.mjs` | Every atom |
+| `background.mjs` | What the session left running, so a step isn't over before it's back |
 | `keep.mjs` | A session's line on disk, so a resumed session has it back |
 | `place.mjs`, `folders.mjs` | Which checkout the work is in, and which folders a shell command works in |
 | `line.mjs`, `checks.mjs` | The line, moves and their checks, and how it advances |

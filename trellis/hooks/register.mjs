@@ -4,8 +4,9 @@
 // montage.mjs own their pages, app.mjs turns Trellis on and routes the app's presses, questions
 // and jobs, and bridge.mjs carries them to the pages in ui/.
 
-import { PIPELINE, SUGGESTED, current, pieceOfAgent, reset, turnStarted, typedByPerson } from './line.mjs'
-import { ACTION_LABEL, act, addStep, advance, aheadHint, done, dropPlaceAsk, lineKey, noteBase, resumeStep, run, runMove, workHint } from './checks.mjs'
+import { STARTS_JOBS, hasJobSince, jobStopped, jobsBack, noteJob } from './background.mjs'
+import { PIPELINE, SUGGESTED, current, pieceOfAgent, goalFile, goalIn, reopened, reset, withGoal, turnStarted, typedByPerson } from './line.mjs'
+import { ACTION_LABEL, act, addStep, advance, aheadHint, done, dropPlaceAsk, kick, lineKey, noteBase, resumeStep, run, runMove, workHint } from './checks.mjs'
 import { ROUTES, activate, open, publish } from './app.mjs'
 import { MONTAGE_TOOL, attachCurrent, buildMontage, montageTool, refreshMontages } from './montage.mjs'
 import { HANDOFF_TOOL, handoffTool } from './handoff.mjs'
@@ -42,10 +43,18 @@ function newHint(hint) {
 
 // An edit or a command, noted against the checkout it's in. While a check runs, one that belongs to some other
 // checkout is refused. What a command pushed goes up to the pergola
+// Work picked up from a handoff or a plan is judged against it, whether or not the person named the file
+async function readGoal($, e, goal) {
+  if (goal && e.agentId === undefined) await updateLine($, l => withGoal(l, goal, false))
+}
+
 async function placed($, e, next) {
   const why = await refusal($, e, turnNow)
   if (why) return { deny: why }
   const out = await watchPlace($, e, next)
+  await noteJob($, e, out, Date.now())
+  if ((await readLine($)).fixingAt) void publish($)
+  if (SHELLS.includes(e.tool)) await readGoal($, e, goalFile(e.command))
   if (SHELLS.includes(e.tool)) $.clock.after(0, () => void shippedBy($, e, out).then(news => news && tellShipped($, news)).catch(() => undefined))
   return withWords($, e, out)
 }
@@ -149,7 +158,7 @@ function pergolaBar($, e, lanes, icon, help) {
 }
 
 // The command that does what the bar's button would, for the presses a stopped line waits on
-const TYPED = { next: '/trellis done', continue: '/trellis run', retry: '/trellis run' }
+const TYPED = { these: '/trellis run, or say what is left', fix: '/trellis fix, or /trellis anyway to move on', next: '/trellis done', continue: '/trellis run', retry: '/trellis run' }
 
 // A terminal can't press anything, so when the line waits on the person it gets one row that says what for, and
 // what to type
@@ -173,8 +182,8 @@ export const register = (on, options = {}) => {
     startLibrary(e)
     await $.command.register({
       name: 'trellis',
-      description: 'Turn Trellis on and open it (checks, montage, toolkits, steps, tones), or: on, done, run, attach, add <check>, suggested, pipeline, skill <name: purpose>, tag <skill> <toolkit>',
-      argumentHint: '[on | checks | montage | toolkits | steps | tones | done | run | attach | add <check> | suggested | pipeline | skill <name: purpose> | tag <skill> <toolkit>]',
+      description: 'Turn Trellis on and open it (checks, montage, toolkits, steps, tones), or: on, done, run, fix, anyway, attach, add <check>, suggested, pipeline, skill <name: purpose>, tag <skill> <toolkit>',
+      argumentHint: '[on | checks | montage | toolkits | steps | tones | done | run | fix | anyway | attach | add <check> | suggested | pipeline | skill <name: purpose> | tag <skill> <toolkit>]',
     })
     await $.command.register({
       name: 'pergola',
@@ -201,7 +210,9 @@ export const register = (on, options = {}) => {
     setFollowing(options.followWin !== false)
     await orphanedPieces($)
     if ((await readLine($)).waiting === 'place') await dropPlaceAsk($)
-    else if (!isLive) await resumeStep($)
+    // It can have gone through while this session was away
+    else if ((await readLine($)).waiting === 'failed') kick($)
+    else if (!isLive && !(await hasJobSince($, current(await readLine($))?.sentAt ?? Infinity))) await resumeStep($)
     await orphanedJobs($)
     await resumePipeline($)
     // The app comes back by itself where it was already open, or the line under it would have no way on
@@ -265,6 +276,11 @@ export const register = (on, options = {}) => {
     }
     if (verb === 'on') return { text: 'Trellis is on' }
     if (verb === 'done' || verb === 'next') return { text: await done($, 'you') }
+    if (verb === 'fix' || verb === 'anyway') {
+      if ((await readLine($)).waiting !== 'found') return { text: 'Nothing is waiting on a fix' }
+      await act($, verb)
+      return { text: verb === 'fix' ? 'Fixing it, then checking again' : 'Moving on. What it found stays on its step' }
+    }
     if (verb === 'run') {
       const line = await readLine($)
       if (!line.steps.length && !line.pieces.length && !line.pendingWork) return { text: 'Nothing is lined up' }
@@ -285,13 +301,13 @@ export const register = (on, options = {}) => {
       const [skill = '', ...kit] = rest
       return { text: await tagSkill($, skill, kit.join(' ') || null) }
     }
-    return { text: `Unknown command: ${verb}. Try on, suggest, checks, montage, toolkits, steps, tones, done, run, attach, add, suggested, pipeline, skill or tag.` }
+    return { text: `Unknown command: ${verb}. Try on, suggest, checks, montage, toolkits, steps, tones, done, run, fix, anyway, attach, add, suggested, pipeline, skill or tag.` }
   })
 
   on('turn.start', async ($, e, next) => {
     if (e.agentId !== undefined) return next(e)
     turnNow = e.turnId
-    noteTurnStart($)
+    noteTurnStart($, e.text)
     await updateView($, v => ({ ...v, busy: true }))
     await updateLine($, l => turnStarted(l, e.turnId, e.text))
     const line = await readLine($)
@@ -349,16 +365,20 @@ export const register = (on, options = {}) => {
     const beside = await wordsBeside($).catch(() => [])
     const e = beside.length ? { ...asked, context: [...(asked.context ?? []), ...beside] } : asked
     const fromPerson = PERSON.has(e.origin.kind)
+    // What the work was waiting on came back, so Claude can be asked again whether it's finished
+    if (e.origin.kind === 'task-notification' && (await jobsBack($, e.text))) await updateLine($, l => (l.wasAsked ? { ...l, wasAsked: false } : l))
     if (fromPerson) noteHeard($)
     // A prompt that runs passes, the person's or a check's, takes them off the line
     const took = await takePasses($, e.text, fromPerson)
     if (took.changed && !fromPerson) $.clock.after(0, () => void bubble($))
     // The person's own prompts, typed or sent by the host running a headless session or a bot
     if (fromPerson) {
-      await updateLine($, l => {
+      await updateLine($, before => {
+        const l = withGoal(before, goalIn(e.text))
         // The prompt that opens the work names its row
-        if (l.phase === 'done' && l.steps.length) return { ...reset(l), work: { text: String(e.text || '') } }
+        if (l.phase === 'done' && l.steps.length) return { ...reset(l), goal: goalIn(e.text), work: { text: String(e.text || '') } }
         if (l.phase === 'work' && !l.work && !l.pendingWork) return { ...l, work: { text: String(e.text || '') } }
+        if (l.waiting === 'pick' && l.isUnconfirmed && !e.command) return withGoal(reopened(l), goalIn(e.text))
         return { ...typedByPerson(l, e.text), wasAsked: false }
       })
       // The done hint rides on the person's own prompt: a system-prompt section can be skipped by a
@@ -384,7 +404,26 @@ export const register = (on, options = {}) => {
   for (const tool of EDITS) on('tool.call', { tool }, ($, e, next) => editAndNote($, e, next))
   for (const tool of SHELLS) on('tool.call', { tool }, ($, e, next) => placed($, e, next))
   // A note for a running turn rides on whatever it does next
-  for (const tool of ['Read', 'Grep', 'Glob']) on('tool.call', { tool }, async ($, e, next) => withWords($, e, await next(e)))
+  for (const tool of STARTS_JOBS) on('tool.call', { tool }, async ($, e, next) => {
+    const out = await next(e)
+    await noteJob($, e, out, Date.now())
+    return out
+  })
+  on('tool.call', { tool: 'TaskStop' }, async ($, e, next) => {
+    const out = await next(e)
+    await jobStopped($, e)
+    return out
+  })
+  on('tool.call', { tool: 'ExitPlanMode' }, async ($, e, next) => {
+    const out = await next(e)
+    if (e.agentId === undefined && out && out.deny === undefined && !out.isError) await updateLine($, l => withGoal(l, 'the plan'))
+    return out
+  })
+  on('tool.call', { tool: 'Read' }, async ($, e, next) => {
+    await readGoal($, e, goalFile(e.file_path))
+    return withWords($, e, await next(e))
+  })
+  for (const tool of ['Grep', 'Glob']) on('tool.call', { tool }, async ($, e, next) => withWords($, e, await next(e)))
 
   on('tool.run', { tool: 'mcp__trellis__done' }, async ($, e) => {
     if (e.agentId !== undefined) {

@@ -2261,16 +2261,6 @@ body:has(.ins-open) .toasts {
   background: transparent;
   color: var(--faint);
 }
-/* A check that found something marks its row, as a failed one does */
-.step.gate-fail {
-  background: var(--bad-bg);
-}
-.step.gate-fail .marker {
-  background: var(--bad-dot);
-  border-color: var(--bad-dot);
-  color: var(--on-bad);
-}
-
 /* The stem: from a check's marker down into the row below, so a move's checks hang off it */
 .step.in-gate::after,
 .ins-gap.in-gate::after {
@@ -2296,10 +2286,6 @@ body:has(.ins-open) .toasts {
 .step.gate-pass::after,
 .step.gate-pass + .ins-gap.in-gate::after {
   background: var(--ok-dot);
-}
-.step.gate-fail::after,
-.step.gate-fail + .ins-gap.in-gate::after {
-  background: var(--bad-dot);
 }
 
 /* What a check found, or why it passed, in its own words */
@@ -3344,9 +3330,6 @@ h2.lane-title {
 .sift-by[data-mood="good"][aria-pressed="true"] .mood {
   color: var(--green);
 }
-.sift-by[data-mood="snag"][aria-pressed="true"] .mood {
-  color: var(--lane-amber);
-}
 .sift-by[aria-pressed="true"] .mood:empty::before {
   background: var(--ink);
 }
@@ -3406,13 +3389,44 @@ h2.lane-title {
   color: var(--green);
 }
 .earlier > li[data-mood="checkpoint"] .mood,
+.earlier > li[data-mood="finding"] .mood,
+.sift-by[data-mood="finding"][aria-pressed="true"] .mood,
 .sift-by[data-mood="checkpoint"][aria-pressed="true"] .mood {
   color: var(--teal-ink);
 }
-.earlier > li[data-mood="snag"] .mood,
-.earlier > li[data-tone="warning"] .mood,
-.fact-job[data-state][data-mood="snag"] .icon {
+.earlier > li[data-tone="warning"] .mood {
   color: var(--lane-amber);
+}
+.earlier > li[data-mood="tend"] .mood,
+.sift-by[data-mood="tend"][aria-pressed="true"] .mood {
+  color: var(--ink);
+}
+.tend-by {
+  color: var(--mute);
+}
+/* Where a note got to, under it: sent, read, or what the lane said back */
+.tend-got {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--mute);
+}
+.tend-got .icon {
+  flex: none;
+  margin-top: 3px;
+  width: 14px;
+  height: 14px;
+}
+.tend-got > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tend-got[data-state="answered"] {
+  color: var(--body);
+}
+.tend-got[data-state="answered"] .icon {
+  color: var(--green);
 }
 .earlier > li[data-mood=""] .said p {
   color: var(--body);
@@ -3554,7 +3568,6 @@ h2.lane-title {
   white-space: nowrap;
   color: var(--ink);
 }
-.lane-found,
 .lane-name h2,
 .lane-status,
 .lane-list .is-slim .verdict {
@@ -3761,18 +3774,21 @@ button.lane-step:hover,
 }
 .lane-step[data-state="skipped"] {
   border-style: dashed;
-  border-color: var(--lane-amber);
-  color: var(--lane-amber);
+  color: var(--mute);
 }
 .lane-step[data-state="run"] {
   border-color: var(--teal);
   color: var(--teal-ink);
   font-weight: 600;
 }
+/* A step that has something for the person looks like the ones around it. Its flag says so, and the words are under the line */
+.lane-step[data-state="found"],
 .lane-step[data-state="failed"] {
-  border-color: var(--lane-amber);
+  color: var(--ink);
+}
+.lane-step[data-state="found"] .icon,
+.lane-step[data-state="failed"] .icon {
   color: var(--lane-amber);
-  font-weight: 600;
 }
 /* The spot between two steps: its + shows on hover and focus, and the one at the end always does */
 .lane-plus {
@@ -3820,13 +3836,69 @@ button.lane-step:hover,
   margin: 8px -16px 0;
 }
 /* On the row its buttons are on, which is always there */
-.lane-found {
-  flex: 1 1 0;
-  min-width: 120px;
-  margin: 0;
-  line-height: 34px;
+/* What the work calls for, one row each, ticked until the person says otherwise */
+.picker {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
   font-size: 13.5px;
-  color: var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+.pick:hover {
+  background: var(--fill-quiet, var(--surface-2));
+}
+.pick-box {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--mute);
+  border-radius: 5px;
+}
+.pick-box .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.pick[aria-checked="true"] .pick-box {
+  border-color: var(--green);
+  color: var(--green);
+}
+.pick[aria-checked="true"] .pick-name {
+  font-weight: 600;
+}
+.pick[aria-checked="false"] .pick-name {
+  color: var(--mute);
+}
+.pick-why {
+  min-width: 0;
+  color: var(--mute);
+}
+/* A check with a question for the person isn't the green of one that passed */
+.step.is-found[data-state="done"] .marker {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--lane-amber);
+}
+.step.is-fixing[data-state="done"] .marker {
+  border-color: var(--teal);
+  background: transparent;
+  color: var(--teal-ink);
 }
 .lane-row {
   overflow-x: auto;

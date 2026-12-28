@@ -72,11 +72,11 @@ Once the app is open, a bar above Claude's prompt box shows where things stand w
 Drag the side panel narrow and the Work tab turns into the whole line at a glance, one row per step. Drag it wide and the full view comes back. The tabs stay in one row, each with its icon over its name.
 
 - **Each row** The marker, the name, and what came of it, like **Removed 2 stray logs**. A hand means the line pauses before that step.
-- **What to press** Sits on the step it's about: **Mark done** on the one running, **Continue** on the one it paused at, **Fix and recheck** and **Run anyway** on a blocked move.
+- **What to press** Sits on the step it's about: **Mark done** on the one running, **Continue** on the one it paused at, **Fix and recheck** and **Move on anyway** on the check that found something.
 - **Press a name** The row opens with its prompt, pause, order arrows and remove. A piece opens to show its checks.
 - **Screenshots** This branch's montage shows as a strip under the line. Press one to open it big.
 
-![The slim view stopped at Commit, with what Security found and Fix and recheck right under it](../assets/trellis/slim@2x.png)
+![The slim view stopped on a question from the reviews, with Fix and recheck right under it](../assets/trellis/pergola-found-slim@2x.png)
 
 The Work box shows until there's work to follow, then makes room for the line.
 
@@ -84,7 +84,7 @@ The Work box shows until there's work to follow, then makes room for the line.
 ## Try It
 
 1. Run `/trellis` to open the Work tab.
-2. Press **Add defaults** above the **Queue**. The review passes, the gates, a code review and a montage land in it.
+2. Press **Add defaults** above the **Queue**. The review passes, a code review and a montage land in it.
 3. Press **Add** at the end of the queue and pick **Commit**. The checks above it become its checks, and it waits for them.
 4. Drag a step by its marker to change the order, or use its up and down arrows.
 5. In **Work**, describe a change and press **Start**. Claude does the work, marks it done, and the line runs one step at a time.

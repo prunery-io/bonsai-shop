@@ -10,8 +10,8 @@ import { blankLine } from './line.mjs'
 const lineAtom = atom({ plugin: 'trellis', key: 'line' }, blankLine(), { shape: 'line-5' })
 // `motion` is how the montage being made moves (gif, video or none), as its check said, and `attachPublic`
 // the montage whose next attach goes ahead on a public repo. `isLined` says the repo's usual line was lined
-// up already in this session
-const viewAtom = atom({ plugin: 'trellis', key: 'view' }, { active: false, montage: null, busy: false, notice: null, at: null, motion: null, attachPublic: null, isLined: false }, { shape: 'view-11' })
+// up already in this session. `jobs` holds when each thing left running in the background started, by its id
+const viewAtom = atom({ plugin: 'trellis', key: 'view' }, { active: false, montage: null, busy: false, notice: null, at: null, motion: null, attachPublic: null, isLined: false, jobs: {} }, { shape: 'view-11' })
 const kitsAtom = atom({ plugin: 'trellis', key: 'kits' }, [], { shape: 'kits-1' })
 // Each skill carries its kind, lanes and role from the skill index (skill-files.mjs)
 const skillsAtom = atom({ plugin: 'trellis', key: 'skills' }, [], { shape: 'skills-2' })
@@ -29,8 +29,10 @@ const doorAtom = atom({ plugin: 'trellis', key: 'door' }, null, { shape: 'door-1
 // The words between the pergola and its lanes: `told` the role Claude has been told it has and which wording
 // of it, and `held` the notes that go in with the next prompt. `soon` is the ones a running turn takes with its
 // next tool result. `owed` is a handoff the hub hasn't heard about yet, `win` the lane's win as it stands, and `isWinRead`
-// whether that came from the person's words
-export const BLANK_WORDS = { told: null, held: [], soon: [], owed: null, win: '' }
+// whether that came from the person's words. A note the hub numbered is `{ text, n }` in `held` and `soon`, and any
+// other words are only text. `asked` holds the turns asked for to carry notes, and `unanswered` the numbers of the
+// notes Claude has read and not answered yet
+export const BLANK_WORDS = { told: null, held: [], soon: [], owed: null, win: '', asked: [], unanswered: [] }
 const wordsAtom = atom({ plugin: 'trellis', key: 'words' }, BLANK_WORDS, { shape: 'words-3' })
 
 // The lanes as the pergola's bar draws them. Null in any session that isn't the pergola

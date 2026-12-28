@@ -19,7 +19,7 @@ export const TOO_LONG = `That's too long: a prompt holds ${TEXT_MAX.toLocaleStri
 const BLANK = /\{([a-z][a-z0-9 ]*)\}/gi
 export const DONE_TOOL = 'mcp__trellis__done'
 const MOVE_HINT = `This is a Trellis step. Call ${DONE_TOOL} once it is finished, and not before. Put what happened in note, in ten words or fewer, like "Made ../shop-cart". If there was nothing to do because it was already done, call it with verdict "skipped" and why, like "Existing worktree used, ../shop-cart". If it did not go through, call it with verdict "found" and the reason in note, which keeps anything after it from running.`
-const CHECK_HINT = `This is a Trellis check. Call ${DONE_TOOL} once it is finished, and not before: verdict "pass" when it came back clean or you fixed what it found, or "found" with one line in note on what is still wrong.`
+const CHECK_HINT = `This is a Trellis check. Call ${DONE_TOOL} once it is finished, and not before. Fix what it finds as you go. Verdict "pass" when it came back clean or you fixed it all, with what you fixed in note. Verdict "found" only for what you can't settle without the person, with the question for them in note, in one line.`
 export const blankLine = () => ({
   steps: [],
   pieces: [],
@@ -34,6 +34,13 @@ export const blankLine = () => ({
   work: null,
   pendingWork: null,
   wasAsked: false,
+  // Claude says the work is done and the person hasn't said so yet, so nothing after it runs
+  isUnconfirmed: false,
+  // When Claude started on the problems the checks left open, or 0, and whether it was asked what's left of them
+  fixingAt: 0,
+  isFixAsked: false,
+  // What says what to build, in words: a ticket's key, a file, or `the plan`
+  goal: '',
   // What the code looked like when the checks began, or after the last move that closed a round of them
   base: null,
   // The last look at it: { mark, head }
@@ -61,12 +68,14 @@ export const commandOf = text => (text.startsWith('/') ? text.split(/\s/)[0] : n
 const STEP_FLAG = '--step'
 const COMMIT = '/trellis:commit'
 export const isCommit = step => step?.command === COMMIT
+export const isPush = step => kindOf(step) === 'move' && /^push\b/i.test(step.text)
 const REPORTING = new Set([COMMIT, '/trellis:open-pr'])
 
 // The one option a kind of step puts on its row, beside the settings every step has. Each press
 // moves it to the next of its values
 const MOTION = 'motion'
 export const REVIEW = 'review'
+export const AUTO = 'auto'
 // The check that turns into the checks the work's lanes suggest, once the work is done
 export const SUGGESTED = '/trellis suggested'
 export const isSuggested = step => String(step.text || '').trim() === SUGGESTED
@@ -78,11 +87,11 @@ const FEATURES = [
   {
     id: REVIEW,
     match: text => text.trim() === SUGGESTED,
-    values: ['run', 'review'],
-    start: 'run',
+    values: [REVIEW, AUTO],
+    start: REVIEW,
     view: {
-      run: { icon: 'play', label: 'Run them', title: 'The suggested checks run straight through. Press to pause and review them first' },
-      review: { icon: 'hand', label: 'Review first', title: 'Pauses before the suggested checks so you can look them over. Press to run them straight through' },
+      review: { icon: 'hand', label: 'You pick', title: 'Shows you what it suggests and waits for you to pick. Press to run them without asking' },
+      auto: { icon: 'play', label: 'Run without asking', title: 'The suggested reviews start by themselves. Press to pick them yourself' },
     },
   },
   {
@@ -115,7 +124,7 @@ function featureView(step) {
   const f = featureOf(step)
   if (!f) return null
   const value = optionOf(step)
-  return { id: f.id, value, ...f.view[value], on: value !== 'none' && value !== 'run' }
+  return { id: f.id, value, ...f.view[value], on: value !== 'none' && value !== REVIEW }
 }
 
 export const makeStep = raw => {
@@ -263,6 +272,10 @@ export const reset = line => ({
   sent: null,
   pendingWork: null,
   wasAsked: false,
+  isUnconfirmed: false,
+  fixingAt: 0,
+  isFixAsked: false,
+  goal: '',
   base: null,
   seen: null,
   limit: null,
@@ -316,10 +329,11 @@ export function turnStarted(line, turnId, text) {
 // Whether a turn that ended was the step's own
 export const isTurnOf = (line, step, turnId) => turnId !== line.theirs && (step.turnId === turnId || step.turnId === null)
 
-// A stop for a blank only stands while the next step has one to fill. Once that step is gone, moved or
+// A stop for a problem only stands while one is open. A stop for a blank only stands while the next step has one to fill. Once that step is gone, moved or
 // reworded, the line is paused where it is, for Continue to carry on
 export const unstick = line => {
   const next = upNext(line)
+  if (line.waiting === 'found' && !findingsOf(line, next?.id).length) return pause(line, 'you')
   return line.waiting === 'fill' && (!next || filled(next)) ? pause(line, 'you') : line
 }
 
@@ -334,19 +348,83 @@ export function removeStep(line, id) {
   return line.waiting === 'failed' && step.state === 'failed' ? pause(out, 'you') : unstick(out)
 }
 
-// The checks Pick reviews stands for, in its place: it's marked done and they follow it. In
-// review, the line waits before the first of them
-export function expandSuggested(line, id, made, review, left = []) {
+// The checks Pick reviews stands for, in its place: it's marked done and they follow it
+export function expandSuggested(line, id, made, left = []) {
   const at = line.steps.findIndex(s => s.id === id)
   if (at < 0) return line
   const steps = line.steps.slice()
   steps[at] = { ...steps[at], state: 'done', ended: false, turnId: null, left }
   const room = Math.max(0, STEPS_MAX - steps.length)
   const added = made.slice(0, room).map(m => ({ ...m, from: id, hold: m.hold || false }))
-  if (review && added.length) added[0] = { ...added[0], hold: true }
   steps.splice(at + 1, 0, ...added)
   return { ...line, steps }
 }
+
+// While the person picks: whether a suggested review runs. One left out can be put back
+const LEFT_OUT = 'You left it out'
+const isPick = (line, step) => line.waiting === 'pick' && !!step?.from && !!step.isReview && (step.state === 'next' || (step.state === 'skipped' && step.verdict?.note === LEFT_OUT))
+export function togglePick(line, id) {
+  const step = line.steps.find(s => s.id === id)
+  if (!isPick(line, step)) return line
+  return patchStep(line, id, step.state === 'next' ? { state: 'skipped', verdict: noted(LEFT_OUT) } : { state: 'next', verdict: null })
+}
+
+// What the person picked goes out. The reviews go in as one round, in one turn that ends with one report, so nobody
+// is sent in while the one before is still at it. The ones left out come off the line, and Pick reviews says so
+export function joinPicks(line) {
+  const isLeft = s => !!s.from && s.state === 'skipped' && s.verdict?.note === LEFT_OUT
+  const left = line.steps.filter(isLeft)
+  let steps = line.steps.filter(s => !isLeft(s)).map(s => {
+    const mine = left.filter(l => l.from === s.id)
+    return mine.length ? { ...s, left: [...(s.left ?? []), ...mine.map(l => ({ label: l.label, why: 'you left it out' }))] } : s
+  })
+  for (const { id } of steps.filter(isSuggested)) {
+    const round = steps.filter(s => s.from === id && s.state === 'next' && s.isReview && s.command && filled(s))
+    const goal = round.find(s => s.goal)?.goal
+    // Acceptance goes with what it's judged against, which a command by itself can't carry
+    if (round.length < 2 && !goal) continue
+    const names = round.map((s, i) => (i ? cleanName(s.label).toLowerCase() : cleanName(s.label)))
+    const one = makeStep({ label: names.join(', '), text: `${round.length > 1 ? 'Run these reviews on the work as one round, in this order, each' : 'Run this review on the work'} with the Skill tool: ${round.map(resolved).join(', ')}. ${goal ? `Acceptance is judged against ${goal}, line by line: was what it asks for built? The win is a separate question and the person's to call. ` : ''}Fix what they find as you go. Wait for anything you leave running in the background, since it isn't over until that's back. Then give one short report${round.length > 1 ? ' for all of them' : ''}.`, from: id, kind: 'check' })
+    steps = steps.flatMap(s => (s === round[0] ? [{ ...one, isReview: true, round: round.map(r => ({ label: r.label, why: r.why || '' })) }] : round.includes(s) ? [] : [s]))
+  }
+  return { ...line, steps }
+}
+const cleanName = label => label.replace(/ pass$/i, '')
+
+// What says what to build, when something does: a ticket, a plan, a handoff, requirements, or a list in the prompt.
+// That's the goal, which acceptance is judged against. The win is what's better for somebody once it's there, and it's
+// the person's to call. With no goal written down, so is whether the work is right
+const DOC = '(?:hand-?offs?|plans?|specs?|prds?|brds?|requirements?|briefs?|proposals?|acceptance[ _-]criteria|tickets?|user stor(?:y|ies))'
+const GOAL_KEY = /\b(?!(?:UTF|SHA|ISO|HTTP|RFC|MD|WCAG|GPT)-)[A-Z][A-Z0-9]{1,9}-\d+\b/
+const GOAL_FILE = new RegExp(`(?<![a-z])${DOC}(?![a-z])[\\w.-]*\\.(?:md|mdx|txt|pdf|docx?|html)$`, 'i')
+// Read a word at a time, since a pasted blob is one word thousands of letters long
+const WORD_MAX = 200
+const SAID_MAX = 20_000
+const GOAL_LINK = /\/(?:issues|browse|work_items|tickets?)\/[\w-]+|(?:^|\s)#\d+\b/m
+const GOAL_NAMED = new RegExp(`\\b(?:the|this|that|our|my|your|these|those|attached|approved|per|from|following)\\s+(?:[\\w-]+\\s+){0,2}?(${DOC})\\b`, 'i')
+// Asking for one isn't having one
+const GOAL_ASKED = new RegExp(`\\b(?:what(?:'s|s| is| are)?|write|make|draft|need|create|give me)\\s+(?:me\\s+)?(?:the|your|a|an|our)\\s+(?:[\\w-]+\\s+){0,2}?${DOC}\\b`, 'gi')
+const LIST_MIN = 3
+export function goalIn(text) {
+  const said = String(text ?? '').slice(0, SAID_MAX)
+  const key = GOAL_KEY.exec(said)?.[0] ?? goalFile(said)
+  if (key) return key
+  if (GOAL_LINK.test(said)) return 'the ticket'
+  const named = GOAL_NAMED.exec(said.replace(GOAL_ASKED, ' '))
+  if (named) return `the ${named[1].toLowerCase()}`
+  return (said.match(/^[ \t]*(?:[-*]|\d+[.)])[ \t]+\S/gm) ?? []).length >= LIST_MIN ? 'the list in the prompt' : ''
+}
+// A file the work was read from, such as a handoff it picks up
+export const goalFile = text => String(text ?? '').slice(0, SAID_MAX).split(/[^\w.-]+/).map(w => w.replace(/\.$/, '')).find(w => w.length <= WORD_MAX && GOAL_FILE.test(w)) ?? ''
+export const goalOf = line => line.goal || goalIn(line.pendingWork || line.work?.text)
+// What the person says outranks a file Claude only opened, and the newest thing said stands
+export function withGoal(line, goal, isSaid = true) {
+  return goal && line.phase === 'work' && (isSaid || !goalOf(line)) ? { ...line, goal } : line
+}
+
+// The person said something instead of picking, so the work isn't over. What was suggested is worked out again
+// once it is
+export const reopened = line => (line.waiting === 'pick' && line.isUnconfirmed ? { ...reset(line), goal: line.goal } : line)
 
 // A waiting check dropped somewhere else: into a piece that can still take checks, or onto the
 // main line with null, and before another waiting check of that group, or at the group's end with
@@ -410,46 +488,52 @@ export const workStarted = line => !line.pendingWork && !(line.phase === 'checks
 
 // What a check found and nobody has fixed or waved through
 const isFinding = step => kindOf(step) === 'check' && !!step.verdict?.found && !step.verdict.anyway && !step.fixed
-export const findingsOf = (line, id) => checksOf(line, id).filter(isFinding)
+// among the rows since the last move that starts a group, up to the step given, or to the end of the line with none
+export function findingsOf(line, id = null) {
+  const step = id ? line.steps.find(s => s.id === id) : null
+  if (id && !step) return []
+  const group = step ? groupOf(line, step) : mainSteps(line).filter(s => !s.before)
+  const above = step ? group.slice(0, group.indexOf(step)) : group
+  return above.slice(above.findLastIndex(isBoundary) + 1).filter(isFinding)
+}
 
-// What has to run again before the next move, in the order it runs
-export const CLOSERS = ['housekeeping', 'gates']
+// What a check wrote when it ended, for the timeline
+const REPORT_MAX = 3000
+export const reportOf = text => String(text ?? '').replace(/\*\*|`/g, '').replace(/^#+[ \t]*/gm, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, REPORT_MAX)
 
-// The code changed after housekeeping or the gates ran, so they line up again in front of the next move. `now` is
-// how the code looks and `made` a fresh step for each closer the line can use. Housekeeping also comes in when a
-// check edited the code and none is there; the gates only when they were on the line. Changes the checks made
-// bring each back once, or two that both edit would chase each other. `isOutside` is a turn that wasn't a step
-export function lineUpAgain(line, made, now, isOutside = false) {
+// What has to run again before the next move once the code changes. It runs lint, the tests and the build itself, so
+// nothing else has to come back with it
+export const CLOSER = 'housekeeping'
+
+// The code changed after housekeeping ran, so it lines up again in front of the next move. `now` is how the code
+// looks and `step` a fresh housekeeping. It also comes in when a check edited the code and none is there. Changes the
+// checks made bring it back once, or its own edits would chase it. `isOutside` is a turn that wasn't a step
+export function lineUpAgain(line, step, now, isOutside = false) {
   if (!now?.mark || line.phase !== 'checks' || line.pendingWork) return line
   const { mark, head } = now
-  let out = { ...line, seen: { mark, head } }
+  const out = { ...line, seen: { mark, head } }
   if (isOutside) {
     // The same as at the last look, so whatever that turn was about, it wasn't the code
     if (line.seen?.mark === mark) return out
     // It was committed by hand, and what the checks passed is what went in
     if (line.seen && line.seen.head !== head && now.isClean) return { ...out, base: mark, steps: out.steps.map(s => (s.mark ? { ...s, mark } : s)) }
   }
-  for (const id of CLOSERS) {
-    const step = made[id]
-    if (!step) continue
-    const main = mainSteps(out).filter(s => !s.before)
-    const from = main.map(s => isBoundary(s) && FINISHED.has(s.state)).lastIndexOf(true) + 1
-    const to = main.findIndex((s, i) => i >= from && isBoundary(s))
-    const group = main.slice(from, to < 0 ? undefined : to)
-    if (!group.some(s => kindOf(s) === 'check' && s.state === 'done')) return out
-    const same = group.filter(s => s.text === step.text)
-    if (same.some(s => s.state === 'next' || s.state === 'run')) continue
-    // One that was brought back and didn't get to finish is the person's to bring back again
-    if (same.at(-1)?.again && same.at(-1).state !== 'done') continue
-    const last = same.filter(s => s.state === 'done').at(-1)
-    if (!last && (id === 'gates' || same.length)) continue
-    if ((last?.mark ?? out.base ?? mark) === mark || (last?.again && !isOutside)) continue
-    const gates = id === 'housekeeping' && made.gates ? group.find(s => s.state === 'next' && s.text === made.gates.text) : null
-    const again = { ...step, label: last ? `${step.label.replace(/ pass$/i, '')} again` : step.label, again: true }
-    // It takes the place of the last one brought back, so a line never grows by more than one of each
-    out = insertStep({ ...out, steps: out.steps.filter(s => !(s === last && s.again)) }, again, (gates ?? (to < 0 ? null : main[to]))?.id ?? null)
-  }
-  return out
+  if (!step) return out
+  const main = mainSteps(out).filter(s => !s.before)
+  const from = main.map(s => isBoundary(s) && FINISHED.has(s.state)).lastIndexOf(true) + 1
+  const to = main.findIndex((s, i) => i >= from && isBoundary(s))
+  const group = main.slice(from, to < 0 ? undefined : to)
+  if (!group.some(s => kindOf(s) === 'check' && s.state === 'done')) return out
+  const same = group.filter(s => s.text === step.text)
+  if (same.some(s => s.state === 'next' || s.state === 'run')) return out
+  // One that was brought back and didn't get to finish is the person's to bring back again
+  if (same.at(-1)?.again && same.at(-1).state !== 'done') return out
+  const last = same.filter(s => s.state === 'done').at(-1)
+  if (!last && same.length) return out
+  if ((last?.mark ?? out.base ?? mark) === mark || (last?.again && !isOutside)) return out
+  const again = { ...step, label: last ? `${step.label.replace(/ pass$/i, '')} again` : step.label, again: true }
+  // It takes the place of the last one brought back, so a line never grows by more than one
+  return insertStep({ ...out, steps: out.steps.filter(s => !(s === last && s.again)) }, again, to < 0 ? null : main[to].id)
 }
 
 // A waiting step's words changed. Its name follows when it was only ever the old words, its blanks
@@ -467,7 +551,7 @@ export function retext(step, text) {
 // nothing can run ahead of it by then
 export function insertStep(line, step, before = null, where = {}) {
   // A check Trellis brings back always has room: a full line would commit without it
-  if (!step || line.steps.length >= STEPS_MAX + (step.again ? CLOSERS.length : 0)) return line
+  if (!step || line.steps.length >= STEPS_MAX + (step.again ? 1 : 0)) return line
   const target = before ? line.steps.find(s => s.id === before) : null
   if (target && target.state !== 'next') return line
   const placed = target ? { ...step, piece: target.piece || null, before: !!target.before } : { ...step, piece: where.piece || null, before: where.before ?? (!!step.before && !workStarted(line)) }
@@ -487,7 +571,7 @@ export function insertStep(line, step, before = null, where = {}) {
 export function fixAndRecheck(line, moveId) {
   const found = findingsOf(line, moveId)
   if (!found.length || line.steps.length + found.length + 1 > STEPS_MAX) return line
-  const note = found.map(f => f.verdict.note || `${f.label} found a problem`).join('; ')
+  const note = found.map(f => f.verdict.note || `what ${f.label} found`).join('; ')
   const fix = makeStep({ label: 'Fix', text: 'Fix this: {problem}. Find the cause before changing anything.', fills: { problem: note }, kind: 'move', edits: true, repairs: found[0].id })
   const again = found.map(f => makeStep({ label: f.label, text: f.text, fills: f.fills, kind: 'check', recheck: true, opts: f.opts }))
   const last = line.steps.indexOf(found[found.length - 1])
@@ -498,10 +582,41 @@ export function fixAndRecheck(line, moveId) {
   return { ...line, steps }
 }
 
-// Run anyway: the findings stay on their checks, marked as waved through, and the move goes ahead
+// The problems still open while the line is stopped. The person can have Claude fix them in their own words
+export const openProblems = line => (line.phase === 'checks' && line.waiting && !current(line) ? findingsOf(line, upNext(line)?.id) : [])
+export const startFixing = (line, at) => (!line.fixingAt && openProblems(line).length ? { ...line, fixingAt: at, isFixAsked: false } : line)
+export const stopFixing = line => (line.fixingAt ? { ...line, fixingAt: 0, isFixAsked: false } : line)
+// Claude fixed them all. The line still waits for the person, who hasn't said to go on
+export function allFixed(line) {
+  const open = new Set(openProblems(line).map(s => s.id))
+  return pause({ ...stopFixing(line), steps: line.steps.map(s => (open.has(s.id) ? { ...s, fixed: true } : s)) }, 'you')
+}
+
+// Move on anyway: the findings stay on their checks, marked as let through, and the line goes on
 export function runAnyway(line, moveId) {
   const found = new Set(findingsOf(line, moveId).map(s => s.id))
   return { ...line, steps: line.steps.map(s => (found.has(s.id) ? { ...s, verdict: { ...s.verdict, anyway: true } } : s)) }
+}
+
+// A step that didn't go through has since, some other way, so nothing waits on it
+export const wentThrough = (line, step, note) => ({ ...pause(patchStep(line, step.id, { state: 'done', ended: false, turnId: null, verdict: noted(note) }), null), go: false })
+
+// The Fix couldn't be made and the person goes on without it: what it was for is let through, and the checks that were
+// going to look at it again come off
+export function leaveUnfixed(line) {
+  const fix = line.steps.find(s => s.state === 'failed' && s.repairs)
+  if (!fix) return line
+  const at = line.steps.indexOf(fix)
+  const rechecks = new Set()
+  for (const s of line.steps.slice(at + 1)) {
+    if (!s.recheck || s.state !== 'next') break
+    rechecks.add(s)
+  }
+  const isOf = (s, i) => i < at && s.fixed && s.verdict?.found && [...rechecks].some(r => r.text === s.text)
+  return {
+    ...line,
+    steps: line.steps.map((s, i) => (s === fix ? { ...s, state: 'skipped' } : isOf(s, i) ? { ...s, fixed: false, verdict: { ...s.verdict, anyway: true } } : s)).filter(s => !rechecks.has(s)),
+  }
 }
 
 // What a row shows beside its name: where it stands, and for a check what it found. `stem` ties a
@@ -520,15 +635,17 @@ export function rowView(line, step) {
       else if (waiting) status = `After ${waiting} check${waiting === 1 ? '' : 's'}`
       else if (prev && isBoundary(prev) && prev.state !== 'done') status = `After ${prev.label}`
     }
-    return { kind, status, blocked: status === 'Blocked', finding: false, stem: null }
+    return { kind, status, blocked: status === 'Blocked', finding: false, isFixing: false, stem: null }
   }
   const move = moveOf(line, step.id)
   let status = ''
+  const isFixing = isFinding(step) && !!line.fixingAt
   if (step.fixed) status = 'Fixed'
-  else if (step.verdict?.found) status = step.verdict.anyway ? 'Ran anyway' : 'Found'
+  else if (isFixing) status = 'Being fixed'
+  else if (step.verdict?.found) status = step.verdict.anyway ? 'Moved on' : 'Needs you'
   else if (step.verdict && step.state === 'done' && kind === 'check') status = isMontage(step) ? 'Built' : 'Passed'
   const stem = !move ? null : isFinding(step) ? 'fail' : step.verdict && !step.verdict.found && step.state === 'done' ? 'pass' : 'wait'
-  return { kind, status, blocked: false, finding: isFinding(step), stem }
+  return { kind, status, blocked: false, finding: isFinding(step), isFixing, stem }
 }
 
 const SUGGESTED_SUB = "Picks the reviews this work needs once it's done, and skips any you've added"
@@ -551,10 +668,10 @@ export function partsOf(step) {
 const WENT = { next: 'waiting', run: 'running', failed: 'failed', skipped: 'skipped' }
 function picksView(line, step) {
   if (!isSuggested(step) || step.state !== 'done') return null
-  // A montage and the gates get lined up along with the reviews. They aren't any, and have steps of their own to see
-  const chosen = line.steps.filter(s => s.from === step.id && s.isReview !== false && !isMontage(s))
+  // Housekeeping gets lined up along with the reviews. It isn't one, and has a step of its own to see
+  const chosen = line.steps.filter(s => s.from === step.id && s.isReview !== false && !isMontage(s)).flatMap(s => (s.round ?? [{}]).map(r => ({ ...s, ...r })))
   const left = step.left ?? []
-  const went = s => (s.state === 'done' ? (s.verdict?.found ? 'found a problem' : 'passed') : WENT[s.state])
+  const went = s => (s.state === 'done' ? (s.verdict?.found && !s.fixed ? 'needs you' : 'passed') : WENT[s.state])
   const over = chosen.filter(s => s.state === 'done').length
   return {
     short: chosen.length ? `${chosen.length} picked, ${over} done${left.length ? `, ${left.length} left out` : ''}` : 'None picked',
@@ -594,6 +711,7 @@ export function stepsView(line) {
     repairs: !!step.repairs,
     fixed: !!step.fixed,
     own: !!step.own,
+    pick: isPick(line, step) ? { isOn: step.state === 'next', why: step.why || '' } : null,
     picks: picksView(line, step),
     verdict: step.verdict ? { found: !!step.verdict.found, note: step.verdict.note || '', anyway: !!step.verdict.anyway } : null,
   }))

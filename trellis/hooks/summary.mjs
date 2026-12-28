@@ -19,7 +19,7 @@ function piecesSummary(line) {
 }
 
 // The stops that say nothing while Claude is still going
-const QUIET_WHILE_BUSY = new Set(['open', 'hold', 'stopped', 'you', 'limit'])
+const QUIET_WHILE_BUSY = new Set(['open', 'pick', 'hold', 'stopped', 'you', 'limit'])
 
 // Where the line stands: `stage` and `note` in words, a tone, and the presses that fit. `action` is the
 // bar's, `pageAction` and `also` the page's. A line can be held while Claude is on something else, and
@@ -27,6 +27,7 @@ const QUIET_WHILE_BUSY = new Set(['open', 'hold', 'stopped', 'you', 'limit'])
 export function summary(line, isBusy = false) {
   const said = standing(line)
   if (!isBusy) return said
+  if (line.fixingAt) return { stage: 'Fixing what it found', note: '', tone: 'info', action: null, pageAction: null }
   if (line.phase === 'work') return line.forking || line.waiting ? said : { ...said, action: null, pageAction: null }
   if (line.phase !== 'checks' || !QUIET_WHILE_BUSY.has(line.waiting)) return said
   const next = upNext(line)?.label
@@ -72,6 +73,14 @@ function standing(line) {
     if (line.waiting) return { stage: 'Work', note: 'Paused before the work', tone: 'warning', action: 'continue', pageAction: 'continue' }
     return { stage: 'Work', note: 'Starting', tone: 'info', action: null, pageAction: null }
   }
+  if (line.waiting === 'pick') {
+    return { stage: 'Pick what runs next', note: line.isUnconfirmed ? "Claude says it's done" : 'The reviews wait for you', tone: 'warning', action: 'these', pageAction: 'these' }
+  }
+  if (line.waiting === 'found') {
+    const found = findingsOf(line, upNext(line)?.id)
+    const stage = found.length > 1 ? `${found.length} checks need you` : `${found[0]?.label || 'A check'} needs you`
+    return { stage, note: 'It has a question. Nothing else runs until you choose', tone: 'warning', action: 'fix', pageAction: 'fix', also: 'anyway' }
+  }
   // Everything has run or been skipped, and Claude's turn isn't over yet
   if (!step) return { stage: 'Checks', note: 'Finishing up', tone: 'info', action: null, pageAction: null }
   // A move goes by its own name. Only checks are counted, among the checks
@@ -87,12 +96,7 @@ function standing(line) {
     case 'hold': return { stage: of, note: said('Waiting for you', `Held before ${label}`), tone: 'warning', action: 'continue', pageAction: 'continue' }
     case 'you': return { stage: of, note: said('Paused', `Paused before ${label}`), tone: 'warning', action: 'continue', pageAction: 'continue' }
     case 'fill': return { stage: of, note: said('Needs its blanks filled', `${label} needs its blanks filled`), tone: 'warning', action: null, pageAction: null }
-    case 'found': {
-      const found = findingsOf(line, step.id)
-      const n = found.length
-      return { stage: `${found[0]?.label || 'A check'} found ${n > 1 ? `${n} problems` : 'a problem'}`, note: `${label} waits for a fix, or for you`, tone: 'critical', action: 'fix', pageAction: 'fix', also: 'anyway' }
-    }
-    case 'failed': return { stage: `${name} failed`, note: line.error || label, tone: 'critical', action: 'retry', pageAction: 'retry' }
+    case 'failed': return { stage: `${name} failed`, note: line.error || label, tone: 'critical', action: 'retry', pageAction: 'retry', ...(step.repairs ? { also: 'anyway' } : {}) }
     case 'stopped': return { stage: `${name} stopped`, note: said('Interrupted', `${label} was interrupted`), tone: 'warning', action: 'continue', pageAction: 'continue' }
     default: return { stage: of, note: said('Running', label), tone: 'info', action: null, pageAction: null }
   }
