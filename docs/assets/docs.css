@@ -60,21 +60,18 @@ body.withnav{padding-left:var(--rail)}
 @media (pointer:coarse){.search input{height:44px;font-size:16px}}
 @media (max-width:920px){.results{position:absolute;top:calc(100% + 6px);left:0;width:100%;max-height:60vh}}
 
-/* theme picker, under the page links. theme.js shows it */
-.looks{margin:22px 6px 4px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:10px}
-.looks[hidden]{display:none}
-.looks label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)}
-.looks select{appearance:none;width:100%;height:34px;padding:0 30px 0 10px;font:400 14px/1 var(--fig);color:var(--ink);
-  border:1px solid var(--control-edge);border-radius:var(--r);cursor:pointer;
-  background:linear-gradient(45deg,transparent 50%,var(--mute) 50%) right 15px center/5px 5px no-repeat,
-    linear-gradient(135deg,var(--mute) 50%,transparent 50%) right 10px center/5px 5px no-repeat,var(--bg)}
-.looks select:disabled{color:var(--mute);cursor:default}
-@media (pointer:coarse){.looks select{height:44px;font-size:16px}}
+/* the theme button, by the logo. Garden Tour's theme-menu.css draws the menu, in these colors */
+.top{display:flex;align-items:center;justify-content:space-between}
+.top .brand{min-width:0;white-space:nowrap}
+.top .theme-button{flex:none;width:44px;margin-right:2px}
+@media (min-width:921px){.top .brand{gap:8px;margin-right:0}.top .brand img{width:30px;height:30px}.top .brand span{font-size:16px}.top .brand .by{font-size:12px}}
+.theme-button,.theme-menu{--gt-primary:var(--green);--gt-ink:var(--ink);--gt-surface:var(--surface);--gt-bg:var(--surface)}
+.theme-button[hidden]{display:none}
+.theme-menu{inset:70px auto auto 14px;max-height:calc(100dvh - 86px)}
 @media (max-width:920px){
   body.withnav{padding-left:0}
   .sidenav{position:static;width:auto;overflow:visible;border-right:none;border-bottom:1px solid var(--line);padding:16px 18px}
   .sidenav .item{display:inline-block;padding:5px 10px}
-  .looks{grid-template-columns:1fr 1fr;max-width:420px}
 }
 
 /* on this page, right rail; only where there's room for it */

@@ -10,13 +10,15 @@ The Markdown is the source. A few HTML comments steer the styled page and stay i
   <!-- qa -->             until the next ## heading, a **bold** line is a question and the
                           paragraph after it is the answer
 
-It also writes assets/search.json, every section of every page, for the search box.
+It also writes assets/search.json, every section of every page, for the search box, and what the theme
+menu needs: assets/theme-list.js, and Garden Tour's own theme-menu.js and theme-menu.css.
 
 Run: python3 docs/build.py
 """
 import html
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -311,11 +313,31 @@ def render(md_path):
     return title, sub, "\n".join(out), has_demo, toc
 
 
-def looks():
-    options = "".join(f'<option value="{t["id"]}" data-modes="{" ".join(t["modes"])}">{html.escape(t["label"])}</option>' for t in THEMES)
-    modes = "".join(f'<option value="{value}">{label}</option>' for value, label in (("dark", "Dark"), ("light", "Light"), ("system", "System")))
-    return (f'<div class="looks" hidden><label>Theme<select data-pick-look>{options}</select></label>'
-            f'<label>Light or Dark<select data-pick-mode>{modes}</select></label></div>')
+def theme_choices():
+    """What the theme menu shows for each theme: three of its colors, on its own background."""
+    css = (ROOT / "assets/prunery-theme.css").read_text() + (ROOT / "assets/themes.css").read_text()
+    blocks = {}
+    for selector, rules in re.findall(r":root([^{,]*)\s*\{([^}]*)\}", css):
+        look = re.search(r"data-look=([\w-]+)", selector)
+        dark = "[data-theme=dark]" in selector or ("[data-theme" not in selector and bool(re.search(r"color-scheme:\s*dark|--bg:\s*#120d07", rules)))
+        if "data-theme]" not in selector and ":not(" not in selector:
+            blocks.setdefault((look[1] if look else "prunery", "dark" if dark else "light"), {}).update(re.findall(r"--(bg|green|teal|amber):\s*(#[0-9a-fA-F]+)", rules))
+    choices = []
+    for theme in THEMES:
+        # A theme spells out one mode in full, and the other only where it differs
+        light, dark = (blocks.get((theme["id"], mode), {}) for mode in ("light", "dark"))
+        both = {"light": {**dark, **light}, "dark": {**light, **dark}}
+        colors = {mode: both[mode] for mode in theme["modes"]}
+        first = colors[theme["modes"][0]]
+        choices.append({**theme, "swatch": [first[name] for name in ("green", "teal", "amber")], "ground": {mode: found["bg"] for mode, found in colors.items()}})
+    return choices
+
+
+def write_theme_menu():
+    """The menu is Garden Tour's own, so there is one to look after. Its files are copied in as they are."""
+    for name in ("theme-menu.js", "theme-menu.css"):
+        shutil.copyfile(ROOT.parent / "shears/skills/garden-tour/assets" / name, ROOT / "assets" / name)
+    (ROOT / "assets/theme-list.js").write_text(f"window.SHOP_THEMES = {json.dumps(theme_choices())};\n")
 
 
 SEARCH = ('<div class="search" hidden><input type="search" placeholder="Search" aria-label="Search the docs" role="combobox" aria-autocomplete="list" aria-keyshortcuts="Meta+K Control+K" '
@@ -351,7 +373,8 @@ def page(md_path):
     docmark = f'<img class="docmark" src="{mark}" alt="">\n      ' if section in MARKS and name == "index" else ""
 
     nav = ['<aside class="sidenav">',
-           f'<a class="brand" href="{pretty(up + 'index')}"><img src="{up}assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>', SEARCH]
+           f'<div class="top"><a class="brand" href="{pretty(up + 'index')}"><img src="{up}assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>'
+           '<button type="button" class="theme-button" hidden></button></div>', SEARCH]
     if section in NAV:
         nav.append('<nav aria-label="Docs">')
     for label, items in NAV.get(section, []):
@@ -362,7 +385,6 @@ def page(md_path):
             nav.append(f'<a class="item{active}" href="{pretty(target)}">{text}</a>')
     if section in NAV:
         nav.append("</nav>")
-    nav.append(looks())
     nav.append("</aside>")
     on_page = ""
     if len(toc) > 1:
@@ -385,9 +407,12 @@ def page(md_path):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{inline(page_title)}</title>
 <link rel="icon" href="{mark}">
+<script src="{up}assets/theme-list.js"></script>
 <script src="{up}assets/theme.js"></script>
+<script src="{up}assets/theme-menu.js" defer></script>
 <link rel="stylesheet" href="{up}assets/prunery-theme.css">
 <link rel="stylesheet" href="{up}assets/themes.css">
+<link rel="stylesheet" href="{up}assets/theme-menu.css">
 <link rel="stylesheet" href="{up}assets/docs.css">
 </head>
 <body class="withnav{' withtoc' if on_page else ''}">
@@ -414,6 +439,7 @@ def page(md_path):
 
 def main():
     mds = [p for p in ROOT.rglob("*.md") if "demos" not in p.parts]
+    write_theme_menu()
     index = []
     for p in sorted(mds):
         out, found = page(p)
