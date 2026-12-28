@@ -31,13 +31,13 @@ def listing(db, console):
     """every cheat file name libretro has for a console, cached for a week."""
     cache = db / f"{SYSTEMS[console]}.json"
     if cache.exists() and time.time() - cache.stat().st_mtime < LISTING_DAYS * 86400:
-        return json.loads(cache.read_text())
+        return json.loads(cache.read_text(encoding="utf-8"))
     root = json.loads(fetch(API + "master"))
     cht = next(t["sha"] for t in root["tree"] if t["path"] == "cht")
     sysd = next(t["sha"] for t in json.loads(fetch(API + cht))["tree"] if t["path"] == SYSTEMS[console])
     names = [t["path"] for t in json.loads(fetch(API + sysd))["tree"] if t["path"].endswith(".cht")]
     db.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps(names))
+    cache.write_text(json.dumps(names), encoding="utf-8")
     return names
 
 
@@ -150,7 +150,7 @@ def write_cht(path, entries):
     q = lambda t: t.replace('"', "'")
     body = "".join(f'cheat{i}_desc = "{q(d)}"\ncheat{i}_code = "{q(c)}"\ncheat{i}_enable = true\n\n'
                    for i, (d, c) in enumerate(entries))
-    path.write_text(f"cheats = {len(entries)}\n\n{body}")
+    path.write_text(f"cheats = {len(entries)}\n\n{body}", encoding="utf-8")
 
 
 def db_file(db, console, name):
@@ -159,4 +159,4 @@ def db_file(db, console, name):
     if not local.exists():
         local.parent.mkdir(parents=True, exist_ok=True)
         local.write_bytes(fetch(RAW + urllib.parse.quote(f"{SYSTEMS[console]}/{name}")))
-    return local.read_text(errors="replace")
+    return local.read_text(errors="replace", encoding="utf-8")

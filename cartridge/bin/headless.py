@@ -188,7 +188,7 @@ def to_rgb(raw, w, h, pitch, fmt):
 
 def read_options(path):
     """retroarch's own option file: key = "value"."""
-    text = path.read_text(errors="replace") if path.exists() else ""
+    text = path.read_text(errors="replace", encoding="utf-8") if path.exists() else ""
     return {k.encode(): v.encode() for k, v in re.findall(r'^(\S+) = "(.*)"$', text, re.MULTILINE)}
 
 
@@ -407,7 +407,7 @@ class Core:
     def cheats(self, path):
         """switch on what's in retroarch's cheat file for this game."""
         self.lib.retro_cheat_reset()
-        text = path.read_text(errors="replace") if path.exists() else ""
+        text = path.read_text(errors="replace", encoding="utf-8") if path.exists() else ""
         for i, code in enumerate(re.findall(r'^cheat\d+_code = "(.*)"$', text, re.MULTILINE)):
             self.lib.retro_cheat_set(C.c_uint(i), C.c_bool(True), C.c_char_p(code.encode()))
 
@@ -492,7 +492,7 @@ class Session:
 
     def answer(self, line):
         # with the disk full cart gets no answer and says so, which beats losing the game
-        with contextlib.suppress(OSError), open(self.replies, "a") as f:
+        with contextlib.suppress(OSError), open(self.replies, "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
     def state_file(self, folder):
@@ -609,7 +609,7 @@ def main():
     home, core, rom, core_name, name = sys.argv[1:6]
     # cart took this lock and handed it over at the start. the system lets go of it when this process ends,
     # however it ends, which is how cart knows a live game from a dead one
-    (Path(home) / "headless" / "running.lock").write_text(str(os.getpid()))
+    (Path(home) / "headless" / "running.lock").write_text(str(os.getpid()), encoding="utf-8")
     try:
         session = Session(Path(home), core, rom, core_name, name)
     except (Refused, OSError) as e:

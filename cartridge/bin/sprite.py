@@ -24,7 +24,7 @@ def fail(msg):
 
 def own_header(path):
     """the header cart is about to write, unless a file the user wrote already has that name."""
-    if path.exists() and "made by cart" not in path.read_text(errors="replace").split("\n", 1)[0]:
+    if path.exists() and "made by cart" not in path.read_text(errors="replace", encoding="utf-8").split("\n", 1)[0]:
         fail(f"{path.name} is already in the game and cart didn't make it | fix: give the new one a different name")
     return path
 
@@ -144,13 +144,13 @@ def main():
                  c_array("u32", f"{ident}_pixels", abgr.reshape(-1), per_line=8)]
         note = f"{w}x{h} psp sprite"
         canvas.crop((0, 0, w, h)).save(out / f"{name}.preview.png")
-        own_header(out / f"{name}.h").write_text("".join(head))
+        own_header(out / f"{name}.h").write_text("".join(head), encoding="utf-8")
         print(f"{note} -> {name}.h")
         return
     else:
         fail(f"don't know console {console}")
     preview(idx, pal, w, h).save(out / f"{name}.preview.png")
-    own_header(out / f"{name}.h").write_text("".join(head))
+    own_header(out / f"{name}.h").write_text("".join(head), encoding="utf-8")
     print(f"{note} -> {name}.h")
 
 

@@ -139,7 +139,7 @@ def make_icon(path, palette_file):
     img, mask = np.zeros((32, 32, 3), int), np.zeros((32, 32), bool)
     spot = np.s_[29 - size[0]:29, (32 - size[1]) // 2:(32 - size[1]) // 2 + size[1]]
     img[spot], mask[spot] = shrink(rgb, drawn, box, size)
-    rows = palette_file.read_text().split("\n")[3:]
+    rows = palette_file.read_text(encoding="utf-8").split("\n")[3:]
     shared = np.array([[int(v) for v in r.split()] for r in rows if r.strip()])
     fits = [(*indexed(img, mask, shared[b * 16:b * 16 + 16]), b) for b in range(3)]
     slots, _error, bank = min(fits, key=lambda f: f[1])
@@ -184,7 +184,7 @@ def main():
     for path, img in pictures.items():
         img.save(made / path.name, bits=4)
     for f in ("normal.pal", "shiny.pal"):
-        (made / f).write_text(colours, newline="")
+        (made / f).write_text(colours, newline="", encoding="utf-8")
     (made / "data.json").write_text(text, encoding="utf-8", newline="\n")
     (made / "sprite_data.json").write_text(json.dumps(placing, indent=4), encoding="utf-8", newline="\n")
     for f in sorted(made.iterdir()):

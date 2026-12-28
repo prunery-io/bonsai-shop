@@ -27,7 +27,7 @@ EXTRA_TYPES = {".webp": "image/webp", ".woff2": "font/woff2"}
 
 def run(*command):
     try:
-        done = subprocess.run(command, capture_output=True, text=True)
+        done = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace")
     except FileNotFoundError:
         raise SpecError(f"{command[0]} is not installed")
     if done.returncode:

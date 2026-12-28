@@ -84,7 +84,8 @@ class Brand:
 
     @staticmethod
     def _ask_command(command, home, path):
-        done = subprocess.run(command, cwd=home, capture_output=True, text=True)
+        program = shutil.which(command[0]) or command[0]  # finds npm.cmd and the like on Windows
+        done = subprocess.run([program, *command[1:]], cwd=home, capture_output=True, encoding="utf-8")
         if done.returncode:
             raise SpecError(f"the command in {path} failed\n{done.stderr.strip()[-600:]}")
         try:

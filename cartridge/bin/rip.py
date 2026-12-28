@@ -940,7 +940,7 @@ def main():
         sys.exit(1)
     if out.sources:
         import json
-        (dest / "art.json").write_text(json.dumps({"game": src.name, "art": out.sources}) + "\n")
+        (dest / "art.json").write_text(json.dumps({"game": src.name, "art": out.sources}) + "\n", encoding="utf-8")
     print(" ".join(f"{v} {k}" for k, v in sorted(out.counts.items())))
 
 

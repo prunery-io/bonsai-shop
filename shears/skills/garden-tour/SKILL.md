@@ -12,7 +12,7 @@ description: >
 
 A Garden Tour walks somebody through what got built. Pictures do the talking, and they get it in a minute.
 
-Everything runs from this folder. It needs Python 3, and `ffmpeg` for recordings, sounds and shrinking big
+Everything runs from this folder, on Mac, Windows and Linux. It needs Python 3, which Windows calls `python` instead of `python3`, and `ffmpeg` for recordings, sounds and shrinking big
 pictures.
 
 ## Workflow

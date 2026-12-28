@@ -161,7 +161,7 @@ def die(msg, fix=None):
 
 
 def run(cmd, **kw):
-    return subprocess.run(cmd, capture_output=True, text=True, check=False, **kw)
+    return subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", check=False, **kw)
 
 
 # ---------- platform bits ----------
@@ -198,7 +198,7 @@ def linux_install(*pkgs):
     """the install line for this distro; cart never runs sudo itself."""
     info = {}
     try:
-        for line in Path("/etc/os-release").read_text().splitlines():
+        for line in Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
             k, _, v = line.partition("=")
             info[k] = v.strip('"')
     except OSError:
@@ -228,7 +228,7 @@ def core_url(name):
 
 def read_json(path, default):
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return default
 
@@ -248,7 +248,7 @@ def lock_cores(fresh=()):
         f = core_file(c["core"])
         if f.exists() and (f.name not in lock or f.name in fresh):
             lock[f.name] = sha256(f)
-    CORE_LOCK.write_text(json.dumps(lock, indent=1) + "\n")
+    CORE_LOCK.write_text(json.dumps(lock, indent=1) + "\n", encoding="utf-8")
 
 
 def check_core(f):
@@ -427,8 +427,8 @@ def write_config():
     for v in cfg.values():
         if '"' in v or "\n" in v:
             die(f"{HOME} can't contain quotes or line breaks", "set CARTRIDGE_HOME to a plain path")
-    (HOME / "retroarch.cfg").write_text("".join(f'{k} = "{v}"\n' for k, v in cfg.items()))
-    (HOME / "core-options.cfg").write_text(core_options())
+    (HOME / "retroarch.cfg").write_text("".join(f'{k} = "{v}"\n' for k, v in cfg.items()), encoding="utf-8")
+    (HOME / "core-options.cfg").write_text(core_options(), encoding="utf-8")
 
 
 def core_options():
@@ -469,7 +469,7 @@ def cue_files(cue):
     cart copy or push any file on the machine, so it's refused."""
     if not cue.exists():
         die(f"can't find {cue}")
-    names = [line.split('"')[1] for line in cue.read_text(errors="replace").splitlines()
+    names = [line.split('"')[1] for line in cue.read_text(errors="replace", encoding="utf-8").splitlines()
              if line.strip().upper().startswith("FILE") and line.count('"') >= 2]
     for n in names:
         if not n or n in (".", "..") or Path(n).name != n or "\\" in n or ":" in n:
@@ -558,7 +558,7 @@ def console_of(proj):
     if is_platinum(proj):
         return "ds"
     try:
-        console = json.loads((proj / "cartridge.json").read_text()).get("console")
+        console = json.loads((proj / "cartridge.json").read_text(encoding="utf-8")).get("console")
     except (ValueError, AttributeError):
         console = None
     if console not in CONSOLES:
@@ -823,10 +823,10 @@ def write_session(s):
     """in one go: cart listen reads it while other commands write it."""
     part = SESSION.with_name(f"session.{os.getpid()}.part")
     try:
-        part.write_text(json.dumps(s))
+        part.write_text(json.dumps(s), encoding="utf-8")
         os.replace(part, SESSION)
     except PermissionError:  # windows won't replace a file somebody has open
-        SESSION.write_text(json.dumps(s))
+        SESSION.write_text(json.dumps(s), encoding="utf-8")
     finally:
         part.unlink(missing_ok=True)
 
@@ -846,7 +846,7 @@ def headless_pid():
     dead one nor a stranger that got its old number passes for it."""
     import fcntl
     try:
-        f = open(HEADLESS_RUNNING)  # noqa: SIM115
+        f = open(HEADLESS_RUNNING, encoding="utf-8")  # noqa: SIM115
     except OSError:
         return None
     with f:
@@ -896,7 +896,7 @@ def stop_headless():
 def headless_log(word):
     """what the game with no window wrote after a word like FAIL, or None."""
     try:
-        lines = HEADLESS_LOG.read_text(errors="replace").splitlines()
+        lines = HEADLESS_LOG.read_text(errors="replace", encoding="utf-8").splitlines()
     except OSError:
         return None
     return next((line[len(word) + 1:] for line in lines if line.startswith(word + " ")), None)
@@ -958,7 +958,7 @@ def send(s, cmd, reply=False, quiet=False):
         time.sleep(pause)
         if s.get("headless") and n % 300 == 299 and not is_running(s):
             break
-        with open(REPLIES, errors="replace") as f:
+        with open(REPLIES, errors="replace", encoding="utf-8") as f:
             f.seek(start)
             if tag:
                 line = next((x.removeprefix(tag).strip() for x in f if x.startswith(tag) and x.endswith("\n")), "")
@@ -1029,7 +1029,7 @@ def launch(rom, console, muted=False):
     cmd_port, pad_port = free_port(), free_port()
     extra = HOME / "session.cfg"
     extra.write_text(f'network_cmd_port = "{cmd_port}"\nnetwork_remote_base_port = "{pad_port}"\n'
-                     f'audio_mute_enable = "{str(muted).lower()}"\n')
+                     f'audio_mute_enable = "{str(muted).lower()}"\n', encoding="utf-8")
     argv = [ra, "--verbose", "--log-file", str(HOME / "retroarch.log"), "--config", str(HOME / "retroarch.cfg"),
             "--appendconfig", str(extra), "-L", str(core), str(rom)]
     if IS_WIN:
@@ -1059,11 +1059,11 @@ def launch_headless(rom, console, core):
     """run the emulator core in a process of its own (bin/headless.py): no window, no sound, no focus."""
     import fcntl
     SYSTEM.mkdir(parents=True, exist_ok=True)
-    (SIDE / "core-options.cfg").write_text(core_options())
+    (SIDE / "core-options.cfg").write_text(core_options(), encoding="utf-8")
     name = CONSOLES[console]["ra_name"]
     s = {"pid": 0, "rom": str(rom), "console": console, "name": rom.stem, "headless": True, "muted": True}
     write_session(s)
-    with open(HEADLESS_RUNNING, "a") as running:
+    with open(HEADLESS_RUNNING, "a", encoding="utf-8") as running:
         for _ in range(100):
             try:
                 fcntl.flock(running, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -1194,7 +1194,7 @@ def cmd_new(args):
     tmp = Path(tempfile.mkdtemp(prefix=f".{name}-", dir=dest.parent))
     try:
         shutil.copytree(ROOT / "starters" / console, tmp, dirs_exist_ok=True)
-        (tmp / "cartridge.json").write_text(json.dumps({"console": console, "name": name}, indent=2) + "\n")
+        (tmp / "cartridge.json").write_text(json.dumps({"console": console, "name": name}, indent=2) + "\n", encoding="utf-8")
         tmp.rename(dest)
     finally:
         if tmp.exists():
@@ -1810,7 +1810,7 @@ def cmd_unpack(args):
     if r.returncode:
         shutil.rmtree(out, ignore_errors=True)
         die("unpack failed: " + (r.stderr or r.stdout).strip()[-300:])
-    (out / "cartridge-mod.json").write_text(json.dumps({"console": console, "source": f.name, "path": str(f)}) + "\n")
+    (out / "cartridge-mod.json").write_text(json.dumps({"console": console, "source": f.name, "path": str(f)}) + "\n", encoding="utf-8")
     say(f"unpacked to {out}")
 
 
@@ -1821,7 +1821,7 @@ def cmd_repack(args):
     meta = d / "cartridge-mod.json"
     if not meta.exists():
         die(f"{d.name} wasn't made by cart unpack")
-    m = json.loads(meta.read_text())
+    m = json.loads(meta.read_text(encoding="utf-8"))
     src = Path(m["source"])
     out = Path(args[1]).resolve() if len(args) > 1 else free_mod(d.parent / src.name)
     if m["console"] in ("psp", "ps2"):
@@ -1899,7 +1899,7 @@ def cmd_rip(args):
     art = read_json(out / "art.json", None)
     if art is not None:  # paint needs the real game, wherever it lives
         art["path"] = str(src)
-        (out / "art.json").write_text(json.dumps(art) + "\n")
+        (out / "art.json").write_text(json.dumps(art) + "\n", encoding="utf-8")
     say(f"{line} -> {out}")
 
 
@@ -1939,7 +1939,7 @@ def clone_file(src, dst):
 
 def write_whole(path, text):
     """write a small file through a .part, so a kill never leaves half of it."""
-    part_of(path).write_text(text)
+    part_of(path).write_text(text, encoding="utf-8")
     os.replace(part_of(path), path)
 
 
@@ -2184,7 +2184,7 @@ def cmd_sheet(args):
     with tempfile.TemporaryDirectory(prefix="sheet-", dir=HOME) as tmp:
         for i, p in enumerate(pictures):
             shutil.copyfile(p, Path(tmp) / f"{i:04}.png")
-        (Path(tmp) / "labels.json").write_text(json.dumps([f"{p.parent.name}/{p.stem}" if several else p.stem for p in pictures]))
+        (Path(tmp) / "labels.json").write_text(json.dumps([f"{p.parent.name}/{p.stem}" if several else p.stem for p in pictures]), encoding="utf-8")
         with put_back(out) as part:
             r, line = run_kit("sheet.py", "/in", "/in/sheet.png", *options, mounts=[(tmp, "/in")])
             if r.returncode or line.startswith("FAIL"):
@@ -2237,10 +2237,10 @@ DS_AUDIO = ("AUDIODIRS := audio\nLIBS := -lmm9 -lnds9\nLIBDIRS += $(BLOCKSDS)/li
 def ds_audio_makefile(folder):
     """maxmod builds everything in audio/ into a soundbank once the Makefile points at it."""
     mk = folder / "Makefile"
-    text = mk.read_text() if mk.exists() else ""
+    text = mk.read_text(encoding="utf-8") if mk.exists() else ""
     if "AUDIODIRS" in text or "include $(BLOCKSDS)" not in text:
         return
-    mk.write_text(text.replace("include $(BLOCKSDS)", DS_AUDIO + "include $(BLOCKSDS)", 1))
+    mk.write_text(text.replace("include $(BLOCKSDS)", DS_AUDIO + "include $(BLOCKSDS)", 1), encoding="utf-8")
 
 
 def cmd_sfx(args):
@@ -2314,7 +2314,7 @@ def cmd_words(args):
         die(line.removeprefix("FAIL ") or "words failed")
     meta = read_json(out / "words.json", {})
     meta["path"] = str(src)  # rewrite needs the real game, wherever it lives
-    (out / "words.json").write_text(json.dumps(meta) + "\n")
+    (out / "words.json").write_text(json.dumps(meta) + "\n", encoding="utf-8")
     say(f"{line} -> {out / 'words.txt'}")
 
 
@@ -2441,7 +2441,7 @@ def cmd_rewrite(args):
 def mod_cue(game, out):
     """a modded ps1 data bin gets its own cue sheet: same tracks, its own data bin."""
     cue = next((c for c in sorted(game.parent.glob("*.cue"))
-                if f'"{game.name}"' in c.read_text(errors="replace")), None)
+                if f'"{game.name}"' in c.read_text(errors="replace", encoding="utf-8")), None)
     if not cue:
         return out
     if out.parent != game.parent:
@@ -2449,7 +2449,7 @@ def mod_cue(game, out):
             if not (out.parent / part.name).exists():
                 clone_file(part, out.parent / part.name)
     new_cue = out.with_suffix(".cue")
-    write_whole(new_cue, cue.read_text(errors="replace").replace(f'"{game.name}"', f'"{out.name}"'))
+    write_whole(new_cue, cue.read_text(errors="replace", encoding="utf-8").replace(f'"{game.name}"', f'"{out.name}"'))
     return new_cue
 
 
@@ -2509,7 +2509,7 @@ def cmd_upscale(args):
             to.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(f, to)
         if emu[0] == "PPSSPP" and not (dest / "textures.ini").exists():
-            (dest / "textures.ini").write_text("[options]\nversion = 1\nhash = quick\n")
+            (dest / "textures.ini").write_text("[options]\nversion = 1\nhash = quick\n", encoding="utf-8")
         say(f"{line}; in {emu[0]}'s replacement folder {dest} (turn texture replacement on in its settings)")
         return
     nxt = {"pack": "cart textures pack", "paint": "cart paint"}.get(kind)
@@ -2531,7 +2531,7 @@ def cmd_videos(args):
         die(line.removeprefix("FAIL ") or "videos failed")
     meta = read_json(out / "video.json", {})
     meta["path"] = str(src)  # splice needs the real game, wherever it lives
-    (out / "video.json").write_text(json.dumps(meta, indent=1) + "\n")
+    (out / "video.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
     say(f"{line} -> {out}")
 
 
@@ -2640,7 +2640,7 @@ def cmd_sounds(args):
     if not f.exists():
         die(f"can't find {f}")
     if f.suffix.lower() == ".bin":  # a ps1 data bin: read it through its cue so the cd tracks come too
-        f = next((c for c in sorted(f.parent.glob("*.cue")) if f'"{f.name}"' in c.read_text(errors="replace")), f)
+        f = next((c for c in sorted(f.parent.glob("*.cue")) if f'"{f.name}"' in c.read_text(errors="replace", encoding="utf-8")), f)
     out = fresh_dir(Path(args[1]).resolve() if len(args) > 1 else f.parent / f"{f.stem} sounds")
     r, line = run_kit("audio.py", "rip", f"/in/{f.name}", "/out", mounts=[(f.parent, "/in:ro"), (out, "/out")])
     if r.returncode or line.startswith("FAIL"):
@@ -2648,7 +2648,7 @@ def cmd_sounds(args):
         die(line.removeprefix("FAIL ") or "sounds failed")
     meta = read_json(out / "sound.json", {})
     meta["path"] = str(f)  # dub needs the real game, wherever it lives
-    (out / "sound.json").write_text(json.dumps(meta) + "\n")
+    (out / "sound.json").write_text(json.dumps(meta) + "\n", encoding="utf-8")
     say(f"{line} -> {out}")
 
 
@@ -2763,7 +2763,7 @@ def write_cheats(s, rec):
     cheats.write_cht(cht, entries)
     if rec.get("on") or rec.get("freeze"):
         record.parent.mkdir(parents=True, exist_ok=True)
-        record.write_text(json.dumps(rec, indent=1) + "\n")
+        record.write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8")
     else:
         record.unlink(missing_ok=True)
 
@@ -2860,7 +2860,7 @@ def cmd_cheats(args):
             w = cheats.writes(console, c)
             where = (" (" + ", ".join(f"0x{a:08X}:{z}={v}" for a, z, v in w[:3]) + ")") if w else ""
             lines.append(f"{n}. {d}{where}" + (" [on]" if c in live else ""))
-        full.write_text("\n".join(lines) + "\n")
+        full.write_text("\n".join(lines) + "\n", encoding="utf-8")
         say(f"{len(usable)} cheats for {Path(name).stem}: " + " | ".join(lines[:25])
             + (f" | ...all in {full}" if len(lines) > 25 else ""))
         return
@@ -2909,7 +2909,7 @@ def with_session_lock(fn, args, name):
     """one session command at a time. a second one fails straight away and says which command has the
     emulator, instead of queueing behind it with no word."""
     HOME.mkdir(parents=True, exist_ok=True)
-    with open(SESSION_LOCK, "a+") as lock:
+    with open(SESSION_LOCK, "a+", encoding="utf-8") as lock:
         try:
             if IS_WIN:
                 import msvcrt

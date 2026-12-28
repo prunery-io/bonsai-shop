@@ -40,9 +40,9 @@ disc.
 - [Claude Code](https://claude.com/claude-code)
 - One of:
   - macOS with [Homebrew](https://brew.sh)
-  - Windows 10 or 11 with `winget` (experimental)
+  - Windows 10 or 11 with `winget`
   - x86_64 Linux with Docker Engine and RetroArch from your package manager. ImageMagick is optional
-    and keeps screenshots small. PSP and headless play haven't been tested on Linux yet.
+    and keeps screenshots small
 - About 5 GB of disk space for Docker, RetroArch and the toolchains
 - For PS2 games, a BIOS dumped from your own console. The PS2 core can't boot without one, and a BIOS
   can't be shared.

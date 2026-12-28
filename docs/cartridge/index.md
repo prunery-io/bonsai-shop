@@ -21,7 +21,7 @@ Under the hood it's one command line tool, `cart`, that knows every toolchain, e
 ## Requirements
 
 - **Claude Code** In the terminal, or the Code tab of the Claude desktop app.
-- **A computer** macOS with [Homebrew](https://brew.sh), Windows 10 or 11 with `winget` (experimental), or x86_64 Linux with Docker Engine and RetroArch from your package manager.
+- **A computer** macOS with [Homebrew](https://brew.sh), Windows 10 or 11 with `winget`, or x86_64 Linux with Docker Engine and RetroArch from your package manager.
 - **Disk space** About 5 GB for Docker, RetroArch and the toolchains.
 - **A PS2 BIOS** Only for PS2 games, dumped from your own console. It can't be downloaded or shared.
 

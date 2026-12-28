@@ -39,7 +39,7 @@ def fail(msg):
 
 def own_header(path):
     """the header cart is about to write, unless a file the user wrote already has that name."""
-    if path.exists() and "made by cart" not in path.read_text(errors="replace").split("\n", 1)[0]:
+    if path.exists() and "made by cart" not in path.read_text(errors="replace", encoding="utf-8").split("\n", 1)[0]:
         fail(f"{path.name} is already in the game and cart didn't make it | fix: give the new one a different name")
     return path
 
@@ -528,7 +528,7 @@ def emit(console, a, out, name, loop, what):
             f"{ident}_size);\n// play: SPU_CH_ADDR(ch) = getSPUAddr(addr); SPU_CH_FREQ(ch) = {ident}_pitch; "
             "SPU_CH_VOL_L/R(ch) = 0x3fff; SpuSetKey(1, 1 << ch);\n"
             f"#pragma once\n#define {ident}_size {len(data)}\n#define {ident}_pitch 0x{pitch:04x}\n"
-            + c_words(f"{ident}_adpcm", data))
+            + c_words(f"{ident}_adpcm", data), encoding="utf-8")
         return f"{len(data) // 1024 + 1}KB"
     if console == "psp":
         rate, chunk = 44100, 1024
@@ -543,7 +543,7 @@ def emit(console, a, out, name, loop, what):
             f"// int ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, {chunk}, PSP_AUDIO_FORMAT_MONO);\n"
             f"// then per chunk, from a thread: sceAudioOutputBlocking(ch, PSP_AUDIO_VOLUME_MAX, &{ident}_pcm[i * {chunk}]);\n"
             f"#pragma once\n#define {ident}_count {len(pcm) // 2}\n#define {ident}_chunks {len(pcm) // 2 // chunk}\n"
-            + c_words(f"{ident}_pcm", pcm, "s16"))
+            + c_words(f"{ident}_pcm", pcm, "s16"), encoding="utf-8")
         return f"{len(pcm) // 1024 + 1}KB"
     return None
 
@@ -566,7 +566,7 @@ def main():
         print(f"{kind} sound, {len(a) / RATE:.2f}s -> {name}.h ({size})")
         return
     src, out, name = Path(sys.argv[3]), Path(sys.argv[4]), sys.argv[5]
-    tempo, chans = parse_song(src.read_text(errors="replace"))
+    tempo, chans = parse_song(src.read_text(errors="replace", encoding="utf-8"))
     mod, samples, cells = build_mod(tempo, chans, name)
     a = render_mod(tempo, samples, cells)
     secs = len(a) / RATE
