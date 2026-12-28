@@ -11,17 +11,21 @@
 
 import { activate, onAct, publish } from './app.mjs'
 import { checksSlice } from './checks.mjs'
-import { TRELLIS_DIR, baseName, homeOf } from './kit-files.mjs'
-import { PERGOLA_TITLE, bringUp, fileIn, fileOut, self } from './sidebar.mjs'
+import { adoptDoing, allDoing, isSumming, noteDoing, noteShipped, noteWords, restoreDoing, saidIn, setSumming, startDoing, stopDoing, winIn } from './doing.mjs'
+import { TRELLIS_DIR, baseName, homeOf, isMadeUp, isSpare } from './kit-files.mjs'
+import { PERGOLA_TITLE, bringUp, fileIn, fileOut, isGone, nameSelf, self } from './sidebar.mjs'
 import { typedByPerson } from './line.mjs'
-import { waysHere } from './repo.mjs'
+import { rootOf, waysHere } from './repo.mjs'
 import { waysInWords } from './ways.mjs'
 import { barLanes } from './pergola-bar.mjs'
-import { inDesktop, isActive, isBusy, notice, readLine, readView, readWords, saveLanes, updateLine, updateWords } from './state.mjs'
+import { BLANK_WORDS, inDesktop, isActive, isAtWork, isBusy, notice, readDoing, readLine, readView, readWords, saveDoing, saveLanes, untilIdle, updateLine, updateWords } from './state.mjs'
 import { toolkitsSlice } from './toolkits.mjs'
-import { KINDS, NOTELESS, NOTE_MAX, freshPrompt, nameFrom, noteFor, standing, startedId, tended, wordFrom } from './words.mjs'
+import { KINDS, NOTELESS, NOTE_MAX, freshPrompt, isSameWin, nameFrom, noteFor, standing, startedId, tended, titleAsk, titleFrom, winAsk, winFrom, wordFrom } from './words.mjs'
 
 const LOOK_MS = 20_000
+const TITLE_MS = 15_000
+// Steps can come several a second, and the page only needs the latest
+const DOING_MS = 1500
 // The first looks come sooner: a session started to take a lane over can be up before its place is
 const FIRST_LOOKS_MS = [2000, 3000, 5000]
 const START_MS = 45_000
@@ -40,6 +44,7 @@ let round = 0
 let board = null
 let rev = 0
 let lastSent = ''
+let lastTitle = ''
 let sharing = null
 // The last words the hub handed over, said back on the next ask so it can let go of them
 let got = 0
@@ -98,9 +103,9 @@ async function ownRecord($) {
 }
 
 // A name for a session Desktop has none for: Claude Code's own, else one from its work. Before there is
-// either, it goes by its folder
+// either, it goes by its folder. A derived name is only the folder and a number
 async function nameOf($, kept) {
-  if (typeof kept?.name === 'string' && kept.name.trim()) return kept.name
+  if (typeof kept?.name === 'string' && kept.name.trim() && kept.nameSource !== 'derived') return kept.name
   const { work } = await readLine($)
   return nameFrom(work?.text)
 }
@@ -111,15 +116,14 @@ async function whereOf($, kept) {
   return (await $.session.surfaces()).includes('terminal') ? 'terminal' : ''
 }
 
-// Desktop gives a session with no folder one of its own, named by date
-const isScratch = root => /[\\/]scratch-workspaces[\\/]/.test(root)
-
 // Whether a person has this session open, and it isn't a script's `claude -p`
 async function hasPerson($) {
   return (await inDesktop($)) || (await $.session.surfaces()).length > 0
 }
 
 async function connect($, begin) {
+  // Nobody has asked for this one yet, and it moves to their folder when they do
+  if (!begin && isSpare(await $.session.root())) return false
   const isAttended = await hasPerson($)
   if (!isAttended && !(await running($))) return false
   const found = begin ? await start($) : await running($)
@@ -131,9 +135,11 @@ async function connect($, begin) {
   const root = await $.session.root()
   const { desktopId, title } = await self($)
   const kept = await ownRecord($)
-  const folder = isScratch(root) ? 'No folder' : baseName(root)
-  const joined = await post($, 'join', { id, desktopId, title: title || (await nameOf($, kept)) || (isScratch(root) ? '' : folder), folder, where: await whereOf($, kept), root, mode: await modeOf($), ways: waysInWords(await waysHere($).catch(() => undefined)), ...(await statusNow($)) })
+  const folder = isMadeUp(root) ? 'No folder' : baseName(root)
+  const joined = await post($, 'join', { id, desktopId, title: title || (await nameOf($, kept)) || (isMadeUp(root) ? '' : folder), folder, where: await whereOf($, kept), root, mode: await modeOf($), ways: waysInWords(await waysHere($).catch(() => undefined)), ...(await statusNow($)) })
   me = { id, root, role: joined.role }
+  if (joined.card) adoptDoing(joined.card)
+  lastTitle = ''
   if (joined.takeover) await takePlace($, joined.takeover)
   lastSent = ''
   rev = 0
@@ -149,9 +155,9 @@ async function statusNow($) {
   return state ? { status: STATUS[state.status], waitingFor: state.waitingFor ?? '' } : {}
 }
 
-// Its first prompt carried what a lane is told, and its work goes by the lane's name
-async function takePlace($, { title }) {
-  await updateWords($, w => ({ ...w, told: 'lane' }))
+// Its first prompt carried what a lane is told, its work goes by the lane's name, and the win is still the win
+async function takePlace($, { title, win = '' }) {
+  await updateWords($, w => ({ ...w, told: toldAs('lane'), win, isWinRead: !!win }))
   await updateLine($, l => ({ ...l, work: { text: title } }))
 }
 
@@ -182,6 +188,7 @@ export function watchPergola($) {
 }
 async function look($, n) {
   if (!me) await join($).catch(() => undefined)
+  else await quietly($, me.role === 'pergola' ? clearGone($) : shareTitle($))
   $.clock.after(FIRST_LOOKS_MS[n] ?? LOOK_MS, () => void look($, n + 1))
 }
 
@@ -232,7 +239,8 @@ async function obey($, command) {
     case 'board':
       board = command.board
       await saveLanes($, barLanes(board.lanes))
-      return publish($)
+      await publish($)
+      return clearGone($)
     case 'act':
       return onAct($, command.act)
     case 'on':
@@ -289,6 +297,11 @@ async function changePlace($, command) {
 // This session is a lane now: Trellis comes on, its line goes to the pergola, and it files itself
 // under it on the left
 async function takeOn($) {
+  lastWin = ''
+  winSeen = ''
+  winSoon($, 1000)
+  // Its card starts empty, so the line goes even when it's the same as the last one sent
+  lastSent = ''
   const wasOn = await isActive($)
   await activate($)
   await arm($, TELL_TOOL, wasOn)
@@ -309,9 +322,16 @@ const MOVE_KEYS = ['id', 'label', 'text', 'command', 'blanks', 'group', 'icon', 
 
 async function picture($) {
   const { kits } = await toolkitsSlice($)
+  const slice = await checksSlice($)
+  // A piece's report goes up the way an update does. The Work page has it whole
+  const short = text => {
+    const { status, points } = saidIn(text)
+    return [status, ...points].filter(Boolean).join('\n')
+  }
   return {
-    ...(await checksSlice($)),
-    busy: await isBusy($),
+    ...slice,
+    line: { ...slice.line, pieces: slice.line.pieces.map(p => ({ ...p, report: short(p.report) })) },
+    busy: await isAtWork($),
     notice: (await readView($)).notice,
     kits: kits.map(k => ({ id: k.id, label: k.label, checks: k.checks, moves: k.moves.map(m => Object.fromEntries(MOVE_KEYS.map(key => [key, m[key]]))) })),
   }
@@ -335,23 +355,172 @@ async function drain($) {
   }
 }
 
+// The win as it stands, and whether the work is on it: `on`, `updated` when it just moved, or `iffy`. `isRead` is
+// one read out of what the person said, which outranks what the lane's Claude calls it
+async function setWin($, win, { state = 'on', why = '', isRead = false } = {}) {
+  if (!win || me?.role !== 'lane') return
+  const { win: was, isWinRead } = await readWords($)
+  if (was && isWinRead && !isRead) return
+  const isNew = !!was && !isSameWin(was, win)
+  // The same win in other words isn't an update
+  const kept = was && !isNew ? was : win
+  await post($, 'tell', { win: kept, track: { state: isNew && state === 'on' ? 'updated' : state, why } })
+  await updateWords($, w => ({ ...w, win: kept, isWinRead: isRead }))
+}
+
+// The win a lane says in its own words, once for as long as it says the same one
+let lastWin = ''
+async function shareWin($, win) {
+  if (!win || win === lastWin) return
+  await setWin($, win)
+  lastWin = win
+}
+
+// What the person says moves the win, so each thing they say gets one look at it by Haiku, once Claude has begun to
+// answer. Nothing else does: a long turn costs no more than a short one
+const WIN_WAIT_MS = 20_000
+const WIN_MS = 30_000
+let isFollowing = true
+let isWinDue = false
+let winSeen = ''
+export const setFollowing = on => void (isFollowing = on)
+function winSoon($, wait = WIN_WAIT_MS) {
+  if (isWinDue || !isFollowing || me?.role !== 'lane') return
+  isWinDue = true
+  $.clock.after(wait, () => {
+    isWinDue = false
+    void quietly($, followWin($))
+  })
+}
+async function followWin($) {
+  if (me?.role !== 'lane') return
+  const said = await $.session.messages({ last: 2000 })
+  const { win, isWinRead } = await readWords($)
+  // Claude's own idea of the win isn't handed over as the one to keep
+  const ask = Array.isArray(said) ? winAsk(said, isWinRead ? win : '') : null
+  if (!ask || ask.latest === winSeen) return
+  const reply = await $.model.complete({ model: 'haiku', system: ask.system, prompt: ask.prompt, maxTokens: 100, thinking: false, timeoutMs: WIN_MS })
+  const found = reply.isAnswered ? winFrom(reply.text, ask.prompt) : null
+  // One that didn't come back is asked for again when the turn ends
+  if (!found) return
+  winSeen = ask.latest
+  // Nobody has pushed back on anything with their first message
+  await setWin($, found.win, { state: ask.isFirst ? 'on' : found.state, why: found.why, isRead: true })
+}
+
+// A step of the session or one of its agents came in
+let isDoingDue = false
+export function noteStep($, e, step) {
+  if (e.index === 0) $.clock.after(0, () => void nameByWork($).catch(() => undefined))
+  const loop = e.agentId ?? ''
+  if (!loop) void quietly($, shareWin($, winIn(step?.answer)))
+  const isNew = noteDoing(loop, step, Date.now())
+  if (isNew) shareSoon($)
+  if (isSumming() && me?.role === 'lane') void noteLoop($, loop, step)
+}
+
+// The session pushed something
+export function tellShipped($, news) {
+  noteShipped(news, Date.now())
+  shareSoon($)
+}
+
+// A turn of the session's own began, or was cut short
+export function noteTurnStart($) {
+  startDoing(Date.now())
+  shareSoon($)
+}
+export function noteTurnStopped($) {
+  stopDoing(Date.now())
+  shareSoon($)
+}
+
+// Only the session and its pieces have a row, so no other agent's words are summed up
+async function noteLoop($, loop, step) {
+  const line = await readLine($)
+  if (loop && !line.pieces.some(p => p.agentId === loop)) return
+  noteWords($, loop, step, async () => {
+    const now = await readLine($)
+    return now.pieces.find(p => p.agentId === loop)?.text ?? now.steps.find(s => s.state === 'run' && !s.piece)?.label ?? now.work?.text ?? ''
+  }, () => shareSoon($))
+}
+
+export async function restoreWork($, isSummed) {
+  setSumming(isSummed)
+  restoreDoing(await readDoing($))
+}
+
+function shareSoon($) {
+  if (isDoingDue) return
+  isDoingDue = true
+  $.clock.after(DOING_MS, () => {
+    isDoingDue = false
+    void quietly($, saveDoing($, allDoing()).then(() => publish($)))
+  })
+}
+
 export function noteState($, e) {
   if (me) void quietly($, modeOf($).then(mode => me && post($, 'news', { status: STATUS[e.status], waitingFor: e.waitingFor ?? '', mode })))
 }
 
-// Desktop names a session once its first turn is under way, and a folder can change under it
-export async function noteTurn($) {
-  if (!me) return
-  if ((await $.session.root()) !== me.root) {
-    await leavePergola($)
-    return void (await join($))
+// A folder can change under a session, and it joins again from the new one. Answers whether it did
+async function rejoinIfMoved($) {
+  if (!me || (await $.session.root()) === me.root) return false
+  await leavePergola($)
+  await join($)
+  return true
+}
+
+// Once the work is known, a session still called Trellis goes by its work, on the left and on the pergola
+let isNamed = false
+let isNaming = false
+export async function nameByWork($) {
+  if (isNamed || isNaming || me?.role === 'pergola' || !(await isActive($))) return
+  isNaming = true
+  try {
+    const { work, pieces } = await readLine($)
+    // Work split into pieces is only said by them
+    const text = String(work?.text ?? pieces.map(p => p.text).join('\n')).trim()
+    // A command says nothing about the work
+    if (!text || text.startsWith('/')) return
+    const title = await nameSelf($, () => titleOf($, text))
+    if (!title) return
+    isNamed = true
+    if (me) await post($, 'news', { title })
+  } finally {
+    isNaming = false
   }
+}
+
+// Haiku's title for the work, or the work's own first line when it can't say
+async function titleOf($, text) {
+  try {
+    const reply = await $.model.complete({ model: 'haiku', ...titleAsk(text), maxTokens: 32, thinking: false, timeoutMs: TITLE_MS })
+    return (reply.isAnswered && titleFrom(reply.text)) || nameFrom(text)
+  } catch {
+    return nameFrom(text)
+  }
+}
+
+// Desktop names a session once its first turn is under way
+export async function noteTurn($) {
+  winSoon($, 1000)
+  await nameByWork($)
+  if (!me || (await rejoinIfMoved($))) return
+  await shareTitle($)
+}
+
+// The person can rename a session at any time, with no turn to say so
+async function shareTitle($) {
   const title = (await self($)).title || (await nameOf($, await ownRecord($)))
-  if (title && title !== PERGOLA_TITLE) await post($, 'news', { title })
+  if (!title || title === PERGOLA_TITLE || title === lastTitle) return
+  await post($, 'news', { title })
+  lastTitle = title
 }
 
 // Turning Trellis on puts a session under the pergola, when there is one with room
 export async function askForLane($) {
+  await rejoinIfMoved($).catch(() => undefined)
   if (!(await join($).catch(() => false)) || me.role !== 'open') return
   if ((await post($, 'ask')).full) $.ui.toast('The pergola has four lanes already, so this session is on its own')
 }
@@ -417,18 +586,70 @@ async function putDown() {
 }
 async function disarm($) {
   await putDown()
-  await updateWords($, () => ({ told: null, held: [], owed: null }))
+  await updateWords($, () => BLANK_WORDS)
 }
 
-// Puts words in front of this session's Claude. A running turn takes them at its next step. An idle
-// session gets a turn of its own only when they can't wait, since that turn reads the whole context again
+// Puts words in front of this session's Claude. A running turn gets them with its next tool result, or in a turn
+// of their own once it's over. An idle session gets a turn of its own only when they can't wait, since that
+// turn reads the whole context again
 async function hand($, text, isNow) {
-  const busy = await isBusy($)
-  if (!busy && !isNow) return void (await updateWords($, w => ({ ...w, held: [...w.held, text].slice(-HELD_MAX) })))
+  if (await isBusy($)) {
+    await updateWords($, w => (isNow ? { ...w, soon: [...w.soon, text].slice(-HELD_MAX) } : { ...w, held: [...w.held, text].slice(-HELD_MAX) }))
+    // The turn can have ended while they were put down
+    if (isNow && !(await isBusy($))) await handLeft($)
+    return
+  }
+  if (!isNow) return void (await updateWords($, w => ({ ...w, held: [...w.held, text].slice(-HELD_MAX) })))
+  await askNow($, text)
+}
+
+async function askNow($, text) {
   // Its turn is its own, and never the running step's
   await updateLine($, l => typedByPerson(l, text))
-  $.clock.after(0, () => void quietly($, $.prompt.submit({ text, ...(busy ? { wait: false } : {}) })))
+  $.clock.after(0, () => void quietly($, untilIdle($).then(() => $.prompt.submit({ text }))))
 }
+
+// Taken as they're cleared, so no two take the same ones
+async function takeSoon($) {
+  let taken = []
+  await updateWords($, w => {
+    taken = w.soon
+    return taken.length ? { ...w, soon: [] } : w
+  })
+  return taken
+}
+
+// What a tool answered, with any words waiting for this turn beside it
+export async function withWords($, e, out) {
+  if (!me || e.agentId !== undefined || !out || out.deny !== undefined) return out
+  const words = await readWords($)
+  // A session taken on in the middle of its work hears what a lane is now, instead of with the person's next
+  // message, which can be an hour away
+  const isNew = me.role === 'lane' && words.told !== toldAs('lane')
+  if (!isNew && !words.soon.length) return out
+  const taken = [...(await takeSoon($))]
+  if (isNew) {
+    const text = await roleText($, 'lane')
+    // Two tools can answer at once, and only one of them carries it
+    let isMine = false
+    await updateWords($, w => {
+      isMine = w.told !== toldAs('lane')
+      return isMine ? { ...w, told: toldAs('lane') } : w
+    })
+    if (isMine) taken.unshift(text)
+  }
+  return taken.length ? { ...out, context: [...(out.context ?? []), ...taken] } : out
+}
+
+// The turn is over and ran no tool after they came, so they get one of their own
+export async function handLeft($) {
+  const taken = await takeSoon($)
+  if (taken.length) await askNow($, taken.join('\n\n'))
+}
+
+// Goes up when prompts/lane.md or pergola.md says something new, so sessions already going hear it too
+const ROLE_WORDS = 2
+const toldAs = role => `${role}-${ROLE_WORDS}`
 
 async function roleText($, role, isHere = true) {
   const text = (await $.fs.read(`${$.plugin.root}/prompts/${role}.md`)).trim()
@@ -440,12 +661,12 @@ async function roleText($, role, isHere = true) {
 export async function wordsBeside($) {
   const role = me?.role
   if (role !== 'pergola' && role !== 'lane') return []
-  const text = (await readWords($)).told === role ? [] : [await roleText($, role)]
+  const text = (await readWords($)).told === toldAs(role) ? [] : [await roleText($, role)]
   // Taken as they're cleared, so one that lands meanwhile is either here or still held
   let held = []
   await updateWords($, w => {
-    held = w.held
-    return { ...w, told: role, held: [] }
+    held = [...w.soon, ...w.held]
+    return { ...w, told: toldAs(role), held: [], soon: [] }
   })
   return [...text, ...held]
 }
@@ -456,6 +677,7 @@ export async function forgetTold($, isLeaving = false) {
 }
 
 export function noteHeard($) {
+  winSoon($)
   if (me?.role === 'lane') void quietly($, post($, 'heard'))
 }
 
@@ -463,7 +685,7 @@ export async function noteHandoff($, path) {
   if (me?.role !== 'lane') return
   // Kept until the hub has it, since a restart in between would leave the lane stopped and nobody told
   await updateWords($, w => ({ ...w, owed: path }))
-  await post($, 'news', { handoff: path })
+  await post($, 'news', { handoff: path, workRoot: (await rootOf($)).root })
   await updateWords($, w => ({ ...w, owed: null }))
 }
 
@@ -483,13 +705,17 @@ async function tendLane($, e) {
 }
 // The page only hears that it went. How many strikes a lane has is for the pergola's Claude
 async function tendFromPage($, a) {
-  return (await sendTend($, a)).title
+  const { title, strikes } = await sendTend($, a)
+  // The person's own strike counts too, so the Claude that keeps track of them hears about it
+  if (a.kind === 'strike' || a.kind === 'clear') await hand($, `From the page, the person ${a.kind === 'strike' ? `gave "${title}" a strike` : `took a strike back from "${title}"`}. It has ${strikes} now.`, false)
+  return title
 }
 
 export async function tellTool($, e) {
   if (me?.role !== 'lane') return "This session isn't under the pergola"
   if (!e.note && !e.win) return 'Nothing to tell: pass a note or a win'
-  const { title, isAway } = await post($, 'tell', { to: e.to, note: e.note, needs: e.needs === true, win: e.win })
+  const { title, isAway } = await post($, 'tell', { to: e.to, note: e.note, needs: e.needs === true })
+  if (e.win) await setWin($, e.win)
   if (isAway) return 'The pergola is away right now, and gets this when it is back. Do what you can without it.'
   return e.note ? `Told ${title}.${e.needs ? ' The answer comes to you, so end your turn if there is nothing else to do.' : ''}` : 'Got it.'
 }
@@ -499,8 +725,8 @@ export async function tellTool($, e) {
 // Starts a session that picks up a lane's job with nobody at the keyboard. It asks for permission the
 // way the lane did. One per job, unless the person asks for another
 async function startFresh($, name, { isPerson = false, note = '' } = {}) {
+  if (!name.trim()) throw new Error('Say which lane')
   const lane = (await post($, 'look', { lane: name })).lanes[0]
-  if (!lane) throw new Error('Say which lane')
   const { id } = lane
   if (!lane.handoff && !lane.away) throw new Error(`${lane.title} is still on it. Ask for a handoff first`)
   if (lane.isStarting) throw new Error(`${lane.title} is already getting a fresh start`)
@@ -580,18 +806,43 @@ export function pergolaSlice() {
   return me?.role === 'pergola' ? { pergola: board ?? { max: 0, lanes: [], open: [] } } : {}
 }
 
+// Takes off the lanes whose session the person deleted or archived. One that handed off stays, since
+// its handoff can still start a fresh lane
+let isClearing = false
+async function clearGone($) {
+  if (isClearing || me?.role !== 'pergola') return
+  isClearing = true
+  try {
+    for (const l of board?.lanes ?? []) {
+      if (l.away && l.desktopId && !l.handoff && !l.isStarting && (await isGone($, l.desktopId))) await post($, 'drop', { lane: l.id })
+    }
+  } finally {
+    isClearing = false
+  }
+}
+
+async function openLane($, id) {
+  const desktopId = board?.lanes.find(l => l.id === id)?.desktopId
+  if (!desktopId) return notice($, "That session isn't in Claude Desktop", 'critical')
+  try {
+    await bringUp($, desktopId)
+  } catch (err) {
+    if (!(await isGone($, desktopId))) throw err
+    await notice($, 'That session was deleted or archived', 'critical')
+    await clearGone($)
+  }
+}
+
 export async function pergolaPress($, a) {
   const lane = String(a.lane || '')
   switch (a.type) {
     case 'lane': return post($, 'press', { lane, act: a.act })
     case 'laneAdd': return post($, 'add', { lane })
     case 'laneDrop': return post($, 'drop', { lane })
+    case 'laneName': return post($, 'rename', { lane, name: String(a.name ?? '') })
     case 'laneTend': return notice($, `Sent to ${await tendFromPage($, a)}`, 'success')
     case 'laneFresh': return notice($, `A fresh lane is picking up ${await startFresh($, lane, { isPerson: true })}`, 'success')
-    case 'laneOpen': {
-      const desktopId = board?.lanes.find(l => l.id === lane)?.desktopId
-      return desktopId ? bringUp($, desktopId) : notice($, "That session isn't in Claude Desktop", 'critical')
-    }
+    case 'laneOpen': return openLane($, lane)
     default: return undefined
   }
 }

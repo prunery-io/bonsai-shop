@@ -21,12 +21,12 @@ Trellis runs shears' reviewers as its passes and shears' tones on its Tones tab.
 
 ## Open the App
 
-`/trellis` opens the app for the session, in the side panel's browser on Claude Desktop. Until then there's no bar and no `done` or `split` tool. **On in every session** in the plugin settings (`/config`) opens it at session start. In a terminal nothing draws, and `/trellis` answers in text.
+`/trellis` opens the app for the session, in the side panel's browser on Claude Desktop. Until then there's no bar and no `done` or `split` tool. **On in every session** in the plugin settings (`/config`) turns Trellis on at session start. In a terminal `/trellis` answers in text, and one line shows above the prompt when the line waits on you, with what for and what to type.
 
 ## Try It
 
 1. Run `/trellis`. The Work tab opens.
-2. Press **Add defaults** above the **Queue**. The passes, the gates and a montage land in it.
+2. Press **Add defaults** above the **Queue**. The passes, the gates, a code review and a montage land in it.
 3. Press **Add** under the queue, or hover the gap between two rows and press **+**, to add something right there. Add **Commit** at the end and the checks above it become its checks.
 4. In **Work**, describe a change and press **Start**. When Claude finishes it marks the work done, or press **Done** yourself, and the line runs one step at a time.
 5. Press **Create montage** on the bar. Claude walks the change in the browser and each screenshot lands on the Montage tab.
@@ -35,7 +35,7 @@ Trellis runs shears' reviewers as its passes and shears' tones on its Tones tab.
 
 | Tab | What it's for |
 |---|---|
-| Pergola | Every lane's line on one page. Only in the session that ran `/pergola` |
+| Pergola | A quiet view of every lane on one page. Only in the session that ran `/pergola` |
 | Work | Where the work stands, the Work box, and the line of moves and checks |
 | Montage | Step through a montage, flag steps, scrub, and build the PDF, GIF or video |
 | Toolkits | Toolkits of moves, and every skill in the session sorted by kind and lane |
@@ -48,7 +48,7 @@ The line is moves and checks in the order they run. A check ends with a verdict:
 
 The checks between a move and the move before it are that move's checks, tied into it by a stem. A check ends with a verdict through `mcp__trellis__done`: passed, or found something it couldn't fix. A finding doesn't stop the line on the spot. The rest of that move's checks still run, then the line stops in front of the move, which reads **Blocked**. **Fix and recheck** puts a Fix in after the finding, its blank filled with what was found, then the check again. **Run anyway** goes ahead and keeps the finding on its check. A slash command check that ends clean has passed.
 
-A session moves through Work, Checks and Done. Work ends when you press **Done** or Claude calls `mcp__trellis__done`, and the line after it runs one step at a time, each as its own turn. A prompt step stays open until Claude marks it done or you press **Next step**. A new prompt after the line finishes reopens the work and resets every step, except the moves that ran before the work.
+A session moves through Work, Checks and Done. Work ends when you press **Done** or Claude calls `mcp__trellis__done`, and the line after it runs one step at a time, each as its own turn. A prompt step is done when Claude marks it done or its turn ends. When that turn ends on a question, the step waits for you to answer or press **Next step**. A new prompt after the line finishes reopens the work and resets every step, except the moves that ran before the work.
 
 ### Pausing Near a Plan Limit
 
@@ -56,7 +56,17 @@ With [Quota](../quota) installed too, Trellis pauses before a step that would ru
 
 The line stops when the next step usually takes more of the 5-hour limit than you have left, or when the 5-hour or weekly limit is down to its last 2%. The card says how much is left, what the step usually takes and when the limit resets. **Continue** goes ahead, and that limit doesn't stop the line again until it resets. Pieces draw on the limit together, and a piece's next check has to fit with every running piece counted. A piece that stops there reads **Near your limit**.
 
+### Why It Works This Way
+
+Trellis is for managing work you're part of. It has no autopilot, and it holds four lanes because that's about what one person can really look after. [The thinking behind it](../docs/trellis/why.md) covers the win, why you tend a lane and why it stays so quiet.
+
+### What It Costs
+
+Trellis keeps about 1,600 tokens in a conversation with everything on, and all of it came to about 1.5% of what real sessions used in a 200k context. Installed and not open, it adds nothing we could measure. Haiku is the only model it calls by itself, and watching lanes is free. The checks you line up run on your own model and cost what they'd cost typed by hand. [The numbers](../docs/trellis/tokens.md) say how that was measured.
+
 ### The Pergola
+
+Start something in a terminal, then bring it into the pergola when you'd rather watch than scroll. The session carries on where it is, and you get the short version: what it's after, where it stands and what mattered while you were away.
 
 Run `/pergola` in a session to make it the pergola. After that, running `/trellis` in another session puts it under the pergola as a lane, on any project. It holds four. The **Pergola** tab also lists the other sessions you have open, and you can add one from there.
 
@@ -82,7 +92,7 @@ The pergola's Claude leads the lanes, and you can too. Ask it in your own words,
 | Side quest | A job near what it already knows. It sends a Sonnet and keeps going |
 | Hand off | It writes the work up and stops |
 
-Lanes speak up when they're blocked, done, changing the plan or touching another lane's work. Each card shows the lane's win and the last thing it said. Only the pergola's Claude sees the strikes. They clear when the job is done, and it can take back one that was wrong.
+Lanes speak up when they're blocked, done, changing the plan or touching another lane's work. Each card shows the lane's win, whether the work is on it, and where the lane stands. **More** opens its last updates, marked as checkpoints, snags, what went well and work steps, and the marks filter the list. Double-click a lane's name, or press F2 on it, to rename it. Only the pergola's Claude sees the strikes. They clear when the job is done, and it can take back one that was wrong.
 
 #### Handing Off
 
@@ -106,7 +116,7 @@ Every waiting step can move. Drag it by its marker to another spot, onto a piece
 
 ### Git
 
-The Code toolkit carries the everyday git steps: **New branch**, **New worktree**, **Sync**, **Commit**, **Push**, **Open PR** and **PR status**. New branch, New worktree and Sync run ahead of the work: start the work from the Work box and they go first. New worktree makes a second checkout beside the repo on a new branch and does the work there. Commit, Push and Open PR come onto the line paused, and nothing leaves the machine until you press **Continue**. **Commit**, **Open PR** and **PR status** also work outside the line, as `/trellis:commit`, `/trellis:open-pr` and `/trellis:pr-status`. Commit and Open PR write in the first voice that has something to say: the repo's own rules, then yours from your `CLAUDE.md` and the voice file it points to, then the habit of recent commits, then `/shears:tone brief`. Open PR and PR status use `gh` on GitHub and `glab` on GitLab, self-hosted too, and give you the link anywhere else. A commit or pull request that doesn't go through stops the line there, and one that ends without saying how it went waits for you. None of them is a default check.
+The Code toolkit carries the everyday git steps: **New branch**, **New worktree**, **Sync**, **Commit**, **Push**, **Open PR** and **PR status**. New branch, New worktree and Sync run ahead of the work: start the work from the Work box and they go first. New worktree makes a second checkout beside the repo on a new branch and does the work there. Commit, Push and Open PR come onto the line paused, and nothing leaves the machine until you press **Continue**. **Commit**, **Open PR** and **PR status** also work outside the line, as `/trellis:commit`, `/trellis:open-pr` and `/trellis:pr-status`. Commit and Open PR write in the first voice that has something to say: the repo's own rules, then yours from your `CLAUDE.md` and the voice file it points to, then the habit of recent commits, then `/shears:tone brief`. Open PR and PR status use `gh` on GitHub and `glab` on GitLab, self-hosted too, and give you the link anywhere else. A commit or pull request that doesn't go through stops the line there, and one that ends on a question, or a commit step that made no commit, waits for you. None of them is a default check.
 
 ### Pieces
 
@@ -152,7 +162,7 @@ A montage is a step-by-step walkthrough that proves a change did its job. Claude
 | `/trellis pipeline` | Add the Pipeline check |
 | `/trellis suggest on`, `/trellis suggest off` | Status line suggestions on or off |
 | `/trellis skill <name>: <what it does>` | Draft a new skill |
-| `/trellis tag <skill> <toolkit>` | Add a skill to a toolkit |
+| `/trellis tag <skill> <toolkit>` | Add a skill to a toolkit, making it if there isn't one |
 | `/trellis attach` | Attach this branch's montage to its pull request |
 | `/trellis:montage [scope]` | Create a montage |
 | `/trellis:commit`, `/trellis:open-pr`, `/trellis:pr-status` | Commit in your voice, open the pull request, see where it stands |
@@ -180,7 +190,7 @@ A repo settles its own files in a `.trellis.json` at its root, and what it says 
 - **A path**, such as `server/`, `apps/api/` or `src/**/*.gen.ts`, is the last word on everything it matches. The most specific one wins.
 - **A bare type**, such as `*.js`, says what that type is in this repo. A test is still a test, and installed packages still have no lane.
 - **`none`** gives a file no lane.
-- **`suggests`** changes what a lane suggests.
+- **`suggests`** changes what a lane suggests, by step ids.
 
 Globs take `*` and `**`. A mistake in the file is said once, and the rest of it still counts.
 
@@ -225,7 +235,7 @@ A toolkit is one JSON file, and where it lives decides who has it. When two shar
     { "id": "gates", "label": "Run the gates", "group": "Review", "run": "Run lint, the tests and the build. Report failures only." },
     { "id": "branch", "label": "New branch", "kind": "move", "at": "before", "group": "Git", "run": "Create a branch for the work and switch to it." },
     { "id": "fix", "label": "Fix", "kind": "move", "group": "Change", "run": "Fix this: {problem}. Find the cause first." },
-    { "id": "commit", "label": "Commit", "kind": "move", "group": "Git", "pause": true, "wants": ["gates"], "run": "Commit this work." }
+    { "id": "commit", "label": "Commit", "kind": "move", "group": "Git", "pause": true, "wants": ["gates"], "run": "/trellis:commit" }
   ],
   "checks": ["gates"]
 }
@@ -243,13 +253,16 @@ Everything Trellis keeps is under `~/.claude/trellis/` (`%USERPROFILE%\.claude\t
 | Montage PDF, GIF and video | `montages/<key>.pdf`, `.gif`, `.mp4` | The newest 10 PDFs, and the GIF and video with them |
 | Screenshots | `scratch/<key>-<session>/` | 3 days, in case a scrub needs to rebuild |
 | Handoffs | `handoffs/` | 60 days |
+| Each session's line | `lines/<session>.json` | 30 days after it last changed |
 | Who runs each pass | `steps/<name>/` | Kept |
 | Your toolkits | `toolkits/<id>.json` | Kept |
+| How each skill is sorted | `skill-index.json` | Until the skill's description changes |
+| Status line setting | `prefs.json` | Kept |
 
 ## Development
 
 ```bash
-npm run lint   # Validate the plugin and syntax-check the app, the encoder and the demo
+npm run lint   # Validate the plugin and syntax-check the servers, the encoder and the demo
 npm test       # The node suites, then claude plugin test
 npm run app    # The app on a sample session, no Claude needed
 ```

@@ -36,6 +36,7 @@ const PATHS = {
   kit: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
   steps: '<path d="M4 20h5v-5h5v-5h5V5"/>',
   command: '<path d="m5 8 4 4-4 4M12 16h7"/>',
+  monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
   prompt: '<path d="M4 5h16v11H8l-4 4z"/>',
   share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
@@ -152,6 +153,16 @@ export function explainOf(index, text) {
 
 function ownKey(map, key) {
   return map && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : null
+}
+
+// A hover card with an element's own words, for ones the page cuts to a line
+export function more(label, text) {
+  return text ? ' data-more="' + esc(text) + '" data-explain-label="' + esc(label) + '"' : ''
+}
+
+// The same, for words that only need the card when they don't fit
+export function ifCut(label, text) {
+  return text ? more(label, text) + ' data-if-cut' : ''
 }
 
 // The attributes that give an element a hover card, or nothing when the catalog has none for it

@@ -5,19 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pieces · Trellis</title>
 <link rel="icon" href="../assets/trellis/mark.png">
+<script src="../assets/theme-list.js"></script>
 <script src="../assets/theme.js"></script>
+<script src="../assets/theme-menu.js" defer></script>
 <link rel="stylesheet" href="../assets/prunery-theme.css">
 <link rel="stylesheet" href="../assets/themes.css">
+<link rel="stylesheet" href="../assets/theme-menu.css">
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
   <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
-<a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="top"><a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a><button type="button" class="theme-button" hidden></button></div>
 <div class="search" hidden><input type="search" placeholder="Search" aria-label="Search the docs" role="combobox" aria-autocomplete="list" aria-keyshortcuts="Meta+K Control+K" aria-expanded="false" aria-controls="results" autocomplete="off" spellcheck="false"><div class="results" hidden><div id="results" role="listbox" aria-label="Results"></div><p role="status"></p></div></div>
 <nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
+<a class="item" href="why">Why It Works This Way</a>
 <div class="lab">Use It</div>
 <a class="item" href="checks">Work, Moves and Checks</a>
 <a class="item" href="adding">Adding Steps</a>
@@ -29,9 +33,9 @@
 <a class="item" href="passes">Passes and Steps</a>
 <a class="item" href="tones">Tones</a>
 <div class="lab">Reference</div>
+<a class="item" href="tokens">What It Costs</a>
 <a class="item" href="reference">Commands and Files</a>
 </nav>
-<div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#how-pieces-work">How Pieces Work</a><a href="#splitting-the-work">Splitting the Work</a><a href="#reading-the-queue">Reading the Queue</a><a href="#giving-a-piece-its-own-steps">Giving a Piece Its Own Steps</a><a href="#questions">Questions</a></nav>
   <main class="wrap" id="main" tabindex="-1">
@@ -44,7 +48,7 @@
 <p class="body">Pieces that share a lane take turns, keeping two agents from editing the same part of the repo together. The steps under <b>Then</b> wait until every piece is in, then run once on the combined work.</p>
 <p class="body">You can also just ask: when you give Claude several things at once, it can split them into pieces itself with its <code>split</code> tool. It leaves alone any lanes you've already lined up.</p>
 <h2 class="head" id="splitting-the-work">Splitting the Work</h2>
-<p class="body">In the <b>Work</b> box, write the first part, then press <b>Lanes</b> to pick which lanes it touches. Press <b>Add lane</b> to line it up as a piece, and repeat for each part. When they're all lined up, press <b>Start lanes</b>.</p>
+<p class="body">In the <b>Work</b> box, write the first part, then press <b>Lanes</b> to pick which lanes it touches. Press <b>Add lane</b> to line it up as a piece, and repeat for each part. When they're all lined up, press <b>Start lanes</b>. With only one lined up, there's nothing to split, so it runs in the conversation like any other work.</p>
 <figure class="shot"><img src="../assets/trellis/lanes@2x.png" width="700" alt="The Work box with Lanes open and Backend picked" loading="lazy"></figure>
 <div class="tablewrap"><table><thead><tr><th>Lane</th><th>Usually covers</th></tr></thead><tbody><tr><td>Define</td><td>Tickets, specs and decisions</td></tr><tr><td>UX</td><td>Design tokens, styles, copy and icons</td></tr><tr><td>Frontend</td><td>Components, pages and client code</td></tr><tr><td>Backend</td><td>Services, APIs and jobs</td></tr><tr><td>Data</td><td>Schema, migrations and queries</td></tr><tr><td>Infra/DevOps</td><td>CI, containers and deploy config</td></tr><tr><td>Tests/QA</td><td>Tests, fixtures and QA plans</td></tr><tr><td>Docs</td><td>READMEs, guides and reference docs</td></tr></tbody></table></div>
 <p class="body">Trellis places each file in one lane by its path, and a repo can set its own. See <a href="reference#lanes">Commands and Files</a>.</p>
@@ -52,8 +56,9 @@
 <p class="body">With pieces running, the top card reads <b>Pieces</b> and counts what each is doing. Each piece gets a lettered row in the queue, with its lanes and prompt under the name and its own steps tucked in beneath it. The main line sits at the bottom under <b>Then</b>.</p>
 <figure class="shot"><img src="../assets/trellis/pieces-queue@2x.png" width="704" alt="The queue with pieces A, B and C, each with its own check and an Add under it, then the gates and Commit under Then" loading="lazy"></figure>
 <p class="body">A piece's status says why it's in the state it's in:</p>
-<ul><li class="named"><b>Running</b> Its agent is working.</li><li class="named"><b>Waits on A</b> It starts once A is in because they share a lane.</li><li class="named"><b>Waiting on you</b> It stopped where you told it to, and its report says how far it got. Press <b>Continue</b> on the row, or on the top card to continue every held piece at once.</li><li class="named"><b>Near your limit</b> Its next check wouldn't fit in what's left of your plan's limit alongside the other pieces. Press <b>Continue</b> to run it anyway, or once the limit resets. Only with <a href="../quota/#with-trellis">Quota</a> installed.</li><li class="named"><b>Failed</b> Its agent hit an error. Press <b>Retry</b>.</li></ul>
+<ul><li class="named"><b>Running</b> Its agent is working. The line under its name says what it's doing now and when it was last heard from, and so does the bar above the prompt.</li><li class="named"><b>Waits on A</b> It starts once A is in because they share a lane.</li><li class="named"><b>Waiting on you</b> It stopped where you told it to, and its report says how far it got. Press <b>Continue</b> on the row, or on the top card to continue every held piece at once.</li><li class="named"><b>Near your limit</b> Its next check wouldn't fit in what's left of your plan's limit alongside the other pieces. Press <b>Continue</b> to run it anyway, or once the limit resets. Only with <a href="../quota/#with-trellis">Quota</a> installed.</li><li class="named"><b>Failed</b> Its agent hit an error. Press <b>Retry</b>.</li></ul>
 <p class="body">The hand button on a piece that hasn't started is <b>Pause before</b>, the same as on a step: the piece waits for you before its agent starts. The trash button removes a waiting piece along with its steps.</p>
+<p class="body">Steps lined up before the work, like New worktree, run first. The pieces start once those are done, and each one hears what they did. If one doesn't go through, the pieces wait for you.</p>
 <figure class="shot"><img src="../assets/trellis/pieces-standing@2x.png" width="704" alt="The top card in the Pieces stage, with Continue" loading="lazy"></figure>
 <p class="body">When a piece's check finds something it can't fix, the piece stops in front of its next move and shows <b>Waiting on you</b>, with the finding in its report. <b>Continue</b> on a piece runs that move anyway. To have the finding fixed first, add a <b>Fix</b> above that move and the check again under it, then press Continue.</p>
 <h2 class="head" id="giving-a-piece-its-own-steps">Giving a Piece Its Own Steps</h2>

@@ -106,7 +106,7 @@ function child(on, acts = [], { peek = null } = {}) {
         const line = item.ask ? { type: 'ask', id: item.id, ask: item.ask } : { type: 'act', act: item }
         yield { stream: 'stdout', text: `${JSON.stringify(line)}\n` }
       }
-      if (closed) return { code: 0, signal: null }
+      if (closed) return { value: { code: 0, signal: null } }
       await new Promise(resolve => (wake = resolve))
     }
   })
@@ -219,7 +219,7 @@ test('A check that comes back found holds the move after it, and Fix and recheck
   app.close()
 })
 
-test('The bar draws the line with its way into the app off the terminal, and nothing on it', async ($, on) => {
+test('The bar draws the line with its way into the app off the terminal, and only the words on it', async ($, on) => {
   engine(on, [], [])
   mock.clock(on)
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
@@ -227,6 +227,7 @@ test('The bar draws the line with its way into the app off the terminal, and not
   await $.command.run({ command: 'trellis', args: 'add /code-review' })
 
   const term = await $.ui.mount({ ...BAR, surface: 'terminal' })
+  // Nothing waits on the person, so the terminal stays clear
   expect(await term.find({ type: 'Text', text: /2 checks after the work/ })).toBeFalsy()
   expect(await term.find({ type: 'Button', key: 'bar-act' })).toBeFalsy()
   await term.unmount()
@@ -326,27 +327,35 @@ test('Every bar button fronts the one tab and sends it to the page the button na
 })
 
 // A session where Trellis can spawn piece agents: each spawn's agent id is its piece's letter
-function forked(on, { kit = false } = {}) {
+function forked(on, { kit = false, agents = null, kept = null } = {}) {
   const sent = []
   const ran = []
   const spawns = []
   const sends = []
-  engine(on, sent, ran, { disk: true, repo: { root: '/repo', remote: null, internal: false, name: 'portal' } })
+  const contexts = []
+  engine(on, sent, ran, { contexts, disk: true, repo: { root: '/repo', remote: null, internal: false, name: 'portal' } })
   const kitDir = p => kit && String(p).endsWith('/toolkits') && !String(p).includes('.claude/')
-  on('fs.exists', (_, e) => ({ value: String(e.path).endsWith('/lanes/lanes.json') || kitDir(e.path) }))
-  on('fs.read', (_, e) => ({ value: String(e.path).endsWith('/lanes/lanes.json') ? LANES : kit && String(e.path).endsWith('/toolkits/code.json') ? KIT : '' }))
+  // The lines sessions keep on disk, when a test looks at them
+  const isKept = p => !!kept && String(p).includes('/trellis/lines/')
+  if (kept) on('fs.write', (_, e) => {
+    if (isKept(e.path)) kept[e.path] = e.text ?? e.content ?? e.data
+    return { value: undefined }
+  })
+  on('fs.exists', (_, e) => ({ value: isKept(e.path) ? e.path in kept : String(e.path).endsWith('/lanes/lanes.json') || kitDir(e.path) }))
+  on('fs.read', (_, e) => ({ value: isKept(e.path) ? kept[e.path] : String(e.path).endsWith('/lanes/lanes.json') ? LANES : kit && String(e.path).endsWith('/toolkits/code.json') ? KIT : '' }))
   on('fs.list', (_, e) => ({ value: kitDir(e.path) ? [{ name: 'code.json', kind: 'file', size: 1, mtimeMs: 0, isLink: false }] : [] }))
   on('turn.complete', () => ({ text: '' }))
-  // The kit's spawn names no agent, so a piece binds to its agent on that agent's first done
+  // The kit's spawn names no agent, so a piece binds to its agent on that agent's first done. `agents` can
+  // stop taking messages, as an agent gone with a restart does
   on('agent.spawn', (_, e) => {
     spawns.push(e)
     return { model: 'test' }
   })
   on('session.send', (_, e) => {
     sends.push(e)
-    return { isDelivered: true }
+    return agents?.isGone ? { isDelivered: false, reason: 'No such agent' } : { isDelivered: true }
   })
-  return { sent, ran, spawns, sends }
+  return { sent, ran, spawns, sends, contexts }
 }
 
 const pieceId = (app, letter) => app.last().line.pieces.find(p => p.letter === letter).id
@@ -592,7 +601,7 @@ test('On windows the montage lands under USERPROFILE, and a drive path counts as
   on('tool.register', (_, e) => ({ value: { tool: `mcp__trellis__${e.name}` } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.surfaces', () => ({ value: ['terminal'] }))
-  on('env.get', (_, e) => ({ value: e.name === 'USERPROFILE' ? 'C:\\Users\\dan\\' : undefined }))
+  on('env.get', (_, e) => ({ value: e.name === 'USERPROFILE' ? 'C:\\Users\\pat\\' : undefined }))
   on('session.root', () => ({ value: 'C:\\code\\repo' }))
   on('session.repo', () => ({ value: null }))
   on('fs.exists', (_, e) => ({ value: files.has(String(e.path)) || (String(e.path).endsWith('C:\\shots\\a.png') && !String(e.path).includes('repo/')) }))
@@ -608,7 +617,7 @@ test('On windows the montage lands under USERPROFILE, and a drive path counts as
   await $.tool.call({ tool: 'mcp__trellis__montage', title: 'win', frames: [{ kind: 'shot', ref: 'C:\\shots\\a.png', caption: 'the page renders' }] })
   const [path, body] = [...files.entries()][0] ?? ['', '']
   // The test host is a mac, so it roots the path at its own cwd; the tail is the mod's
-  expect(path.endsWith('C:\\Users\\dan/.claude/trellis/montages/M-1.json')).toBe(true)
+  expect(path.endsWith('C:\\Users\\pat/.claude/trellis/montages/M-1.json')).toBe(true)
   expect(body).toContain('"repo": "repo"')
   expect(body).toContain('"branch": "main"')
   expect(body).toContain('"detail": "C:\\\\shots\\\\a.png"')
@@ -897,6 +906,15 @@ const edit = (file, text = 'x') => ({ tool: 'Edit', file_path: file, old_string:
 
 const JPEG = 'aGVsbG8gaW1hZ2U='
 const MOSAIC = 'bW9zYWljIGltYWdl'
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+
+// The browser printing: the PDF lands where it was asked to. Git answers with the branch
+function printed(argv, files, branch) {
+  if (argv[0] === 'git') return { exitCode: 0, stdout: `${branch}\n` }
+  const target = argv.find(a => a.startsWith('--print-to-pdf='))?.slice('--print-to-pdf='.length)
+  if (target) files.set(target, { base64: 'JVBERi0=' })
+  return { exitCode: 0, stdout: '' }
+}
 
 // A disk that keeps bytes as base64, with a montage folder and scratch under /home/test
 function bytesDisk(on, files = new Map()) {
@@ -953,7 +971,7 @@ test('A capture is screenshotted by Trellis as the page is, notes its spots, is 
   expect(calls.map(c => c[1])).toEqual(['preview_eval', 'preview_screenshot', 'preview_eval', 'preview_eval'])
   expect(JSON.stringify([...files.values()])).not.toContain('s3cret')
   expect(String(calls[0][2].expression)).toContain('findSpots')
-  expect(JSON.parse(files.get('/home/test/.claude/trellis/montages/M-1.json')).frames[0].spots).toEqual([SPOT, SPOT])
+  expect(JSON.parse(files.get('/home/test/.claude/trellis/montages/M-1.json')).frames[0].spots).toEqual([SPOT])
   expect(files.get('/home/test/.claude/trellis/scratch/M-1-sess1234/01.jpg')).toEqual({ base64: JPEG })
 
   await settled(clock)
@@ -970,10 +988,11 @@ test('A capture is screenshotted by Trellis as the page is, notes its spots, is 
 
 test('A montage check set to video records the walk in Chrome with each frame\'s spots, and builds the video when the check ends', { options: { alwaysOn: true } }, async ($, on) => {
   const calls = []
-  engine(on, [], [], { disk: true, repo: { root: '/repo', remote: null, internal: false, name: 'repo' }, branch: 'feat/x' })
+  let files = null
+  engine(on, [], [], { disk: true, repo: { root: '/repo', remote: null, internal: false, name: 'repo' }, branch: 'feat/x', run: argv => printed(argv, files, 'feat/x') })
   mock.store(on)
   const clock = mock.clock(on)
-  const files = bytesDisk(on, new Map([['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'bin']]))
+  files = bytesDisk(on, new Map([[CHROME, 'bin']]))
   on('session.id', () => ({ value: 'Sess-1234' }))
   on('turn.complete', () => ({ text: '' }))
   on('mcp.call', (_, e) => {
@@ -1024,10 +1043,12 @@ test('A montage check set to video records the walk in Chrome with each frame\'s
   expect(app.encodes.length).toBe(1)
   expect(job.frames.length).toBe(frames.length)
   // Not scrubbed, so the encoder covers nothing
-  expect(job.frames.every(f => f.spots.length === 0)).toBe(true)
+  expect(job.frames.every(f => job.sets[f.spots].length === 0)).toBe(true)
   expect(job.frames.some(f => f.caption === 'The deal page loads' && f.step === 1 && f.steps === 1)).toBe(true)
   expect(job.mp4).toBe('/home/test/.claude/trellis/montages/M-1.mp4')
   expect(app.last().montage.picked.video).toBe(true)
+  // The PDF comes with it
+  expect(app.last().montage.picked.pdf).toBe(true)
   expect(app.last().jobs.find(j => j.kind === 'montage')).toMatchObject({ state: 'done', note: 'Video ready, 4s' })
   app.close()
 })
@@ -1090,7 +1111,7 @@ test("A browser's image is taken in any shape it sends, and a shot that comes ba
   expect(JSON.stringify(await ok)).toContain('1 step')
   expect(files.get('/home/test/.claude/trellis/scratch/M-1-s1/01.jpg')).toEqual({ base64: JPEG })
   // The pane runs page scripts too, so its shot has spots
-  expect(JSON.parse(files.get('/home/test/.claude/trellis/montages/M-1.json')).frames[0].spots).toEqual([SPOT, SPOT])
+  expect(JSON.parse(files.get('/home/test/.claude/trellis/montages/M-1.json')).frames[0].spots).toEqual([SPOT])
 })
 
 test('Scrub builds the PDF again with the spots in mosaic, the shots kept as they were, and a second press puts them back', { options: { alwaysOn: true } }, async ($, on) => {
@@ -1531,6 +1552,129 @@ test('A capture that fails partway keeps the steps before it, and a second PDF p
   app.close()
 })
 
+// ---------- montages kept whole ----------
+
+const HOME = '/home/test/.claude/trellis'
+
+// A record as an earlier session left it, with screenshots nobody is working on
+function kept(key, extra = {}) {
+  const frames = extra.shots === 0 ? [{ id: 'f1', kind: 'note', ref: '', caption: 'tests pass', ok: true, detail: '', image: null, url: '', check: null, flag: { on: false, note: '' } }] : Array.from({ length: extra.shots ?? 1 }, (_, i) => ({ id: `f${i + 1}`, kind: 'shot', ref: '', caption: `step ${i + 1}`, ok: true, detail: '', image: `${String(i + 1).padStart(2, '0')}.jpg`, url: '', spots: [SPOT], check: null, flag: { on: false, note: '' } }))
+  return [
+    [`${HOME}/montages/${key}.json`, JSON.stringify({ key, title: key, repo: 'repo', root: '/repo', main: '/repo', branch: 'feat/x', at: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', motion: 'none', scrubbed: false, scratch: extra.shots === 0 ? null : `${key}-old`, pdf: null, gif: null, video: null, attached: null, ...extra.record, frames })],
+    ...frames.filter(f => f.image).map(f => [`${HOME}/scratch/${key}-old/${f.image}`, { base64: JPEG }]),
+    ...(extra.shots === 0 ? [] : [[`${HOME}/scratch/${key}-old/lock.json`, JSON.stringify({ session: 'old', at: Date.now() - 20 * 60 * 1000 })]]),
+  ]
+}
+
+// A session on feat/x with these montages on disk. `hold` keeps the browser printing until it's called
+async function montages($, on, disk, { held = false } = {}) {
+  const runs = []
+  let files = null
+  let letPrint = null
+  const wait = held ? new Promise(resolve => (letPrint = resolve)) : null
+  engine(on, [], [], {
+    disk: true, runs, repo: { root: '/repo', remote: null, internal: false, name: 'repo' }, branch: 'feat/x',
+    run: async argv => {
+      if (wait && argv.some(a => a.startsWith('--print-to-pdf='))) await wait
+      return printed(argv, files, 'feat/x')
+    },
+  })
+  mock.store(on)
+  const clock = mock.clock(on)
+  files = bytesDisk(on, new Map([[CHROME, 'bin'], ...disk]))
+  on('session.id', () => ({ value: 's1' }))
+  on('mcp.call', (_, e) => ({ value: { content: e.tool === 'preview_screenshot' ? [{ type: 'image', data: JPEG }] : [{ type: 'text', text: pageSays(e.args.expression) }] } }))
+  on('model.complete', () => ({ value: { isAnswered: true, text: 'yes: fine', usage: { input_tokens: 1, output_tokens: 1 }, model: 'haiku' } }))
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await settled(clock)
+  return { app, clock, files, runs, letPrint, record: key => JSON.parse(files.get(`${HOME}/montages/${key}.json`)), opened: () => runs.filter(a => a[0] === 'open') }
+}
+
+test('A cancelled PDF never opens, and a montage deleted mid-build leaves nothing behind', { options: { alwaysOn: true } }, async ($, on) => {
+  const m = await montages($, on, kept('M-1'), { held: true })
+  m.app.send({ type: 'montagePdf', key: 'M-1' })
+  await settled(m.clock)
+  m.app.send({ type: 'jobCancel', id: m.app.last().jobs[0].id })
+  await settled(m.clock)
+  m.app.send({ type: 'montageDrop', key: 'M-1' })
+  await settled(m.clock)
+  m.letPrint()
+  await settled(m.clock)
+  expect(m.opened()).toEqual([])
+  expect([...m.files.keys()].filter(k => k.includes('/montages/'))).toEqual([])
+  m.app.close()
+})
+
+test('Two scrub presses at once scrub it once', { options: { alwaysOn: true } }, async ($, on) => {
+  const m = await montages($, on, [...kept('M-1', { record: { pdf: `${HOME}/montages/M-1.pdf` } }), [`${HOME}/montages/M-1.pdf`, { base64: 'JVBERi0=' }]])
+  m.app.send({ type: 'montageScrub', key: 'M-1' })
+  m.app.send({ type: 'montageScrub', key: 'M-1' })
+  await settled(m.clock)
+  expect(m.app.last().jobs.length).toBe(1)
+  expect(m.app.last().montage.picked.scrubbed).toBe(true)
+  expect(m.app.last().montage.picked.pdf).toBe(true)
+  m.app.close()
+})
+
+test('A step that lands while the PDF prints is in the PDF that counts', { options: { alwaysOn: true } }, async ($, on) => {
+  const m = await montages($, on, kept('M-1'), { held: true })
+  m.app.send({ type: 'montagePdf', key: 'M-1' })
+  await settled(m.clock)
+  await $.tool.call({ tool: 'mcp__trellis__montage', montage: 'M-1', frames: [{ kind: 'note', caption: 'late' }] })
+  m.letPrint()
+  await settled(m.clock)
+  expect(m.runs.filter(a => a.some(x => x.startsWith('--print-to-pdf='))).length).toBe(2)
+  expect(m.app.last().montage.picked.pdf).toBe(true)
+  m.app.close()
+})
+
+test('A flag and a QA checklist each have the PDF built again, and a checklist by title keeps the steps there are', { options: { alwaysOn: true } }, async ($, on) => {
+  const m = await montages($, on, kept('M-1', { shots: 0, record: { pdf: `${HOME}/montages/M-1.pdf` } }))
+  m.app.send({ type: 'montageFlag', key: 'M-1', frame: 'f1', on: true, note: 'off' })
+  await settled(m.clock)
+  expect(m.record('M-1').pdf).toBe(null)
+  const said = JSON.stringify(await $.tool.call({ tool: 'mcp__trellis__montage', title: 'QA', qa: '- [ ] Opens', frames: [] }))
+  expect(said).toContain('M-1: QA checklist kept. It goes in the PDF')
+  expect(m.record('M-1').frames.length).toBe(1)
+  expect(m.record('M-1').qa).toBe('- [ ] Opens')
+  m.app.close()
+})
+
+test('A full montage still takes a reshoot', { options: { alwaysOn: true } }, async ($, on) => {
+  const m = await montages($, on, kept('M-1', { shots: 20 }))
+  const call = $.tool.call({ tool: 'mcp__trellis__montage', montage: 'M-1', replace: 3, frames: [{ kind: 'capture', caption: 'again', browser: 'preview', target: 's' }] })
+  await settled(m.clock)
+  await m.clock.advance(600)
+  await settled(m.clock)
+  expect(JSON.stringify(await call)).toContain('M-1: 20 steps')
+  expect(m.record('M-1').frames[2].caption).toBe('again')
+  m.app.close()
+})
+
+test('Clearing captures keeps the ones no PDF holds, and a screenshot that is gone is never asked for', { options: { alwaysOn: true } }, async ($, on) => {
+  const m = await montages($, on, [...kept('M-1', { shots: 2 }), ...kept('M-2', { record: { branch: 'feat/x', repo: 'elsewhere', pdf: 'x' } })])
+  m.files.delete(`${HOME}/scratch/M-1-old/02.jpg`)
+  m.app.send({ type: 'scratchClear' })
+  await settled(m.clock)
+  expect(m.app.last().notice.text).toContain('Kept the captures of 1 montage with no PDF yet')
+  expect(m.files.has(`${HOME}/scratch/M-1-old/01.jpg`)).toBe(true)
+  expect(m.files.has(`${HOME}/scratch/M-2-old/01.jpg`)).toBe(false)
+  expect(m.app.last().montage.picked.frames.map(f => [Boolean(f.image), f.imageGone])).toEqual([[true, false], [false, true]])
+  m.app.close()
+})
+
+test('Without a browser a scrub leaves the outputs alone and says what it needs', { options: { alwaysOn: true } }, async ($, on) => {
+  const m = await montages($, on, [...kept('M-1', { record: { pdf: `${HOME}/montages/M-1.pdf` } }), [`${HOME}/montages/M-1.pdf`, { base64: 'JVBERi0=' }]])
+  m.files.delete(CHROME)
+  m.app.send({ type: 'montageScrub', key: 'M-1' })
+  await settled(m.clock)
+  expect(m.app.last().notice.text).toBe('Scrubbing needs Chrome or Edge installed')
+  expect(m.files.has(`${HOME}/montages/M-1.pdf`)).toBe(true)
+  expect(m.app.last().montage.picked.scrubbed).toBe(false)
+  m.app.close()
+})
+
 // ---------- tones ----------
 
 test('A tone sends pasted text through /shears:tone, and a saved tone keeps only what it changes', { options: { alwaysOn: true } }, async ($, on) => {
@@ -1738,6 +1882,33 @@ test("The repo's own file places its files, follows an edit to it, and survives 
   await due()
   expect(toasts.filter(t => t.includes('valid JSON')).length).toBe(1)
   app.close()
+})
+
+test('Pick reviews goes by what git says changed, so a reload never loses a review, and it says what it chose', { options: { alwaysOn: true } }, async ($, on) => {
+  const lanes = JSON.stringify({ lanes: { frontend: { label: 'Frontend', about: 'Client code', suggests: ['accessibility', 'housekeeping', 'review'], types: ['.tsx'] } } })
+  const library = JSON.stringify({ skills: [
+    { name: 'shears:helen-keller', id: 'accessibility', kind: 'skill', what: 'an accessibility pass', pass: true },
+    { name: 'shears:housekeeping', id: 'housekeeping', kind: 'skill', what: 'a housekeeping pass', pass: true },
+  ] })
+  modal(on, { dirty: ['web/Cart.tsx'], commands: ['shears:helen-keller', 'shears:housekeeping'], files: { LANES: lanes, LIBRARY: library } })
+  const clock = mock.clock(on)
+  const app = child(on)
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: '' }))
+  // Nothing here saw the edit: it was made before a reload, or by an agent
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await settled(clock)
+  await $.turn.start({ turnId: 't1', text: '/shears:housekeeping' })
+  await $.prompt.submit({ text: '/shears:housekeeping', origin: { kind: 'composer' } })
+  await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: 'Clean', durationMs: 1, isAborted: false })
+  await settled(clock)
+  await $.command.run({ command: 'trellis', args: 'suggested' })
+  await $.command.run({ command: 'trellis', args: 'done' })
+  await settled(clock)
+  const steps = app.last().line.steps
+  expect(steps.map(x => x.label)).toEqual(['Pick reviews', 'Accessibility pass', 'Review my diff'])
+  expect(steps[0].picks.short).toBe('2 picked, 0 done, 1 left out')
+  expect(steps[0].picks.list).toEqual(['Accessibility pass: running (Frontend changed)', 'Review my diff: waiting (Frontend changed)', 'Housekeeping pass: left out, already run since the last change'])
 })
 
 test('Pick reviews and the bar take the passes from the same list, so one already run stays off', { options: { alwaysOn: true } }, async ($, on) => {
@@ -2196,6 +2367,9 @@ test('A failed last step taken off leaves the line done, and nothing finished ru
   await l.done()
   await l.start('t1', '/lint')
   await l.end('t1')
+  // A commit waits for the person first
+  expect(l.app.last().line.waiting).toBe('hold')
+  await l.press({ type: 'act', action: 'continue', lineKey: l.app.last().line.key })
   await l.start('t2', '/trellis:commit --step')
   await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'found', note: 'Nothing to commit' })
   await l.end('t2')
@@ -2345,4 +2519,527 @@ test('Pieces wait to start on a limit that is nearly out, and one stops before a
   expect(f.sends[0].text).toContain('Review the retry')
   expect(app.last().line.pieces[0].state).toBe('run')
   app.close()
+})
+
+// ---------- moves lined up before the work ----------
+
+const AHEAD = 'Commit'
+async function withAhead($, on) {
+  const f = forked(on, { kit: true })
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('ui.status', () => ({ value: undefined }))
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await settled(clock)
+  app.send({ type: 'addMove', kit: 'code', move: 'commit', ahead: true })
+  await settled(clock)
+  return { f, clock, app, ahead: () => app.last().line.steps.find(s => s.label === AHEAD) }
+}
+
+test('Pieces wait for the move lined up before them, and hear what it made', { options: { alwaysOn: true } }, async ($, on) => {
+  const { f, clock, app, ahead } = await withAhead($, on)
+  app.send({ type: 'work', how: 'lane', text: 'cart total', lanes: [] })
+  app.send({ type: 'work', how: 'lane', text: 'orders api', lanes: [] })
+  await settled(clock)
+  app.send({ type: 'work', how: 'start' })
+  await settled(clock)
+  expect(f.sent.length).toBe(1)
+  expect(f.sent[0]).toContain('Commit this work.')
+  expect(f.spawns.length).toBe(0)
+  expect(ahead().state).toBe('run')
+
+  await $.turn.start({ turnId: 't1', text: f.sent[0] })
+  await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'skipped', note: 'Existing worktree used, ../repo-cart' })
+  await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
+  await settled(clock)
+  expect(ahead()).toMatchObject({ state: 'skipped', verdict: { found: false, note: 'Existing worktree used, ../repo-cart' } })
+  expect(f.spawns.length).toBe(2)
+  expect(f.spawns[0].prompt).toContain('Existing worktree used, ../repo-cart')
+  expect(app.last().line.forking).toBe(true)
+  app.close()
+})
+
+test('A move before the pieces that did not go through stops them, and Skip lets them go and says why', { options: { alwaysOn: true } }, async ($, on) => {
+  const { f, clock, app, ahead } = await withAhead($, on)
+  app.send({ type: 'work', how: 'lane', text: 'cart total', lanes: [] })
+  app.send({ type: 'work', how: 'lane', text: 'orders api', lanes: [] })
+  await settled(clock)
+  app.send({ type: 'work', how: 'start' })
+  await settled(clock)
+  await $.turn.start({ turnId: 't1', text: f.sent[0] })
+  await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'found', note: 'The folder is taken' })
+  await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
+  await settled(clock)
+  expect(f.spawns.length).toBe(0)
+  expect(ahead()).toMatchObject({ state: 'failed', verdict: { note: 'The folder is taken' } })
+  expect(app.last().summary.pageLabel).toBe('Retry')
+
+  app.send({ type: 'skip', id: ahead().id })
+  await settled(clock)
+  expect(ahead()).toMatchObject({ state: 'skipped', verdict: { note: 'You skipped it' } })
+  expect(f.spawns.length).toBe(2)
+  app.close()
+})
+
+test('Taking off the only move before the pieces still sends them', { options: { alwaysOn: true } }, async ($, on) => {
+  const { f, clock, app, ahead } = await withAhead($, on)
+  app.send({ type: 'work', how: 'lane', text: 'cart total', lanes: [] })
+  app.send({ type: 'work', how: 'lane', text: 'orders api', lanes: [] })
+  await settled(clock)
+  app.send({ type: 'work', how: 'start' })
+  await settled(clock)
+  await $.turn.start({ turnId: 't1', text: f.sent[0] })
+  await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'found', note: 'No' })
+  await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
+  await settled(clock)
+  app.send({ type: 'remove', id: ahead().id })
+  await settled(clock)
+  expect(app.last().line.phase).toBe('checks')
+  app.send({ type: 'act', action: app.last().summary.pageAction, lineKey: app.last().line.key })
+  await settled(clock)
+  expect(f.spawns.length).toBe(2)
+  app.close()
+})
+
+test('Work typed into the conversation runs the move before it first, and a split waits for it', { options: { alwaysOn: true } }, async ($, on) => {
+  const { f, clock, app, ahead } = await withAhead($, on)
+  const { id } = ahead()
+  await $.prompt.submit({ text: 'fix the cart', origin: { kind: 'composer' } })
+  expect(JSON.stringify(f.contexts.at(-1))).toContain(id)
+  const split = JSON.stringify(await $.tool.call({ tool: 'mcp__trellis__split', pieces: [{ label: 'X', prompt: 'x' }, { label: 'Y', prompt: 'y' }] }))
+  expect(split).toContain('Nothing was split')
+
+  const said = JSON.stringify(await $.tool.call({ tool: 'mcp__trellis__done', step: id, note: 'Made ../repo-cart' }))
+  expect(said).toContain('start the work')
+  await settled(clock)
+  expect(ahead()).toMatchObject({ state: 'done', verdict: { note: 'Made ../repo-cart' } })
+  expect(app.last().line.phase).toBe('work')
+  app.close()
+})
+
+test('A move the work went past says so', { options: { alwaysOn: true } }, async ($, on) => {
+  const { clock, app, ahead } = await withAhead($, on)
+  await $.prompt.submit({ text: 'fix the cart', origin: { kind: 'composer' } })
+  await $.tool.call({ tool: 'mcp__trellis__done' })
+  await settled(clock)
+  expect(ahead()).toMatchObject({ state: 'skipped', verdict: { note: 'The work started without it' } })
+  app.close()
+})
+
+test('One job lined up runs in the conversation, after the move before it, and starts no agent', { options: { alwaysOn: true } }, async ($, on) => {
+  const { f, clock, app, ahead } = await withAhead($, on)
+  app.send({ type: 'work', how: 'lane', text: 'cart total', lanes: [] })
+  await settled(clock)
+  app.send({ type: 'add', text: 'Look for secrets', piece: app.last().line.pieces[0].id })
+  await settled(clock)
+  app.send({ type: 'work', how: 'start' })
+  await settled(clock)
+  expect(f.sent.length).toBe(1)
+  expect(f.sent[0]).toContain('Commit this work.')
+  await $.turn.start({ turnId: 't1', text: f.sent[0] })
+  await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'skipped', note: 'Existing worktree used' })
+  await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
+  await settled(clock)
+  expect(ahead().state).toBe('skipped')
+  expect(f.sent[1]).toMatch(/^cart total\n\nTrellis: /)
+  expect(f.spawns).toEqual([])
+  expect(app.last().line).toMatchObject({ phase: 'work', pieces: [], forking: false, work: { label: 'cart total', state: 'run' } })
+  expect(app.last().line.steps.filter(s => !s.before).map(s => [s.label, s.piece])).toEqual([['Look for secrets', null]])
+  app.close()
+})
+
+test('One job with nothing else lined up goes straight to the conversation', { options: { alwaysOn: true } }, async ($, on) => {
+  const f = forked(on)
+  const clock = mock.clock(on)
+  const app = child(on)
+  await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+  await settled(clock)
+  app.send({ type: 'work', how: 'lane', text: 'cart total', lanes: [] })
+  await settled(clock)
+  app.send({ type: 'work', how: 'start' })
+  await settled(clock)
+  expect(f.sent).toEqual(['cart total'])
+  expect(f.spawns).toEqual([])
+  expect(app.last().line.phase).toBe('work')
+  app.close()
+})
+
+// ---------- whole journeys ----------
+
+const LIVE = { options: { alwaysOn: true } }
+const COMMIT = { type: 'addMove', kit: 'code', move: 'commit' }
+
+// A session a journey goes through: presses on the page, Claude's turns and each piece agent's
+async function journey($, on, kept = null) {
+  const agents = { isGone: false }
+  const f = forked(on, { kit: true, agents, kept })
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  for (const said of ['ui.status', 'ui.toast']) on(said, () => ({ value: undefined }))
+  on('agent.list', () => ({ value: [] }))
+  const clock = mock.clock(on)
+  const app = child(on)
+  const start = async () => {
+    await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
+    await settled(clock)
+  }
+  await start()
+  let turns = 0
+  const press = async a => {
+    app.send(a)
+    await settled(clock)
+  }
+  const done = async said => {
+    const answer = await $.tool.call({ tool: 'mcp__trellis__done', ...said })
+    await settled(clock)
+    return JSON.stringify(answer)
+  }
+  return {
+    f, agents, press, start,
+    page: () => app.last(),
+    wait: async ms => {
+      await clock.advance(ms)
+      await settled(clock)
+    },
+    line: () => app.last().line,
+    states: () => app.last().line.steps.map(s => s.state),
+    act: (action = app.last().summary.pageAction) => press({ type: 'act', action, lineKey: app.last().line.key }),
+    say: async text => {
+      await $.prompt.submit({ text, origin: { kind: 'composer' } })
+      await settled(clock)
+    },
+    // One main turn, in which Claude calls done with `said`, or doesn't with null
+    turn: async (said = {}, { reason = 'answer', text = f.sent.at(-1) ?? '', answer: words = '' } = {}) => {
+      const turnId = `t${++turns}`
+      await $.turn.start({ turnId, text })
+      const answer = said && (await done(said))
+      await $.turn.complete({ turnId, reason, text: '', answer: words, durationMs: 1, isAborted: reason === 'aborted' })
+      await settled(clock)
+      return answer
+    },
+    open: async text => {
+      await $.turn.start({ turnId: `t${++turns}`, text })
+      await settled(clock)
+    },
+    agent: (n, said = {}) => done({ agentId: `ag-${n}`, piece: /with piece "([^"]+)"/.exec(f.spawns[n - 1].prompt)[1], ...said }),
+    end: async n => {
+      await $.turn.complete(agentDone(`ag-${n}`, `a${n}`, `report ${n}`))
+      await settled(clock)
+    },
+    lanes: async (...texts) => {
+      for (const text of texts) await press({ type: 'work', how: 'lane', text, lanes: [] })
+    },
+    go: (text = '') => press({ type: 'work', how: 'start', text }),
+    close: async () => {
+      app.close()
+      await settled(clock)
+    },
+  }
+}
+const labels = m => m.f.spawns.map(s => s.description)
+
+test('A question typed on a finished line never runs its pieces again', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press(COMMIT)
+  await m.lanes('one', 'two')
+  await m.go()
+  for (const n of [1, 2]) {
+    await m.agent(n)
+    await m.end(n)
+  }
+  await m.turn({ note: 'Committed' })
+  expect(m.line().phase).toBe('done')
+  await m.say('why did you pick that name?')
+  await m.turn({}, { text: 'why did you pick that name?' })
+  expect(labels(m)).toEqual(['Piece A: one', 'Piece B: two'])
+  expect(m.line().pieces).toEqual([])
+  await m.close()
+})
+
+test('A finished line takes new work: one job in the conversation, and nothing sent for nothing typed', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press(COMMIT)
+  await m.lanes('one', 'two', 'three', 'four')
+  await m.go()
+  for (const n of [1, 2, 3, 4]) {
+    await m.agent(n)
+    await m.end(n)
+  }
+  await m.turn({ note: 'Committed' })
+  const sent = m.f.sent.length
+  await m.go('')
+  expect(m.page().notice.text).toBe('Say what the work is')
+  expect(m.f.sent.length).toBe(sent)
+  await m.go('five')
+  expect(m.f.sent.at(-1)).toMatch(/^five\n/)
+  expect(m.f.spawns.length).toBe(4)
+  await m.turn()
+  await m.turn({ note: 'Committed' })
+  await m.lanes('six')
+  await m.go()
+  expect(m.f.sent.at(-1)).toMatch(/^six\n/)
+  expect(m.f.spawns.length).toBe(4)
+  await m.close()
+})
+
+test('A check cut off by a restart runs again before the commit after it, in a piece and on the main line', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.lanes('one', 'two')
+  const a = m.line().pieces[0].id
+  await m.press({ type: 'add', text: 'Look for secrets', piece: a })
+  await m.press({ ...COMMIT, piece: a })
+  await m.press({ type: 'add', text: 'Run the gates' })
+  await m.go()
+  expect(await m.agent(1)).toContain('Look for secrets')
+  await m.start()
+  expect(m.line().pieces.map(p => p.state)).toEqual(['failed', 'failed'])
+  await m.press({ type: 'pieceGo', id: a })
+  expect(await m.agent(3)).toContain('Look for secrets')
+  expect(await m.agent(3, { verdict: 'pass' })).toContain('Commit this work')
+  await m.agent(3)
+  await m.end(3)
+  await m.press({ type: 'pieceGo', id: m.line().pieces[1].id })
+  await m.agent(4)
+  await m.end(4)
+  await m.open(m.f.sent.at(-1))
+  expect(m.line().waiting).toBe(null)
+
+  await m.start()
+  expect(m.line().waiting).toBe('stopped')
+  expect(m.page().summary.pageLabel).toBe('Continue')
+  const sent = m.f.sent.length
+  await m.act()
+  expect(m.f.sent.length).toBe(sent + 1)
+  expect(m.f.sent.at(-1)).toContain('Run the gates')
+  await m.close()
+})
+
+test('A finding from a new agent on a held piece is kept, and holds the commit', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.lanes('one', 'two')
+  const a = m.line().pieces[0].id
+  await m.press({ type: 'add', text: 'Look for secrets', piece: a })
+  await m.press({ type: 'hold', id: m.line().steps[0].id })
+  await m.press({ ...COMMIT, piece: a })
+  await m.go()
+  await m.agent(1)
+  await m.end(1)
+  m.agents.isGone = true
+  await m.press({ type: 'pieceGo', id: a })
+  expect(m.f.spawns.length).toBe(3)
+  expect(await m.agent(3)).toContain('Look for secrets')
+  expect(await m.agent(3, { verdict: 'found', note: 'Token in the log' })).toContain('Stop here')
+  expect(m.line().steps[0].verdict).toMatchObject({ found: true, note: 'Token in the log' })
+  await m.close()
+})
+
+test('Continue while a held piece is still reporting waits for that turn, and never starts a second agent', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.lanes('one', 'two')
+  const a = m.line().pieces[0].id
+  await m.press({ type: 'add', text: 'Look for secrets', piece: a })
+  await m.press({ type: 'hold', id: m.line().steps[0].id })
+  await m.go()
+  await m.agent(1)
+  await m.press({ type: 'pieceGo', id: a })
+  expect(m.f.sends.length).toBe(0)
+  await m.end(1)
+  expect(m.f.sends.length).toBe(1)
+  expect(m.line().pieces[0].state).toBe('run')
+  expect(m.f.spawns.length).toBe(2)
+  await m.close()
+})
+
+test('Stopping Claude after the move before the work keeps the work back', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press({ ...COMMIT, ahead: true })
+  await m.go('the cart total')
+  await m.turn({}, { reason: 'aborted' })
+  expect(m.f.sent).not.toContain('the cart total')
+  expect(m.page().summary.pageLabel).toBe('Continue')
+  await m.act()
+  expect(m.f.sent.at(-1)).toBe('the cart total')
+  await m.close()
+})
+
+test('Run again starts over: no old fix, no old result', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press({ type: 'add', text: 'Look for secrets' })
+  await m.press(COMMIT)
+  await m.go('the cart total')
+  await m.turn()
+  await m.turn({ verdict: 'found', note: 'Token in the log' })
+  await m.act('fix')
+  await m.turn()
+  await m.turn({ verdict: 'pass' })
+  await m.turn({ verdict: 'skipped', note: 'Nothing to commit' })
+  expect(m.line().phase).toBe('done')
+  await m.act('again')
+  await m.turn({ verdict: 'pass' })
+  await m.turn()
+  expect(m.f.sent.filter(t => t.startsWith('Fix this')).length).toBe(1)
+  expect(m.line().steps.map(s => [s.label, s.state])).toEqual([['Look for secrets', 'done'], ['Commit', 'done']])
+  await m.close()
+})
+
+test('Taking off the step after a failed commit still leaves the commit to retry', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press(COMMIT)
+  await m.press({ type: 'add', text: 'Read the diff' })
+  await m.go('the cart total')
+  await m.turn()
+  await m.turn({ verdict: 'found', note: 'A hook refused' })
+  await m.press({ type: 'remove', id: m.line().steps[1].id })
+  expect(m.line().phase).toBe('checks')
+  expect(m.page().summary.pageLabel).toBe('Retry')
+  await m.close()
+})
+
+test('Pieces changed while others are out carry on by themselves', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press(COMMIT)
+  await m.lanes('one', 'two', 'three')
+  const [, b, c] = m.line().pieces.map(p => p.id)
+  await m.press({ type: 'pieceHold', id: b })
+  await m.press({ type: 'pieceHold', id: c })
+  await m.go()
+  await m.agent(1)
+  await m.end(1)
+  await m.press({ type: 'pieceHold', id: b })
+  expect(labels(m)).toEqual(['Piece A: one', 'Piece B: two'])
+  await m.lanes('four')
+  expect(labels(m).at(-1)).toBe('Piece D: four')
+  for (const n of [2, 3]) {
+    await m.agent(n)
+    await m.end(n)
+  }
+  await m.press({ type: 'pieceRemove', id: c })
+  expect(m.f.sent.at(-1)).toContain('Commit this work')
+  await m.close()
+})
+
+test('A move before the work that failed can be finished, and a running one can be named by its step', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press({ ...COMMIT, ahead: true })
+  await m.say('do the cart')
+  const { id } = m.line().steps[0]
+  await m.turn({ step: id, verdict: 'found', note: 'Folder taken' }, { text: 'do the cart' })
+  expect(m.states()).toEqual(['failed'])
+  expect(await m.turn({ step: id, note: 'Made ../cart-2' }, { text: 'use another folder' })).toContain('Marked done')
+  expect(m.states()).toEqual(['done'])
+  await m.press({ type: 'clear' })
+  await m.press({ ...COMMIT, ahead: true })
+  await m.go('the orders page')
+  expect(await m.turn({ step: m.line().steps[0].id, note: 'Made ../orders' })).toContain('marked done')
+  expect(m.f.sent.at(-1)).toBe('the orders page')
+  await m.close()
+})
+
+test('A check that ends without saying how it went never asks the person to, and one that ends on a question does', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press({ type: 'add', text: 'Look for secrets' })
+  await m.press({ type: 'add', text: 'Look for typos' })
+  await m.go('the cart total')
+  await m.turn()
+  await m.turn(null, { answer: 'All fine.' })
+  expect(m.line().steps.map(s => s.state)).toEqual(['done', 'run'])
+  expect(m.line().steps[0].verdict.note).toBe('Finished without saying how it went')
+  await m.turn(null, { answer: 'Two spellings of colour. Which one?' })
+  expect(m.page().summary.note).toBe('Claude has a question')
+  await m.close()
+})
+
+test('Something typed while a step waits for the person leaves its button there', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press(COMMIT)
+  await m.go('the cart total')
+  await m.turn()
+  await m.turn(null, { answer: 'Commit the notes too?' })
+  expect(m.page().summary.pageLabel).toBe('Next step')
+  await m.say('thanks')
+  await m.press({ type: 'refresh' })
+  expect(m.page().summary.pageLabel).toBe('Next step')
+  await m.close()
+})
+
+test('A step goes to a piece only while its agent can still take one', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.lanes('one', 'two')
+  await m.go()
+  expect(await m.agent(1)).toContain('last check')
+  await m.press({ type: 'add', text: 'Look for secrets', piece: m.line().pieces[0].id })
+  expect(m.line().steps).toEqual([])
+  expect(m.page().notice.text).toBe('Piece one is finished')
+  await m.close()
+})
+
+test('What the pieces reported waits past a command for the first prompt', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press({ type: 'add', text: '/lint' })
+  await m.press({ type: 'add', text: 'Read the diff' })
+  await m.lanes('one', 'two')
+  await m.go()
+  for (const n of [1, 2]) {
+    await m.agent(n)
+    await m.end(n)
+  }
+  expect(m.f.ran.at(-1)).toBe('/lint')
+  await m.turn(null, { text: '/lint' })
+  expect(m.f.sent.at(-1)).toContain('report 1')
+  expect(m.f.sent.at(-1)).toContain('Read the diff')
+  await m.close()
+})
+
+test('Work sent from the Work box is told to say when it is finished', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press(COMMIT)
+  await m.go('the cart total')
+  expect(m.f.sent.length).toBe(1)
+  expect(m.f.sent[0]).toMatch(/^the cart total\n[^]*call mcp__trellis__done/)
+  await m.close()
+})
+
+test('The bar offers Done only once Claude is off the work', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press(COMMIT)
+  await m.go('the cart total')
+  const hasDone = async () => {
+    const bar = await $.ui.mount({ ...BAR, surface: 'desktop' })
+    const found = !!(await bar.find({ type: 'Button', key: 'bar-act' }))
+    await bar.unmount()
+    return found
+  }
+  await m.open('the cart total')
+  expect(await hasDone()).toBe(false)
+  await m.turn(null)
+  expect(await hasDone()).toBe(true)
+  await m.close()
+})
+
+test("A resumed session has its line back, stopped where it was cut off, and one that never had a line writes nothing", LIVE, async ($, on) => {
+  const files = {}
+  on('session.id', () => ({ value: 'aaaaaaaa-1111' }))
+  const m = await journey($, on, files)
+  expect(Object.keys(files)).toEqual([])
+  await m.press({ type: 'add', text: 'Look for secrets' })
+  await m.press(COMMIT)
+  await m.go('the cart total')
+  await m.turn()
+  expect(m.states()).toEqual(['run', 'next'])
+  await m.wait(1500)
+  const [path] = Object.keys(files)
+  const saved = files[path]
+  expect(path).toBe('/home/test/.claude/trellis/lines/aaaaaaaa-1111.json')
+
+  // Everything held for the session is gone with the program, and the file isn't
+  await m.press({ type: 'skip' })
+  await m.press({ type: 'skip' })
+  await m.press({ type: 'clear' })
+  await m.wait(1500)
+  files[path] = saved
+  await m.start()
+  expect(m.states()).toEqual(['next', 'next'])
+  expect(m.line().waiting).toBe('stopped')
+  expect(m.page().summary.pageLabel).toBe('Continue')
+  await m.close()
 })

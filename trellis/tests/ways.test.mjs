@@ -20,6 +20,13 @@ test('A mistake is named, and the rest still counts', () => {
   assert.equal(problems.length, 3)
 })
 
+test('A setting nobody reads, and one past its limit, are named', () => {
+  const { ways, problems } = waysOf({ $schema: 'x', suggest: {}, merge: 'a'.repeat(500), line: Array(20).fill('gates') })
+  assert.equal(ways.merge.length, 400)
+  assert.equal(ways.line.length, 12)
+  assert.deepEqual(problems.map(p => /"(\w+)"/.exec(p)[1]), ['suggest', 'merge', 'line'])
+})
+
 test('The usual line is toolkit steps in order, and says which names no toolkit has', () => {
   const { moves, unknown } = lineMoves({ ...DEFAULTS, line: ['housekeeping', 'code:commit', '/tidy', 'nope'] }, [code])
   assert.deepEqual(moves.map(m => m.id), ['housekeeping', 'commit', '/tidy'])

@@ -1,51 +1,37 @@
 /*
-  Puts the reader's theme on the page before it paints, then runs the two pickers in the sidebar.
-  The choice stays in this browser. A theme with one mode ignores the light or dark setting.
+  Puts the reader's theme on the page before it paints, then hands the button by the logo to Garden
+  Tour's theme menu. The choice stays in this browser. A theme with one mode ignores light or dark.
 */
 (function () {
   var root = document.documentElement;
   var night = matchMedia("(prefers-color-scheme: dark)");
-  var kept = { look: "prunery", modes: "light dark", mode: "dark" };
-  try { Object.assign(kept, JSON.parse(localStorage.getItem("shop-theme"))); } catch (e) {}
-
-  function paint() {
-    var modes = kept.modes.split(" ");
-    var want = kept.mode === "system" ? (night.matches ? "dark" : "light") : kept.mode;
-    root.dataset.theme = modes.indexOf(want) < 0 ? modes[0] : want;
-    root.dataset.look = kept.look;
-  }
-  function keep() {
-    paint();
-    try { localStorage.setItem("shop-theme", JSON.stringify(kept)); } catch (e) {}
-  }
-
-  paint();
-  night.addEventListener("change", paint);
-
-  document.addEventListener("DOMContentLoaded", function () {
-    var box = document.querySelector(".looks");
-    if (!box) return;
-    var look = box.querySelector("[data-pick-look]");
-    var mode = box.querySelector("[data-pick-mode]");
-    function show() {
-      var one = kept.modes.indexOf(" ") < 0;
-      look.value = kept.look;
-      mode.disabled = one;
-      mode.value = one ? kept.modes : kept.mode;
+  var themes = window.SHOP_THEMES;
+  var kept = {};
+  try {
+    kept = JSON.parse(localStorage.getItem("garden-tour-theme")) || {};
+    // What somebody picked before the menu changed
+    var old = JSON.parse(localStorage.getItem("shop-theme"));
+    if (old) {
+      if (!kept.theme && !kept.mode) kept = { theme: old.look, mode: old.mode === "system" ? null : old.mode };
+      localStorage.setItem("garden-tour-theme", JSON.stringify(kept));
+      localStorage.removeItem("shop-theme");
     }
-    look.value = kept.look;
-    if (look.selectedIndex < 0) kept.look = "prunery";
-    look.value = kept.look;
-    kept.modes = look.selectedOptions[0].dataset.modes;
-    paint();
-    look.addEventListener("change", function () {
-      kept.look = look.value;
-      kept.modes = look.selectedOptions[0].dataset.modes;
-      keep();
-      show();
-    });
-    mode.addEventListener("change", function () { kept.mode = mode.value; keep(); });
-    show();
-    box.hidden = false;
+  } catch (e) {}
+
+  function paint(choice) {
+    var theme = themes.filter(function (t) { return t.id === choice.theme; })[0] || themes[0];
+    var want = choice.mode || (night.matches ? "dark" : "light");
+    var mode = theme.modes.indexOf(want) < 0 ? theme.modes[0] : want;
+    root.dataset.theme = mode;
+    root.dataset.look = theme.id;
+    return { themes: themes, current: theme.id, currentMode: mode };
+  }
+
+  paint(kept);
+  document.addEventListener("DOMContentLoaded", function () {
+    var button = document.querySelector(".theme-button");
+    var menu = createThemeMenu(button, function (choice) { menu.show(paint(choice)); });
+    menu.show(paint(menu.choice));
+    night.addEventListener("change", function () { menu.show(paint(menu.choice)); });
   });
 })();

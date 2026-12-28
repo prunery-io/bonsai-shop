@@ -1,5 +1,5 @@
 // A session's line of steps: the work first, then the checks one at a time. Pure functions over a
-// Line value; register.mjs owns sending and the turn events.
+// Line value; checks.mjs owns sending and register.mjs the turn events.
 //
 // A step is a move or a check. A check ends with a verdict and may fix what it finds; a move just
 // does its thing (a fix, a commit, a push). The checks between a move and the move before it are that move's checks, and
@@ -12,9 +12,13 @@
 // the main line). `current` and `upNext` only ever walk the main line.
 export const STEPS_MAX = 16
 export const PIECES_MAX = 4
+// The most characters a prompt may hold. A longer one is handed back, since a cut one could say something else
+export const TEXT_MAX = 4000
+export const isTooLong = text => String(text ?? '').trim().length > TEXT_MAX
+export const TOO_LONG = `That's too long: a prompt holds ${TEXT_MAX.toLocaleString('en-US')} characters at most`
 const BLANK = /\{([a-z][a-z0-9 ]*)\}/gi
 export const DONE_TOOL = 'mcp__trellis__done'
-const MOVE_HINT = `This is a Trellis step. Call ${DONE_TOOL} once it is finished, and not before. If it did not go through, call it with verdict "found" and the reason in note, which keeps anything after it from running.`
+const MOVE_HINT = `This is a Trellis step. Call ${DONE_TOOL} once it is finished, and not before. Put what happened in note, in ten words or fewer, like "Made ../shop-cart". If there was nothing to do because it was already done, call it with verdict "skipped" and why, like "Existing worktree used, ../shop-cart". If it did not go through, call it with verdict "found" and the reason in note, which keeps anything after it from running.`
 const CHECK_HINT = `This is a Trellis check. Call ${DONE_TOOL} once it is finished, and not before: verdict "pass" when it came back clean or you fixed what it found, or "found" with one line in note on what is still wrong.`
 export const blankLine = () => ({
   steps: [],
@@ -29,6 +33,11 @@ export const blankLine = () => ({
   sent: null,
   work: null,
   pendingWork: null,
+  wasAsked: false,
+  // What the code looked like when the checks began, or after the last move that closed a round of them
+  base: null,
+  // The last look at it: { mark, head }
+  seen: null,
   typed: [],
   theirs: null,
   // The plan limit the line stopped short of, and the reset time of one the person went past
@@ -50,7 +59,9 @@ export const commandOf = text => (text.startsWith('/') ? text.split(/\s/)[0] : n
 // must call done; any other command can't be told, so its clean end counts as its done.
 // They're moves however they're added, because a check that fails doesn't stop the step after it
 const STEP_FLAG = '--step'
-const REPORTING = new Set(['/trellis:commit', '/trellis:open-pr'])
+const COMMIT = '/trellis:commit'
+export const isCommit = step => step?.command === COMMIT
+const REPORTING = new Set([COMMIT, '/trellis:open-pr'])
 
 // The one option a kind of step puts on its row, beside the settings every step has. Each press
 // moves it to the next of its values
@@ -100,7 +111,7 @@ export const optionOf = step => {
 }
 
 // What a step's own option shows on its row: its value, icon, name and what a press does next
-export function featureView(step) {
+function featureView(step) {
   const f = featureOf(step)
   if (!f) return null
   const value = optionOf(step)
@@ -110,7 +121,7 @@ export function featureView(step) {
 export const makeStep = raw => {
   const text = String(raw.text ?? '')
     .trim()
-    .slice(0, 4000)
+    .slice(0, TEXT_MAX)
   if (!text) return null
   const command = commandOf(text)
   // A check never runs Trellis's own command, which would turn the line on itself. Pick reviews and
@@ -124,7 +135,8 @@ export const makeStep = raw => {
     text,
     command,
     fills,
-    hold: Boolean(raw.hold),
+    // A commit or a pull request waits for the person however it's added, unless they took that off
+    hold: raw.hold === undefined ? REPORTING.has(command) : Boolean(raw.hold),
     piece: raw.piece || null,
     opts: optsFor(text, raw.opts),
     // The Pick reviews that made this one, when one did
@@ -137,9 +149,13 @@ export const makeStep = raw => {
     // A Fix made by Fix and recheck, standing for the check it repairs: it doesn't start a group
     repairs: raw.repairs || null,
     recheck: Boolean(raw.recheck),
+    // Lined up again by Trellis, since the code changed after it ran
+    again: Boolean(raw.again),
+    // What the code looked like when it finished
+    mark: null,
     // Words the person wrote, as opposed to a toolkit's or Trellis's own: only these can be changed
     own: Boolean(raw.own),
-    // A check's verdict once it ends: { found, note, anyway }, or null before then or for a move
+    // What came of it, once it ends: { found, note, anyway }. A move or a skipped step only has a note
     verdict: null,
     fixed: false,
     state: 'next',
@@ -157,7 +173,7 @@ function optsFor(text, given) {
 export const makePiece = raw => {
   const text = String(raw.text ?? '')
     .trim()
-    .slice(0, 4000)
+    .slice(0, TEXT_MAX)
   if (!text) return null
   return {
     id: `p${Date.now().toString(36)}${(seq++).toString(36)}`,
@@ -196,15 +212,45 @@ export const mainSteps = line => line.steps.filter(s => !s.piece)
 export const pieceSteps = (line, id) => line.steps.filter(s => s.piece === id)
 export const current = line => mainSteps(line).find(s => s.state === 'run') || null
 export const upNext = line => mainSteps(line).find(s => s.state === 'next') || null
+// A note on a step with no verdict of its own: what a move did, or why a step never ran
+export const noted = note => (note ? { found: false, note, anyway: false } : null)
+// What Claude said of a move it finished. One it had no need to run is skipped, with why
+export const movedOn = (said, note) => (said.verdict === 'skipped' ? { ...noted(note || 'Nothing to do'), isDone: true } : noted(note))
+export const endOf = verdict => (verdict?.isDone ? 'skipped' : 'done')
+// A move before the work that's behind it: it ran, or what it makes was already there
+export const isSettled = s => s.state === 'done' || (s.state === 'skipped' && !!s.verdict?.isDone)
+// The moves lined up before the work that haven't run
+export const movesAhead = line => mainSteps(line).filter(s => s.before && s.state === 'next')
+// Pieces that go out once the moves before the work have run
+export const piecesWait = line => !line.forking && line.pieces.some(p => !FINISHED.has(p.state))
+// One piece is just the work: it runs in the conversation, where the person sees all of it, instead of in an
+// agent they can't. Its own steps come first after it
+export const oneJob = line => (line.pieces.length === 1 && !line.forking && line.pieces[0].state === 'next' ? line.pieces[0] : null)
+export function asWork(line, piece) {
+  const own = line.steps.filter(s => s.piece === piece.id).map(s => ({ ...s, piece: null, before: false }))
+  const main = mainSteps(line)
+  return { ...line, pieces: [], work: { text: piece.text }, pendingWork: piece.text, steps: [...main.filter(s => s.before), ...own, ...main.filter(s => !s.before)] }
+}
+const PASSED_BY = 'The work started without it'
+// Says where the work went, on the moves it left behind
+export const passedByIn = (line, folder) => ({
+  ...line,
+  steps: line.steps.map(s => (s.before && s.state === 'skipped' && s.verdict?.note === PASSED_BY ? { ...s, verdict: noted(`${PASSED_BY}, in ${folder}`) } : s)),
+})
+// The work is under way or done, so a move still waiting to run before it never will, and says so
+export const passMovesAhead = line => ({
+  ...line,
+  steps: line.steps.map(s => (s.before && s.state === 'next' && !s.piece ? { ...s, state: 'skipped', verdict: noted(PASSED_BY) } : s)),
+})
 export const piecesIn = line => line.pieces.every(p => FINISHED.has(p.state))
 export const reset = line => ({
   ...line,
   // The checks Pick reviews made go, so the next round suggests from what it touches, and so do a
-  // fix and its rechecks. A move made before the work stays done: the branch is already there
+  // fix, its rechecks and a check lined up again. A move made before the work stays done: the branch is already there
   steps: line.steps
-    .filter(s => !s.from && !s.repairs && !s.recheck)
-    .map(s => (s.before && s.state === 'done' ? s : { ...s, state: 'next', ended: false, turnId: null, verdict: null, fixed: false })),
-  pieces: line.pieces.map(p => ({ ...p, state: 'next', agentId: null, item: null, finished: false, report: '', error: '', go: false, own: false, limit: null })),
+    .filter(s => !s.from && !s.repairs && !s.recheck && !s.again && (!s.piece || line.pieces.some(p => p.id === s.piece && p.state === 'next')))
+    .map(s => (s.before && isSettled(s) ? s : { ...s, state: 'next', ended: false, turnId: null, verdict: null, fixed: false })),
+  pieces: line.pieces.filter(p => p.state === 'next'),
   forking: false,
   merge: null,
   typed: [],
@@ -216,19 +262,22 @@ export const reset = line => ({
   go: false,
   sent: null,
   pendingWork: null,
+  wasAsked: false,
+  base: null,
+  seen: null,
   limit: null,
   passedLimit: null,
 })
-// The work is done, so a move still waiting to run before it never will
-export const startChecks = line => ({
-  ...line,
-  steps: line.pendingWork ? line.steps : line.steps.map(s => (s.before && s.state === 'next' && !s.piece ? { ...s, state: 'skipped' } : s)),
+// Work or pieces still to go out wait for the moves before them. `go` lets one held step through, so only the
+// person's press on a stopped line sets it
+export const startChecks = (line, go = false) => ({
+  ...(line.pendingWork || piecesWait(line) ? line : passMovesAhead(line)),
   forking: false,
-  phase: mainSteps(line).some(s => !FINISHED.has(s.state)) ? 'checks' : 'done',
+  phase: piecesWait(line) || mainSteps(line).some(s => !FINISHED.has(s.state) && (!s.before || line.pendingWork)) ? 'checks' : 'done',
   ending: false,
   waiting: null,
   error: null,
-  go: true,
+  go,
 })
 export const pause = (line, waiting, error = null) => ({
   ...line,
@@ -254,13 +303,14 @@ export const typedByPerson = (line, text) => {
 }
 
 // A turn starting: the person's when it opens with something they typed, alone or on lines of its own
-// among others sent together. Any other is the running step's, when that step has none yet
+// among others sent together. Any other is the running step's, when that step has none yet, and the person's is
+// over once it starts
 export function turnStarted(line, turnId, text) {
   const opened = `\n${String(text || '').trim()}\n`
   const theirs = line.typed.filter(t => opened.includes(`\n${t}\n`))
   if (theirs.length) return { ...line, typed: line.typed.filter(t => !theirs.includes(t)), theirs: turnId }
   const step = current(line)
-  return step && step.turnId === null ? patchStep(line, step.id, { turnId }) : line
+  return { ...(step && step.turnId === null ? patchStep(line, step.id, { turnId }) : line), theirs: null }
 }
 
 // Whether a turn that ended was the step's own
@@ -280,17 +330,17 @@ export function removeStep(line, id) {
   if (!step || step.state === 'run') return line
   const out = { ...line, steps: line.steps.filter(s => s !== step) }
   if (line.phase !== 'checks' || step.piece) return out
-  if (!line.pendingWork && mainSteps(out).every(s => s.state !== 'next' && s.state !== 'run')) return { ...pause(out, null), phase: 'done', sent: null }
+  if (!line.pendingWork && !piecesWait(line) && mainSteps(out).every(s => FINISHED.has(s.state))) return { ...pause(out, null), phase: 'done', sent: null }
   return line.waiting === 'failed' && step.state === 'failed' ? pause(out, 'you') : unstick(out)
 }
 
 // The checks Pick reviews stands for, in its place: it's marked done and they follow it. In
 // review, the line waits before the first of them
-export function expandSuggested(line, id, made, review) {
+export function expandSuggested(line, id, made, review, left = []) {
   const at = line.steps.findIndex(s => s.id === id)
   if (at < 0) return line
   const steps = line.steps.slice()
-  steps[at] = { ...steps[at], state: 'done', ended: false, turnId: null }
+  steps[at] = { ...steps[at], state: 'done', ended: false, turnId: null, left }
   const room = Math.max(0, STEPS_MAX - steps.length)
   const added = made.slice(0, room).map(m => ({ ...m, from: id, hold: m.hold || false }))
   if (review && added.length) added[0] = { ...added[0], hold: true }
@@ -308,7 +358,7 @@ export function dropStep(line, id, piece = null, before = null) {
   const to = piece || null
   if (to) {
     const p = line.pieces.find(x => x.id === to)
-    if (!p || FINISHED.has(p.state)) return line
+    if (!p || p.finished || FINISHED.has(p.state)) return line
   }
   // A move made before the work stays before it, and nothing else crosses into that group
   const ahead = !to && !!step.before
@@ -356,11 +406,51 @@ export function moveOf(line, id) {
 
 // The work has started: a move put ahead of it now would never run. Moves lined up before the work
 // still running count as not started
-export const workStarted = line => !line.pendingWork && (line.phase !== 'work' || !!line.work || line.forking)
+export const workStarted = line => !line.pendingWork && !(line.phase === 'checks' && piecesWait(line)) && (line.phase !== 'work' || !!line.work || line.forking)
 
 // What a check found and nobody has fixed or waved through
-export const isFinding = step => kindOf(step) === 'check' && !!step.verdict?.found && !step.verdict.anyway && !step.fixed
+const isFinding = step => kindOf(step) === 'check' && !!step.verdict?.found && !step.verdict.anyway && !step.fixed
 export const findingsOf = (line, id) => checksOf(line, id).filter(isFinding)
+
+// What has to run again before the next move, in the order it runs
+export const CLOSERS = ['housekeeping', 'gates']
+
+// The code changed after housekeeping or the gates ran, so they line up again in front of the next move. `now` is
+// how the code looks and `made` a fresh step for each closer the line can use. Housekeeping also comes in when a
+// check edited the code and none is there; the gates only when they were on the line. Changes the checks made
+// bring each back once, or two that both edit would chase each other. `isOutside` is a turn that wasn't a step
+export function lineUpAgain(line, made, now, isOutside = false) {
+  if (!now?.mark || line.phase !== 'checks' || line.pendingWork) return line
+  const { mark, head } = now
+  let out = { ...line, seen: { mark, head } }
+  if (isOutside) {
+    // The same as at the last look, so whatever that turn was about, it wasn't the code
+    if (line.seen?.mark === mark) return out
+    // It was committed by hand, and what the checks passed is what went in
+    if (line.seen && line.seen.head !== head && now.isClean) return { ...out, base: mark, steps: out.steps.map(s => (s.mark ? { ...s, mark } : s)) }
+  }
+  for (const id of CLOSERS) {
+    const step = made[id]
+    if (!step) continue
+    const main = mainSteps(out).filter(s => !s.before)
+    const from = main.map(s => isBoundary(s) && FINISHED.has(s.state)).lastIndexOf(true) + 1
+    const to = main.findIndex((s, i) => i >= from && isBoundary(s))
+    const group = main.slice(from, to < 0 ? undefined : to)
+    if (!group.some(s => kindOf(s) === 'check' && s.state === 'done')) return out
+    const same = group.filter(s => s.text === step.text)
+    if (same.some(s => s.state === 'next' || s.state === 'run')) continue
+    // One that was brought back and didn't get to finish is the person's to bring back again
+    if (same.at(-1)?.again && same.at(-1).state !== 'done') continue
+    const last = same.filter(s => s.state === 'done').at(-1)
+    if (!last && (id === 'gates' || same.length)) continue
+    if ((last?.mark ?? out.base ?? mark) === mark || (last?.again && !isOutside)) continue
+    const gates = id === 'housekeeping' && made.gates ? group.find(s => s.state === 'next' && s.text === made.gates.text) : null
+    const again = { ...step, label: last ? `${step.label.replace(/ pass$/i, '')} again` : step.label, again: true }
+    // It takes the place of the last one brought back, so a line never grows by more than one of each
+    out = insertStep({ ...out, steps: out.steps.filter(s => !(s === last && s.again)) }, again, (gates ?? (to < 0 ? null : main[to]))?.id ?? null)
+  }
+  return out
+}
 
 // A waiting step's words changed. Its name follows when it was only ever the old words, its blanks
 // keep what still applies, and anything that would turn the line on itself is refused (null)
@@ -372,11 +462,12 @@ export function retext(step, text) {
   return { ...step, text: made.text, command: made.command, fills: made.fills, opts: made.opts, label: derived ? made.label : step.label, own: true }
 }
 
-// A new step put before a waiting one, in that one's group, or at the end of the group named
+// A new step put before a waiting one, in that one's group, or at the end of the group named.
 // A move that usually runs ahead of the work goes where it was added once the work has started, since
 // nothing can run ahead of it by then
 export function insertStep(line, step, before = null, where = {}) {
-  if (!step || line.steps.length >= STEPS_MAX) return line
+  // A check Trellis brings back always has room: a full line would commit without it
+  if (!step || line.steps.length >= STEPS_MAX + (step.again ? CLOSERS.length : 0)) return line
   const target = before ? line.steps.find(s => s.id === before) : null
   if (target && target.state !== 'next') return line
   const placed = target ? { ...step, piece: target.piece || null, before: !!target.before } : { ...step, piece: where.piece || null, before: where.before ?? (!!step.before && !workStarted(line)) }
@@ -435,7 +526,7 @@ export function rowView(line, step) {
   let status = ''
   if (step.fixed) status = 'Fixed'
   else if (step.verdict?.found) status = step.verdict.anyway ? 'Ran anyway' : 'Found'
-  else if (step.verdict && step.state === 'done') status = 'Passed'
+  else if (step.verdict && step.state === 'done' && kind === 'check') status = isMontage(step) ? 'Built' : 'Passed'
   const stem = !move ? null : isFinding(step) ? 'fail' : step.verdict && !step.verdict.found && step.state === 'done' ? 'pass' : 'wait'
   return { kind, status, blocked: false, finding: isFinding(step), stem }
 }
@@ -454,6 +545,26 @@ export function partsOf(step) {
   }
   if (at < step.text.length) out.push({ text: step.text.slice(at).replace(/\s+/g, ' ') })
   return out
+}
+
+// What Pick reviews chose, how each one went, and what it left out, so nobody has to trust that it was right
+const WENT = { next: 'waiting', run: 'running', failed: 'failed', skipped: 'skipped' }
+function picksView(line, step) {
+  if (!isSuggested(step) || step.state !== 'done') return null
+  // A montage and the gates get lined up along with the reviews. They aren't any, and have steps of their own to see
+  const chosen = line.steps.filter(s => s.from === step.id && s.isReview !== false && !isMontage(s))
+  const left = step.left ?? []
+  const went = s => (s.state === 'done' ? (s.verdict?.found ? 'found a problem' : 'passed') : WENT[s.state])
+  const over = chosen.filter(s => s.state === 'done').length
+  return {
+    short: chosen.length ? `${chosen.length} picked, ${over} done${left.length ? `, ${left.length} left out` : ''}` : 'None picked',
+    list: [
+      ...chosen.map(s => `${s.label}: ${went(s)}${s.why ? ` (${s.why})` : ''}`),
+      ...left.map(l => `${l.label}: left out, ${l.why}`),
+      // One from before the step kept what it left out can't say why there are none
+      ...(chosen.length || left.length ? [] : [step.left ? 'Nothing that changed calls for a review' : 'No review ran here']),
+    ],
+  }
 }
 
 // Each step as the page draws it
@@ -479,9 +590,11 @@ export function stepsView(line) {
     edits: !!step.edits,
     before: !!step.before,
     recheck: !!step.recheck,
+    again: !!step.again,
     repairs: !!step.repairs,
     fixed: !!step.fixed,
     own: !!step.own,
+    picks: picksView(line, step),
     verdict: step.verdict ? { found: !!step.verdict.found, note: step.verdict.note || '', anyway: !!step.verdict.anyway } : null,
   }))
 }

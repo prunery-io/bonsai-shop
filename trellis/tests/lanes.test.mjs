@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-import { changedPaths, dueList, globToRegex, lanesOf, lanesTouched, ownPlaces, parseLanes, relPath, suggestsFor } from '../hooks/lanes.mjs'
+import { changedPaths, dueList, globToRegex, lanesOf, lanesTouched, ownPlaces, ownSuggests, parseLanes, relPath, suggestsFor } from '../hooks/lanes.mjs'
 
 const rules = parseLanes(JSON.parse(readFileSync(new URL('../lanes/lanes.json', import.meta.url), 'utf8')))
 
@@ -13,6 +13,15 @@ test('The lanes.json file loads every lane with a label and at least one path', 
   for (const lane of rules.lanes) {
     assert.ok(lane.label && lane.about, lane.id)
   }
+})
+
+test("A repo's own suggests names what it can't use, and the rest counts", () => {
+  const { suggests, problems } = ownSuggests(rules.ids, { Data: ['security', 'nope'], docs: 'tone', wat: ['tone'], ux: [] }, new Set(['security', 'tone']))
+  assert.deepEqual(suggests, { data: ['security', 'nope'], ux: [] })
+  assert.equal(problems.length, 3)
+  assert.match(problems.join('; '), /"nope".*"docs" should be a list.*"wat"/)
+  assert.deepEqual(suggestsFor(rules, { suggests: { Data: ['gates'] } }).data, ['gates'])
+  assert.equal(ownSuggests(rules.ids, ['security']).problems.length, 1)
 })
 
 const lane = rel => lanesOf(rules, rel, '').lanes.join('+') || 'none'

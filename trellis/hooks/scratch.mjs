@@ -16,6 +16,8 @@ const FOLDER = /^M-\d+-[a-z0-9]{1,16}$/
 // A captured step (01.jpg), a recorded frame (r0001.jpg), and the recording's index
 const IMAGE = /^(\d{2}|r\d{4})\.jpg$/
 export const REC_INDEX = 'rec.json'
+// What the video encoder is asked to do, left behind when a session ends mid-encode
+export const ENCODE_JOB = 'encode-job.json'
 
 export async function scratchRoot($) {
   return `${await homeOf($)}/${TRELLIS_DIR}/scratch`
@@ -67,7 +69,7 @@ export async function dropFolder($, name) {
   const dir = `${await scratchRoot($)}/${name}`
   if (!(await $.fs.exists(dir))) return
   for (const entry of await $.fs.list(dir)) {
-    if (entry.kind === 'file' && (IMAGE.test(entry.name) || entry.name === LOCK || entry.name === REC_INDEX || entry.name.endsWith('.html'))) {
+    if (entry.kind === 'file' && (IMAGE.test(entry.name) || entry.name === LOCK || entry.name === REC_INDEX || entry.name === ENCODE_JOB || entry.name.endsWith('.html'))) {
       await $.fs.remove(`${dir}/${entry.name}`).catch(() => undefined)
     }
   }
@@ -88,6 +90,7 @@ export async function survey($) {
     const at = Number(lock?.at || 0) || Math.max(0, ...files.map(f => f.mtimeMs || 0))
     out.push({
       name: entry.name,
+      images: files.map(f => f.name).filter(name => IMAGE.test(name)),
       bytes: files.reduce((sum, f) => sum + (f.size || 0), 0),
       at,
       live: now - at < STALE_MS,

@@ -361,7 +361,7 @@
 "plugin": "",
 "page": "Bonsai Shop",
 "heading": "Also in the Repo",
-"text": "Templates: Project doc templates. See its README. Prunery Theme: The Prunery colors and themes these pages use. Pick one in the sidebar. See its README."
+"text": "Templates: Project doc templates. See its README. Prunery Theme: The Prunery colors and themes these pages use. Pick one with the dots by the logo. See its README."
 },
 {
 "url": "patterns/answer-styles",
@@ -683,7 +683,7 @@
 "plugin": "Trellis",
 "page": "Work, Moves and Checks",
 "heading": "Work, Then Checks, Then Done",
-"text": "A session moves through three stages. Work is Claude making the change. Checks is the line running, one step per turn, in order. Done is every step finished. Work ends one of two ways: Claude calls the done tool when it finishes, or you press Done yourself. The line starts when that turn ends. Send a new prompt after everything finishes and the work reopens, with the steps reset to run again. A branch or worktree made before the work stays as it is. Claude finishes the work"
+"text": "A session moves through three stages. Work is Claude making the change. Checks is the line running, one step per turn, in order. Done is every step finished. Work ends one of two ways: Claude calls the done tool when it finishes, or you press Done yourself. If Claude's turn ends on changed files and it hasn't said, Trellis asks it once whether the work is finished. The line starts when that turn ends. Send a new prompt after everything finishes and the work reopens, with the steps reset to run again. A branch or worktree made before the work stays as it is. Claude finishes the work"
 },
 {
 "url": "trellis/checks#moves-and-checks",
@@ -697,7 +697,14 @@
 "plugin": "Trellis",
 "page": "Work, Moves and Checks",
 "heading": "Where It Stands",
-"text": "The card at the top of the tab always says what stage you're in, what's happening, and the one or two buttons that move things along. The bar under it has a segment for the work and one for each step. A check that found a problem turns its segment red. Before the line runs, you get two buttons: Start now: Runs the line right away, without waiting for Claude to finish the turn. Done, run the line: Marks the work done. The line starts when Claude's turn ends. While a step runs, the card names it and offers Pause and Skip. Pause stops the line before the next step, while Skip drops the running one and moves on. The count skips moves: Check 2 of 3 is the second check, however many moves are around it. A move goes by its own name, like Commit and Running. When the line stops for you, the card turns amber and says why, with Continue to carry on. What the card says Why What to press Held before a step That step has Pause before on Continue Paused before a step You pressed Pause Continue Paused near your limit The next step usually takes more of your plan's limit than you have left, or the 5-hour or weekly limit is down to its last 2%. Only with Quota installed Continue to go ahead now, or once the limit resets A step is waiting to be marked done Claude's turn ended without saying how a prompt, a commit or a pull request went Next step A step needs its blanks filled The step has a {blank} nobody filled in yet Fill it in on the row A check found a problem One of the next move's checks found something it couldn't fix Fix and recheck or Run anyway A step failed It hit an error, or a move like Commit didn't go through Retry A step stopped The step was interrupted Continue Paused, after you stopped Claude Claude had already marked that step done, and the next one waits for you Continue Done Every step finished Run again to repeat them"
+"text": "The card at the top of the tab always says what stage you're in, what's happening, and the one or two buttons that move things along. The bar under it has a segment for the work and one for each step. A check that found a problem turns its segment red. While Claude works there's nothing to press, because Claude says when the work is finished. If its turn ends and it hasn't, press Done, run the line. With steps lined up and no work yet, Start now runs them on what's already changed in the folder. While a step runs, the card names it and offers Pause and Skip. Pause stops the line before the next step, while Skip drops the running one and moves on. The count skips moves: Check 2 of 3 is the second check, however many moves are around it. A move goes by its own name, like Commit and Running. When the line stops for you, the card turns amber and says why, with Continue to carry on. What the card says Why What to press Held before a step That step has Pause before on Continue Paused before a step You pressed Pause Continue Paused near your limit The next step usually takes more of your plan's limit than you have left, or the 5-hour or weekly limit is down to its last 2%. Only with Quota installed Continue to go ahead now, or once the limit resets Claude has a question, or Not committed yet It asked you something partway through a step, or stopped short of the commit Answer it in the session, or Next step to move on A step needs its blanks filled The step has a {blank} nobody filled in yet Fill it in on the row A check found a problem One of the next move's checks found something it couldn't fix Fix and recheck or Run anyway A step failed It hit an error, or a move like Commit didn't go through Retry A step stopped The step was interrupted Continue Paused, after you stopped Claude Claude had already marked that step done, and the next one waits for you Continue Done Every step finished Run again to repeat them"
+},
+{
+"url": "trellis/checks#where-the-checks-run",
+"plugin": "Trellis",
+"page": "Work, Moves and Checks",
+"heading": "Where the Checks Run",
+"text": "A session opened in one folder can do its work in another, like a worktree or a second repo. Trellis keeps track of which checkout the work changed. The checks and the commit run there, and the top card names the folder when it isn't the one you opened. When the work touched more than one checkout, Trellis takes the one Claude edited, or else the one it ran the most commands in. Folders made for trying things out don't count. If Claude edited files in another one too, Pick reviews names it as left out. While a step runs, Trellis refuses Claude's edits in the other checkouts it knows about, including the one you opened. A shell command gets the same check from what it says. A script that writes somewhere else without naming the place can get past it."
 },
 {
 "url": "trellis/checks#the-work-box",
@@ -711,7 +718,7 @@
 "plugin": "Trellis",
 "page": "Work, Moves and Checks",
 "heading": "Reading the Queue",
-"text": "A queue holds up to 16 steps. Each row reads left to right: Marker: A check is round with its number, and a move is square with its icon. Grab it to drag the step somewhere else. A line joins each check to the move it belongs to. Name and text: The speech bubble icon means it goes to Claude as a prompt. The >_ icon means it runs as a slash command. Status: Where the step stands, in the table below. Buttons: The same slots on every row, in the same places, and nothing jumps around as the line moves. Status What it means After 2 checks A move waiting on its checks After Commit A move waiting on the move before it Running, Done, Failed, Skipped How the step itself went Passed The check came back clean, or fixed what it found Found The check found something it couldn't fix. What it found shows under its name Blocked A move whose checks found something Fixed A finding that went to Fix and recheck Ran anyway A finding you let through Button What it does Montage format (GIF icon) Only on a Create montage check. Each press cycles a GIF slideshow, a captioned video, or pictures only. Every montage also keeps a PDF Pause before (hand icon) Stops the line before this step and waits for you. Amber means it's on Up and down Move the step one spot. They're the keyboard way to do what dragging does Trash Remove the step Mark done Replaces the buttons while a step runs. Press it when you're happy with what Claude did Only a waiting step can move, while a running or finished one stays put. Clear all empties the queue and only shows before the line starts."
+"text": "A queue holds up to 16 steps. Each row reads left to right: Marker: A check is round with its number, and a move is square with its icon. Grab it to drag the step somewhere else. A line joins each check to the move it belongs to. Name and text: The speech bubble icon means it goes to Claude as a prompt. The >_ icon means it runs as a slash command. Status: Where the step stands, in the table below. Buttons: The same slots on every row, in the same places, and nothing jumps around as the line moves. Status What it means After 2 checks A move waiting on its checks After Commit A move waiting on the move before it Running, Done, Failed, Skipped How the step itself went Passed The check came back clean, or fixed what it found Found The check found something it couldn't fix. What it found shows under its name Blocked A move whose checks found something Fixed A finding that went to Fix and recheck Ran anyway A finding you let through Button What it does Montage format (GIF icon) Only on a Create montage check. Each press cycles a GIF slideshow, a captioned video, or pictures only. Every montage also keeps a PDF Pause before (hand icon) Stops the line before this step and waits for you. Amber means it's on Up and down Move the step one spot. They're the keyboard way to do what dragging does Trash Remove the step Mark done On a step that's still open once Claude's turn is over. Press it when you're happy with what Claude did Only a waiting step can move, while a running or finished one stays put. Clear all empties the queue and only shows before the line starts."
 },
 {
 "url": "trellis/checks#when-a-check-finds-something",
@@ -725,28 +732,28 @@
 "plugin": "Trellis",
 "page": "Work, Moves and Checks",
 "heading": "Hover for a Card",
-"text": "Hold the pointer over a step in the queue, a row in a toolkit, a skill or a pass for a second. A card explains what it is, what it does, and what people use it for. Tabbing to it and waiting does the same. The card stays open while you move onto it to read."
+"text": "Hold the pointer over a step in the queue, a row in a toolkit, a skill or a pass for a second and a half. A card explains what it is, what it does, and what people use it for. Tabbing to it and waiting does the same. The card stays open while you move onto it to read."
 },
 {
 "url": "trellis/checks#questions",
 "plugin": "Trellis",
 "page": "Work, Moves and Checks",
 "heading": "Questions",
-"text": "Can I talk to Claude while the checks run? Yes. What you type gets its own answer, and only a check's own turn can finish it. What's the difference between a prompt step and a command step? A command step is done when its turn ends, and a command check that ends clean has passed. /trellis:commit and /trellis:open-pr are the exceptions: Claude has to say how they went. A prompt step stays open until Claude marks it done or you press Mark done or Next step, because plain words don't always finish in one turn. Can I add steps while the line is running? Yes, anywhere below the step that's running. Add one after the line is done and it runs on its own. What if the recheck finds something again? The move is blocked again, and you get the same two buttons. What happens if I double-click a button? Nothing extra. Trellis ignores a press made against a line that has already moved on: one double-click never finishes two checks."
+"text": "Can I talk to Claude while the checks run? Yes. What you type gets its own answer, and only a check's own turn can finish it. What's the difference between a prompt step and a command step? A command step is done when its turn ends, and a command check that ends clean has passed. A prompt step is done when Claude says so or its turn ends, unless Claude ended on a question. Then it waits for your answer. /trellis:commit and /trellis:open-pr work like a prompt step, and a commit step also waits when there's no new commit. What happens to the line when I close the session? It's saved. Resume the session and the line is back where it was. A step that was cut off waits for Continue. Can I add steps while the line is running? Yes, anywhere below the step that's running. Add one after the line is done and it runs on its own. What if the recheck finds something again? The move is blocked again, and you get the same two buttons. What happens if I double-click a button? Nothing extra. Trellis ignores a press made against a line that has already moved on: one double-click never finishes two checks."
 },
 {
 "url": "trellis/",
 "plugin": "Trellis",
 "page": "Trellis",
 "heading": "Trellis",
-"text": "A Claude Code plugin that gives the work something to climb: moves and checks lined up around it, pieces that run side by side, and montages that prove it landed."
+"text": "A Claude Code plugin that gives the work something to climb: moves and checks lined up around it, pieces that run side by side, and montages that prove it landed. It's for managing work you're part of, and you still drive. Why It Works This Way has the thinking behind it."
 },
 {
 "url": "trellis/#the-app",
 "plugin": "Trellis",
 "page": "Trellis",
 "heading": "The App",
-"text": "Trellis is a small local app that sits beside your Claude Code session. Each tab does one job. Tab What it's for Read more Pergola Every session you're running on one page. Only in the session that ran /pergola The Pergola Work Where the work stands, what to do, and the line of moves and checks around it Work, Moves and Checks, Adding Steps Montage Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video Montages Toolkits Ready-made checks and moves, plus every skill and command in your session Toolkits Steps Which skill runs each review pass, Shears' or one of yours Passes and Steps Tones Rewrite text in a tone, or build a tone of your own Tones Work that splits into separate changes can run as Pieces, each in its own background agent."
+"text": "Trellis is a small local app that sits beside your Claude Code session. Each tab does one job. Tab What it's for Read more Pergola A quiet view of every session you're running, terminals too. Only in the session that ran /pergola The Pergola Work Where the work stands, what to do, and the line of moves and checks around it Work, Moves and Checks, Adding Steps Montage Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video Montages Toolkits Ready-made checks and moves, plus every skill and command in your session Toolkits Steps Which skill runs each review pass, Shears' or one of yours Passes and Steps Tones Rewrite text in a tone, or build a tone of your own Tones Work that splits into separate changes can run as Pieces, each in its own background agent."
 },
 {
 "url": "trellis/#install",
@@ -760,7 +767,7 @@
 "plugin": "Trellis",
 "page": "Trellis",
 "heading": "What It Needs",
-"text": "Node: Version 18 or later on your PATH to run the app. Chrome or Edge: Already installed. Trellis uses it to build PDFs, GIFs and video, and to scrub screenshots. Nothing extra gets downloaded. gh or glab: Only for Open PR, PR status and attaching a montage, signed in with your own login. Codex CLI: Only for Stitch with GPT on a tone, signed in with your own login. Quota: Only to pause before a step that would run past your plan's limit. It's a separate plugin: /plugin install quota@bonsai-shop. See Quota. Claude Desktop: For the app and the bar. In a terminal nothing draws, and /trellis answers in text."
+"text": "Node: Version 18 or later on your PATH to run the app. Chrome or Edge: Already installed. Trellis uses it to build PDFs, GIFs and video, and to scrub screenshots. Nothing extra gets downloaded. gh or glab: Only for Open PR, PR status and attaching a montage, signed in with your own login. Codex CLI: Only for Stitch with GPT on a tone, signed in with your own login. Quota: Only to pause before a step that would run past your plan's limit. It's a separate plugin: /plugin install quota@bonsai-shop. See Quota. Claude Desktop: For the app and the bar. In a terminal there's one line above the prompt when something waits on you, with what to type. Tokens: Hardly any. Everything Trellis adds came to about 1.5% of what real sessions used. See What It Costs."
 },
 {
 "url": "trellis/#open-it",
@@ -774,14 +781,14 @@
 "plugin": "Trellis",
 "page": "Trellis",
 "heading": "The Bar",
-"text": "Once the app is open, a bar above Claude's prompt box shows where things stand without switching to the app. Top row: A dot for the work, then one dot per piece and per step, then the stage and what's happening, like Check 2 of 5 and Run the gates, or Commit and Running. Checks and Montage: Open the app. Checks goes to the Work tab, Montage to its own. The one action: Whatever moves things along right now: Done, Next step, Continue, Fix and recheck, Retry or Run again. It only shows up when there's something to press. Create montage: Shows once the whole line is done. Run passes: Shows when the files you changed call for review passes, and runs all of them in one go. See Passes and Steps.?: Opens these docs. There's one at the top of the app too."
+"text": "Once the app is open, a bar above Claude's prompt box shows where things stand without switching to the app. Top row: A dot for the work, then one dot per piece and per step, then the stage and what's happening, like Check 2 of 5 and Run the gates, or Commit and Running. Checks and Montage: Open the app. Checks goes to the Work tab, Montage to its own. The one action: Whatever moves things along right now: Done, Next step, Continue, Fix and recheck or Retry. It only shows up when there's something to press. Create montage: Shows once the whole line is done. Run passes: Shows when the files you changed call for review passes, and runs all of them in one go. See Passes and Steps.?: Opens these docs. There's one at the top of the app too."
 },
 {
 "url": "trellis/#the-slim-view",
 "plugin": "Trellis",
 "page": "Trellis",
 "heading": "The Slim View",
-"text": "Drag the side panel narrow and the Work tab turns into the whole line at a glance, one row per step. Drag it wide and the full view comes back. Each row: The marker, the name, and what came of it, like Removed 2 stray logs. A hand means the line pauses before that step. What to press: Sits on the step it's about: Mark done on the one running, Continue on the one it paused at, Fix and recheck and Run anyway on a blocked move. Press a name: The row opens with its prompt, pause, order arrows and remove. A piece opens to show its checks. Screenshots: This branch's montage shows as a strip under the line. Press one to open it big. The Work box shows until there's work to follow, then makes room for the line."
+"text": "Drag the side panel narrow and the Work tab turns into the whole line at a glance, one row per step. Drag it wide and the full view comes back. The tabs stay in one row, each with its icon over its name. Each row: The marker, the name, and what came of it, like Removed 2 stray logs. A hand means the line pauses before that step. What to press: Sits on the step it's about: Mark done on the one running, Continue on the one it paused at, Fix and recheck and Run anyway on a blocked move. Press a name: The row opens with its prompt, pause, order arrows and remove. A piece opens to show its checks. Screenshots: This branch's montage shows as a strip under the line. Press one to open it big. The Work box shows until there's work to follow, then makes room for the line."
 },
 {
 "url": "trellis/#try-it",
@@ -837,7 +844,7 @@
 "plugin": "Trellis",
 "page": "Montages",
 "heading": "Scrubbing",
-"text": "When Trellis takes a screenshot, it also records where the sensitive things on the page sit: names, emails, phone numbers, logins, tokens and other secrets. It reads them from the live page, by field type, label and column header, and by spotting what an email or a key looks like. The screenshot itself is kept as it was. Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. A box drawn over an image in a PDF still has the real image underneath, but a baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back. The PDF's text gets the same care: it leaves out what the image check saw and cuts each address off after the path. Captions, flags and the QA checklist print as written. Read those before you share it. Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first. When it missed something or caught too much, press Edit scrub boxes under the step. The step opens big, with the boxes Trellis found to start from. Add a box: Drag on the screenshot, or press Add box. Move or resize: Drag a box or its corners. From the keyboard, the arrow keys move the picked box and Shift with the arrows resizes it. Remove: Press Remove box, or Delete. Save boxes: Keeps your changes for that step, and rebuilds the outputs if the montage is already scrubbed. Cancel throws them away."
+"text": "When Trellis takes a screenshot, it also records where the sensitive things on the page sit: names, emails, phone numbers, logins, tokens and other secrets. It reads them from the live page, by field type, label and column header, and by spotting what an email or a key looks like. The screenshot itself is kept as it was. A name in the middle of a sentence, like \"Signed in as Jane\", isn't found, so look before you share and cover it with Edit scrub boxes. Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. A box drawn over an image in a PDF still has the real image underneath, but a baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back. The PDF's text gets the same care: it leaves out what the image check saw and cuts each address off after the path. Captions, flags and the QA checklist print as written. Read those before you share it. Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first. When it missed something or caught too much, press Edit scrub boxes under the step. The step opens big, with the boxes Trellis found to start from. Add a box: Drag on the screenshot, or press Add box. Move or resize: Drag a box or its corners. From the keyboard, the arrow keys move the picked box and Shift with the arrows resizes it. Remove: Press Remove box, or Delete. Save boxes: Keeps your changes for that step, and rebuilds the outputs if the montage is already scrubbed. Cancel throws them away."
 },
 {
 "url": "trellis/montages#attaching-it",
@@ -886,7 +893,7 @@
 "plugin": "Trellis",
 "page": "Passes and Steps",
 "heading": "Four Ways to Run Them",
-"text": "Add them to the queue: A pass that's due waits in the queue by itself, dashed, at the spot it would run and with the reason, like Due · Backend changed. Press it to add it. For any other pass, press Add and pick its card. See Adding a Step. Run passes on the bar: Shows up as soon as an edit calls for a pass, and runs every pass that's due in one go. Say it in a prompt: trellis passes runs every pass due. trellis passes a11y and security runs just the ones you name. Pick reviews: Run /trellis suggested to put it in the queue, where it waits while you work. When its turn comes, it turns into the passes the changed files call for, each marked Suggested. It skips any you've added yourself. Run the passes you name If it can't tell what changed, or the queue has no room for every check, the line stops there and says why. Pick reviews has its own toggle: Run them lets the suggested passes run straight through. Review first stops before the first one. Look the list over, drop any, and press Continue. A pass that finds something it can't fix holds the next move in the queue, such as a commit. See When a Check Finds Something. The status line shows the passes that are due too. /trellis suggest off hides them, and /trellis suggest on brings them back."
+"text": "Add them to the queue: A pass that's due waits in the queue by itself, dashed, at the spot it would run and with the reason, like Due · Backend changed. Press it to add it. For any other pass, press Add and pick its card. See Adding a Step. Run passes on the bar: Shows up as soon as an edit calls for a pass, and runs every pass that's due in one go, each with the skill its step is given to. Say it in a prompt: trellis passes runs every pass due. trellis passes a11y and security runs just the ones you name. Pick reviews: Run /trellis suggested to put it in the queue, where it waits while you work. When its turn comes, it turns into the passes the changed files call for, each marked Suggested. It skips any you've added yourself. Run the passes you name If it can't tell what changed, or the queue has no room for every check, the line stops there and says why. Press Pick reviews once it's done to see what it chose and why, how each one went, and what it left out. It goes by what git says changed since the work began, committed or not, and a pass only stays off when it has run since the last change. When a review changes the code, housekeeping lines itself up again before the next move, and so do the gates if they'd already run. They show as Housekeeping again and Run the gates again. The same happens when you change something while the line waits. Checks bring each one back once a round, and working out that it's needed takes no model call. Pick reviews runs the passes it picks straight through. Press Show me the list first on its row and it stops before the first one. Look the list over, drop any, and press Continue. A pass that finds something it can't fix holds the next move in the queue, such as a commit. See When a Check Finds Something. The status line shows the passes that are due too. /trellis suggest off hides them, and /trellis suggest on brings them back."
 },
 {
 "url": "trellis/passes#the-steps-tab",
@@ -900,28 +907,56 @@
 "plugin": "Trellis",
 "page": "The Pergola",
 "heading": "The Pergola",
-"text": "One session looks after up to four others. They're all on one page, and you stop jumping between them."
+"text": "A quiet view of the work you already have going. Up to four sessions sit on one page, each down to what you're after and where it stands."
+},
+{
+"url": "trellis/pergola#bring-work-you-ve-already-started",
+"plugin": "Trellis",
+"page": "The Pergola",
+"heading": "Bring Work You've Already Started",
+"text": "Work the way you like, in a terminal or on Desktop. A session shows you everything: each command, each file, each thought on the way. That's right when you're steering, and a lot when you only want to know how it's going. Run /trellis in that session, whatever it's in the middle of, and it goes under the pergola. Nothing restarts and nothing moves. The session carries on where it is, and the pergola gives you the short version: the win, one line on now, and what mattered while you were away. Go back to the session whenever you want the detail. It's all still there."
 },
 {
 "url": "trellis/pergola#raise-one",
 "plugin": "Trellis",
 "page": "The Pergola",
 "heading": "Raise One",
-"text": "Run /pergola in a session on Claude Desktop to make that session the pergola. Then run /trellis in any other session, on any project, and it goes under the pergola as a lane. The Pergola tab also lists the other sessions on this computer that have Trellis, by name, folder and where each one runs: Desktop, a terminal or the background. You can add one from there. A session in a terminal can be a lane too. Only the pergola itself needs Desktop. /pergola off lets the lanes go, and they carry on by themselves."
+"text": "Run /pergola in a session on Claude Desktop to make that session the pergola. Then run /trellis in any other session, on any project, and it goes under the pergola as a lane. The Pergola tab also lists the other sessions on this computer that have Trellis, by name, folder and where each one runs: Desktop, a terminal or the background. You can add one from there. A session you open with /trellis is called Trellis until you say what the work is. Then Haiku gives it a short title, on the left and on the pergola. A session with any other name keeps it. Only the pergola itself needs Desktop. Its lanes can be anywhere. /pergola off lets the lanes go, and they carry on by themselves."
 },
 {
 "url": "trellis/pergola#read-a-lane",
 "plugin": "Trellis",
 "page": "The Pergola",
 "heading": "Read a Lane",
-"text": "Each card shows what the lane is after, under Win, and the last thing it said. Below that is its own line of moves and checks, with the same buttons it has on its Work tab. Button What it does Open Takes you to that session Tend Sends the lane a note. It reads Answer when the lane has asked something Start fresh Starts a new session on the job, when a lane handed off or closed x Takes the lane off and puts it back where it was Move a step: Drag it. The arrow in the gap turns blue where it'll land. A step that's running or finished stays put, and a step can't change lanes. From the keyboard, press the step and use the up and down buttons. Add a step: Press the + at the end, or the one that shows between two steps. Remove a step: Press the step, then the trash can. In a narrow panel each lane is an up-and-down list, the same as on its own Work tab. The bar above the pergola's prompt has a row for each lane, with its name and where it stands. Open is always there and brings up the Pergola page. When a lane asks something, Answer opens its card with the box ready. When one is stopped on a question in its own session, Go to takes you there. The? opens this page."
+"text": "Every card has the same two lines in the same place, and nothing on it moves when they change: Label What it says Win What somebody gets once this works, and whether the work is still on it Now Where Claude says it stands, in a few words. A lane with a question shows Asks here instead The folder beside the name is where the work is, even when the session was opened somewhere else. Below that is the lane's own line of moves and checks, with the same buttons it has on its Work tab. Start, Done and Continue stay away while Claude is working, and while an agent it left in the background is. Button What it does Open Takes you to that session Tend Sends the lane a note. It reads Answer when the lane has asked something Start fresh Starts a new session on the job, when a lane handed off or closed x Takes the lane off and puts it back where it was Rename a lane: Double-click its name, type another and press Enter. F2 does it from the keyboard. Leave it empty to go back to the session's own name. Move a step: Drag it. The arrow in the gap turns blue where it'll land. A step that's running or finished stays put, and a step can't change lanes. From the keyboard, press the step and use the up and down buttons. Add a step: Press the + at the end, or the one that shows between two steps. Remove a step: Press the step, then the trash can. See what a step did: Hover or press a step with an i on it. A finished one says what it did, like the worktree it made. A skipped one has a dashed amber edge and says why. A lane whose session you closed stays, so you can open it or start it fresh. Delete or archive the session and its lane comes off by itself, unless it handed off. In a narrow panel each lane is an up-and-down list, the same as on its own Work tab, and the ways to tend it are a menu."
+},
+{
+"url": "trellis/pergola#follow-the-win",
+"plugin": "Trellis",
+"page": "The Pergola",
+"heading": "Follow the Win",
+"text": "The win is what's different for somebody once the work is done, like No name is readable in a shared screenshot. It isn't the task. You rarely have it right in your first message. Each decision you make and each bit of pushback says more about who really decides and what they'd call won, so the win moves with you. Mark What it means On track The work serves the win Updated Something you said moved the win Iffy You pushed back and it isn't settled, or the work drifted Hover the mark for a few words on why. Reading the win takes one small Haiku call for each message you send a lane, and none for the turns in between. Turn off Follow each lane's win under /config to go without. What It Costs has the numbers. Then the card shows the win only when the lane's Claude says one."
+},
+{
+"url": "trellis/pergola#catch-up",
+"plugin": "Trellis",
+"page": "The Pergola",
+"heading": "Catch Up",
+"text": "Press More on a card for what happened while you were away. Each update is a headline with a few short bullets, and the mark in front says what kind it is. Mark What it means Star A checkpoint. Claude stopped to say how things stand, or something shipped Flag It hit a snag Check Something went well Dot A work step The buttons beside the list pick which kinds it shows, with a count on each. Work steps start out hidden. Turn every button off and you see it all. A push shows up in the words of its commit message, whichever host the repo is on. The marks come from the words in each update and cost nothing. One that isn't clear gets a dot. The whole of what Claude wrote stays in its own session. A lane's Claude doesn't always say where it stands, and then Now shows what it's running. To have Haiku fill that in, turn on Sum up what lanes are doing under /config. It makes at most one small call a minute for each job, and it's off until you turn it on."
+},
+{
+"url": "trellis/pergola#the-pergola-s-bar",
+"plugin": "Trellis",
+"page": "The Pergola",
+"heading": "The Pergola's Bar",
+"text": "The bar above the pergola's prompt has a row for each lane, with its name and a few words on what it's doing or waiting for. Open is always there and brings up the Pergola page. When a lane asks something, Answer opens its card with the box ready. When one is stopped on a question in its own session, Go to takes you there. The? opens this page."
 },
 {
 "url": "trellis/pergola#tend-a-lane",
 "plugin": "Trellis",
 "page": "The Pergola",
 "heading": "Tend a Lane",
-"text": "Tell the pergola's Claude what's going on in your own words and it picks what to do. Or press Tend and pick for yourself. A note holds 600 characters, and the box counts down once you're close. Kind What the lane gets Answer What it asked for Encourage Something true it can use when it doubts itself, or did well Ask \"Do you know what went wrong?\" Bonk A light nudge for a silly slip Strike The rule it knew and broke. The third one hands the job to a fresh lane Side quest A job near what it already knows. It sends a Sonnet and keeps going Hand off It writes the work up and stops Lanes speak up when they're blocked, done, changing the plan or touching another lane's work. They stay quiet the rest of the time. Only the pergola's Claude sees the strikes. A lane can say that's not how it went, and the pergola can take one back. They clear when the job is done."
+"text": "A lane does better work for somebody who leads it well. Why It Works This Way says why most of these aren't corrections. Tell the pergola's Claude what's going on in your own words and it picks what to do. Or press Tend and pick for yourself. A note holds 600 characters, and the box counts down once you're close. Kind What the lane gets Answer What it asked for Encourage Something true it can use when it doubts itself, or did well Ask \"Do you know what went wrong?\" Bonk A light nudge for a silly slip Strike The rule it knew and broke. The third one hands the job to a fresh lane Side quest A job near what it already knows. It sends a Sonnet and keeps going Hand off It writes the work up and stops Lanes tell the pergola's Claude when they're blocked, done, changing the plan or touching another lane's work. Everything else they say is under More, on its card. Only the pergola's Claude sees the strikes. A lane can say that's not how it went, and the pergola can take one back. They clear when the job is done."
 },
 {
 "url": "trellis/pergola#hand-off",
@@ -949,14 +984,14 @@
 "plugin": "Trellis",
 "page": "Pieces",
 "heading": "Splitting the Work",
-"text": "In the Work box, write the first part, then press Lanes to pick which lanes it touches. Press Add lane to line it up as a piece, and repeat for each part. When they're all lined up, press Start lanes. Lane Usually covers Define Tickets, specs and decisions UX Design tokens, styles, copy and icons Frontend Components, pages and client code Backend Services, APIs and jobs Data Schema, migrations and queries Infra/DevOps CI, containers and deploy config Tests/QA Tests, fixtures and QA plans Docs READMEs, guides and reference docs Trellis places each file in one lane by its path, and a repo can set its own. See Commands and Files."
+"text": "In the Work box, write the first part, then press Lanes to pick which lanes it touches. Press Add lane to line it up as a piece, and repeat for each part. When they're all lined up, press Start lanes. With only one lined up, there's nothing to split, so it runs in the conversation like any other work. Lane Usually covers Define Tickets, specs and decisions UX Design tokens, styles, copy and icons Frontend Components, pages and client code Backend Services, APIs and jobs Data Schema, migrations and queries Infra/DevOps CI, containers and deploy config Tests/QA Tests, fixtures and QA plans Docs READMEs, guides and reference docs Trellis places each file in one lane by its path, and a repo can set its own. See Commands and Files."
 },
 {
 "url": "trellis/pieces#reading-the-queue",
 "plugin": "Trellis",
 "page": "Pieces",
 "heading": "Reading the Queue",
-"text": "With pieces running, the top card reads Pieces and counts what each is doing. Each piece gets a lettered row in the queue, with its lanes and prompt under the name and its own steps tucked in beneath it. The main line sits at the bottom under Then. A piece's status says why it's in the state it's in: Running: Its agent is working. Waits on A: It starts once A is in because they share a lane. Waiting on you: It stopped where you told it to, and its report says how far it got. Press Continue on the row, or on the top card to continue every held piece at once. Near your limit: Its next check wouldn't fit in what's left of your plan's limit alongside the other pieces. Press Continue to run it anyway, or once the limit resets. Only with Quota installed. Failed: Its agent hit an error. Press Retry. The hand button on a piece that hasn't started is Pause before, the same as on a step: the piece waits for you before its agent starts. The trash button removes a waiting piece along with its steps. When a piece's check finds something it can't fix, the piece stops in front of its next move and shows Waiting on you, with the finding in its report. Continue on a piece runs that move anyway. To have the finding fixed first, add a Fix above that move and the check again under it, then press Continue."
+"text": "With pieces running, the top card reads Pieces and counts what each is doing. Each piece gets a lettered row in the queue, with its lanes and prompt under the name and its own steps tucked in beneath it. The main line sits at the bottom under Then. A piece's status says why it's in the state it's in: Running: Its agent is working. The line under its name says what it's doing now and when it was last heard from, and so does the bar above the prompt. Waits on A: It starts once A is in because they share a lane. Waiting on you: It stopped where you told it to, and its report says how far it got. Press Continue on the row, or on the top card to continue every held piece at once. Near your limit: Its next check wouldn't fit in what's left of your plan's limit alongside the other pieces. Press Continue to run it anyway, or once the limit resets. Only with Quota installed. Failed: Its agent hit an error. Press Retry. The hand button on a piece that hasn't started is Pause before, the same as on a step: the piece waits for you before its agent starts. The trash button removes a waiting piece along with its steps. Steps lined up before the work, like New worktree, run first. The pieces start once those are done, and each one hears what they did. If one doesn't go through, the pieces wait for you. When a piece's check finds something it can't fix, the piece stops in front of its next move and shows Waiting on you, with the finding in its report. Continue on a piece runs that move anyway. To have the finding fixed first, add a Fix above that move and the check again under it, then press Continue."
 },
 {
 "url": "trellis/pieces#giving-a-piece-its-own-steps",
@@ -984,7 +1019,7 @@
 "plugin": "Trellis",
 "page": "Commands and Files",
 "heading": "Commands",
-"text": "Command What it does /trellis Opens the app, or in a terminal prints where the line stands /trellis checks, montage, toolkits, steps, tones Opens that tab. checks is the Work tab /trellis done Finishes the work, or the step that's open /trellis run Starts the line now, or continues after a pause or a failure /trellis add <prompt or /command> Adds a check at the end of the line. /trellis:commit and /trellis:open-pr go in as moves /trellis suggested Adds the Pick reviews check /trellis pipeline Adds the Pipeline check /trellis suggest on, /trellis suggest off Shows or hides due passes in the status line /trellis skill <name>: <what it does> Drafts a new skill /trellis tag <skill> <toolkit> Adds a skill to a toolkit /trellis attach Attaches this branch's montage to its pull request /trellis:montage [scope] Creates a montage, of a flow, ticket or commit range when you name one /trellis:commit Commits the work in your voice /trellis:open-pr Opens a pull request or merge request /trellis:pr-status Says where it stands /trellis:handoff Leaves the work ready for another session to pick up /pergola, /pergola off Makes this session the pergola, or lets its lanes go In plain words, trellis passes runs every pass that's due, and trellis passes a11y and security runs the ones you name."
+"text": "Command What it does /trellis Opens the app, or in a terminal prints where the line stands /trellis on Turns Trellis on without opening a tab /trellis checks, montage, toolkits, steps, tones Opens that tab. checks is the Work tab /trellis done Finishes the work, or the step that's open /trellis run Starts the line now, or continues after a pause or a failure /trellis add <prompt or /command> Adds a check at the end of the line. /trellis:commit and /trellis:open-pr go in as moves /trellis suggested Adds the Pick reviews check /trellis pipeline Adds the Pipeline check /trellis suggest on, /trellis suggest off Shows or hides due passes in the status line /trellis skill <name>: <what it does> Drafts a new skill /trellis tag <skill> <toolkit> Adds a skill to a toolkit, and makes the toolkit if there isn't one /trellis attach Attaches this branch's montage to its pull request /trellis:montage [scope] Creates a montage, of a flow, ticket or commit range when you name one /trellis:commit Commits the work in your voice /trellis:open-pr Opens a pull request or merge request /trellis:pr-status Says where it stands /trellis:handoff Leaves the work ready for another session to pick up /pergola, /pergola off Makes this session the pergola, or lets its lanes go In plain words, trellis passes runs every pass that's due, and trellis passes a11y and security runs the ones you name."
 },
 {
 "url": "trellis/reference#claude-s-tools",
@@ -998,35 +1033,84 @@
 "plugin": "Trellis",
 "page": "Commands and Files",
 "heading": "Configuration",
-"text": "On in every session, in the plugin settings under /config, opens the app as each session starts. With the setting off, the app waits for /trellis."
+"text": "On in every session, in the plugin settings under /config, turns Trellis on as each session starts, so its bar and tools are there without /trellis. With the setting off, it waits for /trellis. Follow each lane's win, under /config, is on until you turn it off. It has Haiku read whether the win moved, with one small call for each message you send a lane. Sum up what lanes are doing, in the same place, has Haiku write each job's row on the pergola. It makes at most one small call a minute for each job. It's off by default, and then the rows cost nothing."
 },
 {
 "url": "trellis/reference#how-a-repo-works",
 "plugin": "Trellis",
 "page": "Commands and Files",
 "heading": "How a Repo Works",
-"text": "Install Trellis once and it works in every repo you open, with nothing added to any of them. A repo that works differently says so in a.trellis.json at its root, and only what's different: { \"merge\": \"Safe any time. Releasing is its own step.\", \"line\": [\"housekeeping\", \"gates\", \"commit\", \"push\"], \"proof\": \"pipeline\", \"pergola\": \"The server goes out before its apps.\" } Setting What it does Without it line The steps lined up when Trellis turns on. Each is a toolkit step's id, toolkit:id when two share one, or a slash command. A slash command, or a step from a toolkit in the repo, waits for you before it runs Nothing is lined up proof pipeline waits for the pipeline after the last step that pushes local merge What a merge costs here, told to the pergola and to the lanes in this repo Nothing is said pergola Anything else they should know Nothing is said The Pipeline check asks GitHub through gh, or GitLab through glab, until the commit's checks finish. Waiting costs no tokens. When one fails, the line stops there with its name and link, and Claude reads the log and fixes it without pushing. Once the fix is pushed, press Retry to look again."
+"text": "Install Trellis once and it works in every repo you open, with nothing added to any of them. A repo that works differently says so in a.trellis.json at its root, and only what's different: { \"merge\": \"Safe any time. Releasing is its own step.\", \"line\": [\"housekeeping\", \"gates\", \"commit\", \"push\"], \"proof\": \"pipeline\", \"pergola\": \"The server goes out before its apps.\" } Setting What it does Without it line The steps lined up when Trellis turns on. Each is a toolkit step's id, toolkit:id when two share one, or a slash command. A slash command, or a step from a toolkit in the repo, waits for you before it runs. The first 12 count Nothing is lined up proof pipeline waits for the pipeline after the last step that pushes local merge What a merge costs here, told to the pergola and to the lanes in this repo Nothing is said pergola Anything else they should know Nothing is said The Pipeline check asks GitHub through gh, or GitLab through glab, until the commit's checks finish. Waiting costs no tokens. When one fails, the line stops there with its name and link, and Claude reads the log and fixes it without pushing. Once the fix is pushed, press Retry to look again."
 },
 {
 "url": "trellis/reference#lanes",
 "plugin": "Trellis",
 "page": "Commands and Files",
 "heading": "Lanes",
-"text": "Every file is in one lane or none, and Trellis goes by its path. The rules it ships with only cover what's true in any repo: a.tf file is Infra, a.sql file is Data, and anything in tests/ is a test. A type that could be anything, like a.js file outside a telling folder, has no lane. Your repo can settle the rest in a.trellis.json at its root, replacing the usual answer: { \"lanes\": { \"backend\": [\"*.js\", \"server/\"], \"frontend\": [\"server/admin/\"], \"none\": [\"legacy/\"] }, \"suggests\": { \"data\": [\"security\", \"durability\"] } } Write What it does A path, like server/ or src/**/*.gen.ts Settles every file it matches. When two match, the more specific one wins A bare type, like *.js Says what that type is in your repo. Tests stay tests, and installed packages stay out of it none Gives a file no lane suggests Changes the passes a lane suggests The lanes are define, ux, frontend, backend, data, infra, tests and docs. Globs take * and **. If something in the file can't be used, Trellis tells you once and uses the rest. An edit counts from the next turn."
+"text": "Every file is in one lane or none, and Trellis goes by its path. The rules it ships with only cover what's true in any repo: a.tf file is Infra, a.sql file is Data, and anything in tests/ is a test. A type that could be anything, like a.js file outside a telling folder, has no lane. Your repo can settle the rest in a.trellis.json at its root, replacing the usual answer: { \"lanes\": { \"backend\": [\"*.js\", \"server/\"], \"frontend\": [\"server/admin/\"], \"none\": [\"legacy/\"] }, \"suggests\": { \"data\": [\"security\", \"durability\"] } } Write What it does A path, like server/ or src/**/*.gen.ts Settles every file it matches. When two match, the more specific one wins A bare type, like *.js Says what that type is in your repo. Tests stay tests, and installed packages stay out of it none Gives a file no lane suggests Changes the steps a lane suggests, by their ids in a toolkit The lanes are define, ux, frontend, backend, data, infra, tests and docs. Globs take * and **. If something in the file can't be used, a misspelled setting included, Trellis tells you once and uses the rest. An edit counts from the next turn."
 },
 {
 "url": "trellis/reference#where-files-live",
 "plugin": "Trellis",
 "page": "Commands and Files",
 "heading": "Where Files Live",
-"text": "Everything Trellis keeps is under ~/.claude/trellis/ ( %USERPROFILE%\\.claude\\trellis\\ on Windows), never in your repo. Your own tones are the exception: they live in ~/.claude/tones/, next to Shears. What Where How long Montage records montages/<key>.json Until you delete the montage or its branch is gone Montage PDF, GIF and video montages/<key>.pdf,.gif,.mp4 The newest 10 PDFs, with their GIF and video Screenshots scratch/<key>-<session>/ 3 days, long enough for a scrub to rebuild Who runs each pass steps/<name>/ Kept Your toolkits toolkits/<id>.json Kept Status line setting prefs.json Kept"
+"text": "Everything Trellis keeps is under ~/.claude/trellis/ ( %USERPROFILE%\\.claude\\trellis\\ on Windows), never in your repo. There are two exceptions: your own tones live in ~/.claude/tones/, where Shears reads them, and a toolkit you copy to a repo lives there. What Where How long Montage records montages/<key>.json Until you delete the montage or its branch is gone Montage PDF, GIF and video montages/<key>.pdf,.gif,.mp4 The newest 10 PDFs, with their GIF and video Screenshots scratch/<key>-<session>/ 3 days, long enough for a scrub to rebuild Who runs each pass steps/<name>/ Kept Your toolkits toolkits/<id>.json Kept How each skill is sorted skill-index.json Until the skill's description changes Handoffs handoffs/ 60 days Each session's line lines/<session>.json 30 days after it last changed Status line setting prefs.json Kept"
 },
 {
 "url": "trellis/reference#under-the-hood",
 "plugin": "Trellis",
 "page": "Commands and Files",
 "heading": "Under the Hood",
-"text": "The app is a small Node server that listens on 127.0.0.1 only and stops when the session ends. The page opens with a one-time token that becomes a cookie before anything loads, and it runs only its own scripts and styles. PDFs, GIFs, video and scrubbing all use the Chrome or Edge you already have. The plugin's ARCHITECTURE.md covers the rest, and its AGENTS.md collects the patterns worth borrowing for your own projects."
+"text": "The app is a small Node server that listens on 127.0.0.1 only and stops when the session ends. The page opens with the session's token, which becomes a cookie before anything loads, and it runs only its own scripts and styles. PDFs, GIFs, video and scrubbing all use the Chrome or Edge you already have. The plugin's ARCHITECTURE.md covers the rest, and its AGENTS.md collects the patterns worth borrowing for your own projects."
+},
+{
+"url": "trellis/tokens",
+"plugin": "Trellis",
+"page": "What It Costs",
+"heading": "What It Costs",
+"text": "Trellis keeps about 1,600 tokens in a conversation when everything is on. In real sessions that fit a 200k context, all of Trellis came to about 1.5% of what they used."
+},
+{
+"url": "trellis/tokens#put-another-way",
+"plugin": "Trellis",
+"page": "What It Costs",
+"heading": "Put Another Way",
+"text": "If Claude worked a 40-hour week for you, Trellis would be a little over half an hour of it. Following the win on every lane would be about two minutes. It's a slice of what you use, so it's the same slice on any plan. A bigger plan only makes the same work a smaller part of your limit: Plan Work that fills Pro's limit Trellis's part of your limit Pro All of it About 1.5% Max A fifth of yours About 0.3% Ultra A tenth of your week About 0.15% Anthropic doesn't say how many tokens a limit holds, so these go by how the plans compare: Max is five times Pro, and Ultra is ten times Pro each week. What Trellis keeps in a conversation doesn't grow with it. The more there is around it, the smaller its share: How big the conversation got Trellis's share Under 100k tokens About 2% 100k to 150k 1.7% 150k to 200k 1.3% 200k to 400k 1.2% 400k to 1M 0.5%"
+},
+{
+"url": "trellis/tokens#what-uses-tokens",
+"plugin": "Trellis",
+"page": "What It Costs",
+"heading": "What Uses Tokens",
+"text": "What Tokens When Installed and not open None we could measure Until you run /trellis Open About 700 Once. It stays in the conversation Steps lined up About 430 Once, and again only if you change the line Being a lane About 460 Once Being the pergola About 820 Once, in that session only Following the win About 2,250, on Haiku Each message you send a lane Asking if the work is finished One short turn on your model Only when steps are waiting and Claude didn't say Checking a montage screenshot One small Haiku call Each screenshot Naming a session called Trellis One small Haiku call Once Sorting your skills for the Toolkits tab One small Haiku call When you add new ones What stays in the conversation is cached with everything else in it, so Claude reads it at the cached price after the first time. Haiku is the only model Trellis calls by itself. Turn off Follow each lane's win under /config and lanes make no calls for it."
+},
+{
+"url": "trellis/tokens#the-checks-you-line-up",
+"plugin": "Trellis",
+"page": "What It Costs",
+"heading": "The Checks You Line Up",
+"text": "A check runs as a turn in your session, on your model. It costs what it would if you typed it yourself, and a security review of a big change is real work. This is the part that adds up, and you're the one who picks it. See them first: Press Show me the list first on Pick reviews, and it stops before anything runs. Drop what you don't need: Any waiting step comes off with the trash can. Stay inside your limit: With Quota installed, the line pauses before a step that would run past it. Pieces are background agents, so each one costs what an agent costs."
+},
+{
+"url": "trellis/tokens#what-costs-nothing",
+"plugin": "Trellis",
+"page": "What It Costs",
+"heading": "What Costs Nothing",
+"text": "Watching lanes on the pergola, all four of them, all day Where each lane stands, and the checkpoint, snag and check marks What shipped, which comes from git Knowing the code changed and housekeeping has to run again Working out which folder and which reviews the work calls for Montage PDFs, GIFs and videos, and blurring what's private in them"
+},
+{
+"url": "trellis/tokens#it-stays-out-of-your-work",
+"plugin": "Trellis",
+"page": "What It Costs",
+"heading": "It Stays Out of Your Work",
+"text": "It's off in every session until you run /trellis, unless you ask for it everywhere. It adds no files to your repo. You keep working the way you do. Nothing has to be started from Trellis, and a session you bring in halfway carries on where it was. It only stops you for something you'd decide yourself, such as a commit, a problem a review found or a question from Claude."
+},
+{
+"url": "trellis/tokens#how-we-measured",
+"plugin": "Trellis",
+"page": "What It Costs",
+"heading": "How We Measured",
+"text": "Measured in December 2026 with Claude Code 2.1.358. The token counts come from Claude Code's own usage numbers. We ran the same short session with Trellis missing, installed, open, with steps lined up and as a lane, and compared what each one started a turn with. Repeat runs landed within ten tokens of each other. The share comes from 203 real sessions on Opus, Sonnet and Haiku, subagents included. They're one heavy user's, and 150 of them went past 200k tokens, so the numbers up top use only the 53 that didn't. All 203 together came to 0.65%. We took what each one used, added everything above as if it had been a lane from start to finish, and weighed both by API prices. Nine out of ten of those 53 came in at 2.3% or less, and the smallest session was the highest, at 3.1%. Checks you line up aren't in it, since those are yours. Neither is the odd turn asking if the work is finished, nor the short updates a lane writes as it goes, since Claude talks while it works anyway."
 },
 {
 "url": "trellis/tones",
@@ -1061,7 +1145,7 @@
 "plugin": "Trellis",
 "page": "Tones",
 "heading": "Making a Tone",
-"text": "Press New tone, or press a tone's copy button to start from it. To change a built-in, press Edit on it. Because a tone only keeps what it changes, any field you leave blank inherits from the tone it starts from. The greyed text in a blank field shows what it inherits. When the tone underneath gets an update, yours picks it up. Field What it sets Name and Use it for What the tone is called and the one line shown under Apply tone Starts from The tone it inherits from Who's reading What the reader already knows. Anything they know gets cut, anything they're missing gets explained Who's talking to them Who the text speaks as, which sets how direct, warm or formal it sounds What it's doing The job: answer, report, explain, teach, give steps, or make a case How sure it sounds How to handle what isn't certain What kind of document A status update, a how-to, a reference page, a decision or a lesson How sentences connect Clipped and standalone, or relaxed and joined Rules Hard lines the tone never crosses, one per line Leaves alone Patterns this tone lets through, like punctuation tics in a tone for team chat Words it keeps Words the scrub would otherwise take out, one per line Stitch with GPT by default Whether the tone always stitches with GPT, here and from /shears:tone The six voice fields, the rules and the word list each have a? that explains them with an example. Press Save, and the tone lands in ~/.claude/tones/, where /shears:tone finds it too."
+"text": "Press New tone, or press a tone's copy button to start from it. To change a built-in, press Edit on it. Because a tone only keeps what it changes, any field you leave blank inherits from the tone it starts from. The greyed text in a blank field shows what it inherits. Rules and words are each one list, so writing any of your own replaces the whole list. When the tone underneath gets an update, yours picks it up. Field What it sets Name and Use it for What the tone is called and the one line shown under Apply tone Starts from The tone it inherits from Who's reading What the reader already knows. Anything they know gets cut, anything they're missing gets explained Who's talking to them Who the text speaks as, which sets how direct, warm or formal it sounds What it's doing The job: answer, report, explain, teach, give steps, or make a case How sure it sounds How to handle what isn't certain What kind of document A status update, a how-to, a reference page, a decision or a lesson How sentences connect Clipped and standalone, or relaxed and joined Rules Hard lines the tone never crosses, one per line Leaves alone Patterns this tone lets through, like punctuation tics in a tone for team chat Words it keeps as written Words the scrub would otherwise take out, one per line Stitch with GPT by default Whether the tone always stitches with GPT, here and from /shears:tone The six voice fields, the rules and the word list each have a? that explains them with an example. Press Save, and the tone lands in ~/.claude/tones/, where /shears:tone finds it too."
 },
 {
 "url": "trellis/toolkits",
@@ -1075,14 +1159,14 @@
 "plugin": "Trellis",
 "page": "Toolkits",
 "heading": "The Built-in Toolkits",
-"text": "Toolkit For What's in it Code Passes, gates, review and proof for any repo The five review passes, a tone pass, run the gates, code review, QA checklist, PR status, montage and explain, plus the moves: simplify, fix, new branch, new worktree, sync, commit, push and open PR Docs Keeping the docs in line with the code Refresh docs from the diff, check docs match the code, tone pass Plan Shaping the work before starting it Plan it, premortem, ticket check Research Reading before you build Look into, compare, map the repo"
+"text": "Toolkit For What's in it Code Passes, gates, review and proof for any repo The five review passes, pick reviews, a tone pass, run the gates, code review, QA checklist, pipeline, PR status, montage and explain, plus the moves: simplify, fix, new branch, new worktree, sync, commit, push, open PR and hand off Docs Keeping the docs in line with the code Refresh docs from the diff, check docs match the code, tone pass, hand off Plan Shaping the work before starting it Plan it, premortem, ticket check, hand off Research Reading before you build Look into, compare, map the repo, hand off With Shears installed there's one more at the end, Library. Trellis fills it with every pass it knows, the ones your work calls for first. You can run what's in it, but there's nothing to change."
 },
 {
 "url": "trellis/toolkits#looking-at-a-toolkit",
 "plugin": "Trellis",
 "page": "Toolkits",
 "heading": "Looking at a Toolkit",
-"text": "Pick a toolkit at the top of the tab. Its card shows where it comes from, what it's for, and the file it lives in. View file shows that file as it sits on disk. Each row has three controls: Run: Sends it to Claude right now as work. A row with a {blank} says Fill in instead, and drops into your prompt box to fill in before sending. Default: A starred row is part of the toolkit's starter set. Press it to add or drop that row. Trash: Removes it from the toolkit. Add defaults on the Work tab lines up the starter set of the toolkit you picked here, or the first one when you haven't picked. The field at the bottom adds a check: a /command, or a prompt with {blanks} in it. To make it a move, set its kind in the toolkit's file."
+"text": "Pick a toolkit at the top of the tab. Its card shows where it comes from, what it's for, and the file it lives in. View file shows that file as it sits on disk. Each row has three controls: Run: Sends it to Claude right now as work. A row with a {blank} says Fill in instead, and drops into your prompt box to fill in before sending. Default: A starred row is part of the toolkit's starter set. Press it to add or drop that row. Trash: Removes it from the toolkit. Add defaults on the Work tab lines up the starter set of the toolkit you picked here, or the first one that has a starter set when you haven't picked. The field at the bottom adds a check: a /command, or a prompt with {blanks} in it. To make it a move, set its kind in the toolkit's file."
 },
 {
 "url": "trellis/toolkits#shelves",
@@ -1096,20 +1180,90 @@
 "plugin": "Trellis",
 "page": "Toolkits",
 "heading": "Skills and Commands",
-"text": "Below the toolkit is every skill and slash command in your session, sorted into groups like Passes and reviews, Tests and QA, Build and ship and Writing and voice. When three or more come from the same plugin, they fold under the plugin's name. Search: Filters by name and description. Lane filter: Shows only what fits a lane, like Backend or UX. Add: Puts that skill into the picked toolkit. In Code means it's already there. Trellis sorts a skill by its name and description. Anything the words can't place goes to Haiku once, in the background, and the answer is kept."
+"text": "Below the toolkit is every skill and slash command in your session, sorted into groups like Passes and reviews, Tests and QA, Build and ship and Writing and voice. When three or more in a group come from the same plugin, they fold under the plugin's name. Search: Filters by name and description. Lane filter: Shows only what fits a lane, like Backend or UX. Add: Puts that skill into the picked toolkit. In Code means it's already there. Trellis sorts a skill by its name and description. Anything the words can't place goes to Haiku once, in the background, and the answer is kept."
 },
 {
 "url": "trellis/toolkits#create",
 "plugin": "Trellis",
 "page": "Toolkits",
 "heading": "Create",
-"text": "New toolkit: Name it and press Create toolkit. It lands on your Personal shelf, empty and ready to fill. New skill: Write name: what it should do and press Create skill. Claude writes the skill, using your existing skills as the pattern, and adds it to the picked toolkit. You can also ask from the prompt: /trellis tag code-review Code adds a skill to a toolkit, and /trellis skill <name>: <what it does> drafts a new one."
+"text": "New toolkit: Name it and press Create toolkit. It lands on your Personal shelf, empty and ready to fill. A name that's already taken is turned away, since an empty toolkit would hide the one you have. New skill: Write name: what it should do and press Create skill. Claude writes the skill, using your existing skills as the pattern, and adds it to the picked toolkit. You can also ask from the prompt: /trellis tag code-review Code adds a skill to a toolkit, making the toolkit if there isn't one, and /trellis skill <name>: <what it does> drafts a new one."
 },
 {
 "url": "trellis/toolkits#the-toolkit-file",
 "plugin": "Trellis",
 "page": "Toolkits",
 "heading": "The Toolkit File",
-"text": "A toolkit is one JSON file whose moves list holds moves and checks alike. Each entry is a check unless it says \"kind\": \"move\". { \"id\": \"code\", \"label\": \"Code\", \"about\": \"Gates, review and proof for any repo\", \"moves\": [ { \"id\": \"gates\", \"label\": \"Run the gates\", \"group\": \"Review\", \"run\": \"Run lint, the tests and the build. Report failures only.\" }, { \"id\": \"branch\", \"label\": \"New branch\", \"kind\": \"move\", \"at\": \"before\", \"group\": \"Git\", \"run\": \"Create a branch for the work and switch to it.\" }, { \"id\": \"fix\", \"label\": \"Fix\", \"kind\": \"move\", \"group\": \"Change\", \"run\": \"Fix this: {problem}. Find the cause first.\" }, { \"id\": \"commit\", \"label\": \"Commit\", \"kind\": \"move\", \"group\": \"Git\", \"pause\": true, \"wants\": [\"gates\"], \"run\": \"/trellis:commit\" } ], \"checks\": [\"gates\"], \"groups\": [\"Review\", \"Change\", \"Git\"] } On each entry: Field What it does run The prompt or /command it sends. {blanks} get filled in on the row kind \"move\" for something that just does its thing, like a fix or a commit. Leave it out for a check, which ends with a verdict at \"before\" runs a move ahead of the work wants The ids of the checks offered in front of this move group The heading it sits under in the add sheet icon The icon it wears, by name or as one emoji. Leave it out and a check wears its number pause true puts it in the queue with Pause before already on The steps Trellis ships already have icons. For your own, icon takes an emoji like \"🧪\" or one of these names: accessibility, security, acceptance, durability, housekeeping, gates, tone, qa, explain, book, film, search, flag, star, file, note, image, ticket, branch, commit, share, broom, pencil. On the toolkit itself, checks lists the ids Add defaults lines up, and groups sets the order of the headings."
+"text": "A toolkit is one JSON file whose moves list holds moves and checks alike. Each entry is a check unless it says \"kind\": \"move\". { \"id\": \"code\", \"label\": \"Code\", \"about\": \"Gates, review and proof for any repo\", \"moves\": [ { \"id\": \"gates\", \"label\": \"Run the gates\", \"group\": \"Review\", \"run\": \"Run lint, the tests and the build. Report failures only.\" }, { \"id\": \"branch\", \"label\": \"New branch\", \"kind\": \"move\", \"at\": \"before\", \"group\": \"Git\", \"run\": \"Create a branch for the work and switch to it.\" }, { \"id\": \"fix\", \"label\": \"Fix\", \"kind\": \"move\", \"group\": \"Change\", \"run\": \"Fix this: {problem}. Find the cause first.\" }, { \"id\": \"commit\", \"label\": \"Commit\", \"kind\": \"move\", \"group\": \"Git\", \"pause\": true, \"wants\": [\"gates\"], \"run\": \"/trellis:commit\" } ], \"checks\": [\"gates\"], \"groups\": [\"Review\", \"Change\", \"Git\"] } On each entry: Field What it does run The prompt or /command it sends. {blanks} get filled in on the row kind \"move\" for something that just does its thing, like a fix or a commit. Leave it out for a check, which ends with a verdict at \"before\" runs a move ahead of the work wants The ids of the checks offered in front of this move group The heading it sits under in the add sheet icon The icon it wears, by name or as one emoji. Leave it out and a check wears its number pause true puts it in the queue with Pause before already on The steps Trellis ships already have icons. For your own, icon takes an emoji like \"🧪\" or one of these names: accessibility, security, acceptance, durability, housekeeping, gates, tone, qa, explain, book, film, search, flag, star, file, note, image, ticket, branch, commit, share, refresh, broom, pencil. On the toolkit itself, checks lists the ids Add defaults lines up, and groups sets the order of the headings."
+},
+{
+"url": "trellis/why",
+"plugin": "Trellis",
+"page": "Why It Works This Way",
+"heading": "Why It Works This Way",
+"text": "Trellis is for managing work you're part of. You still drive."
+},
+{
+"url": "trellis/why#a-tool-for-managing",
+"plugin": "Trellis",
+"page": "Why It Works This Way",
+"heading": "A Tool for Managing",
+"text": "AI can do a lot of the work. It can't replace you. Somebody still has to know what's worth doing, notice when it's going wrong and decide when it's done. So Trellis has no autopilot. It lines the work up, shows you how it's going and stops where a decision is yours."
+},
+{
+"url": "trellis/why#a-cup-of-coffee",
+"plugin": "Trellis",
+"page": "Why It Works This Way",
+"heading": "A Cup of Coffee",
+"text": "A driving instructor sets a full cup of coffee in the cupholder before the test. Finish the drive without spilling it and you pass. There's no clipboard in your face. The student already took the course, and it's their drive. The instructor has a second set of pedals and hardly touches them. When the car drifts, a calm hand brings it back before it hits the curb. That's the pergola. Each lane drives itself. You have a brake and a bit of the wheel, and a good day is one where you didn't need them."
+},
+{
+"url": "trellis/why#why-only-four-lanes",
+"plugin": "Trellis",
+"page": "Why It Works This Way",
+"heading": "Why Only Four Lanes",
+"text": "Four is about as many as one person can really look after. You can know what each one is for, notice when one drifts and answer it with some thought. With twenty, you'd be watching a dashboard and hoping. The limit is there because you're supposed to be involved."
+},
+{
+"url": "trellis/why#why-you-tend-a-lane",
+"plugin": "Trellis",
+"page": "Why It Works This Way",
+"heading": "Why You Tend a Lane",
+"text": "A lane does better work under good leadership, the same as anybody. Barking at it doesn't change much. Clearing up what's unclear does, and so does telling it when it got something right. That's why most of what's under Tend isn't a correction: Encourage: For when it doubts itself, or did well. This one earns its place more than any other. Ask: It comes before correcting. Picture a busy restaurant on a Friday night. Somebody new gets an order wrong, and the manager sorts it out with the customer, then asks, \"Do you know what went wrong?\" They do. \"Perfect.\" Everybody gets back to work. A lane that can say what went wrong has already learned it. Bonk: A nudge for a silly slip. It's over right away and nobody has to get mad. Strike: For a rule it knew and broke. It's rare on purpose. The third strike hands the job to a fresh session. That isn't a punishment. A conversation that keeps going wrong is full of what went wrong, and a clean start with good notes beats a fourth argument. A lane can answer a strike, and one that was wrong gets taken back. A leader who can't be wrong isn't much of one."
+},
+{
+"url": "trellis/why#why-a-win-and-not-a-goal",
+"plugin": "Trellis",
+"page": "Why It Works This Way",
+"heading": "Why a Win and Not a Goal",
+"text": "A goal says what to build. A win says what's better for somebody once it's there, and work can meet every goal and still miss it. The win belongs to whoever really decides if it worked. That's often a step or two past the person asking: the teammate who'll use it, or the customer on the other end. Each time you push back or make a decision you get closer to that person, so the win gets sharper as you talk. It's also what the work gets judged by. When a lane wanders, the question is whether it still serves the win."
+},
+{
+"url": "trellis/why#why-it-s-so-quiet",
+"plugin": "Trellis",
+"page": "Why It Works This Way",
+"heading": "Why It's So Quiet",
+"text": "People can't read the way a model can. Four sessions talking at once is a wall of text, and the one line that mattered is somewhere in it. Detail goes down, never up.: The bar has a few words. A card has a line or two. More has short bullets. The session has everything. You see what you'd decide.: If Trellis can work something out, it does, and it doesn't ask. Nothing moves.: The same fact is in the same place on every card, so you can find it without reading. A pick shows its work.: When Trellis chooses the reviews, it says which ones, how each went and what it left out. You shouldn't have to take its word."
+},
+{
+"url": "trellis/why#bring-a-solution-with-it",
+"plugin": "Trellis",
+"page": "Why It Works This Way",
+"heading": "Bring a Solution With It",
+"text": "A lane that's stuck says what's stuck and what it would do about it. You can answer that in a word. A bare problem only moves the work to you. It goes the other way too. A lane that needs to stop says so and hands off, and it doesn't owe anybody an excuse. What matters is that the next one can pick it up."
+},
+{
+"url": "trellis/why#what-done-means",
+"plugin": "Trellis",
+"page": "Why It Works This Way",
+"heading": "What Done Means",
+"text": "Finished means you can trust it: the checks the job called for have run and nothing is left open that the lane could have closed itself. \"Are we good?\" gets \"Yep\", or \"Not yet\" and what's broken. The last step is still yours. A commit waits for you. Nothing on the pergola can approve a permission, because Claude can drive that page and could press the button for itself."
+},
+{
+"url": "trellis/why#why-it-uses-so-few-tokens",
+"plugin": "Trellis",
+"page": "Why It Works This Way",
+"heading": "Why It Uses So Few Tokens",
+"text": "A tool for managing work shouldn't cost much next to the work. If a script or git can answer, that's what gets asked. Small judgment calls go to Haiku. Your own model only runs for work you chose. What It Costs has the numbers."
 }
 ]

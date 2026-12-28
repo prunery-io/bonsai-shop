@@ -15,6 +15,8 @@ const { Refused } = rules
 const POLL_MS = 25_000
 // A session not heard from in this long has closed, or its computer slept
 const LOST_MS = 90_000
+// One whose request broke off without an answer was killed, unless it asks again by now
+const BROKE_MS = 15_000
 const EMPTY_MS = Number(process.env.TRELLIS_PERGOLA_EMPTY_MS) || 10 * 60_000
 const SWEEP_MS = Math.min(Number(process.env.TRELLIS_PERGOLA_SWEEP_MS) || 15_000, EMPTY_MS)
 const BODY_MAX = 4 * 1024 * 1024
@@ -119,7 +121,12 @@ const VERBS = {
     live.set(id, { poll: null, commands: [], status: 'idle', waitingFor: '', ...live.get(id), ...info, ...statusIn(body), seenAt: Date.now() })
     rules.refresh(board, info)
     changed()
-    return { role: board.pergola?.id === id ? 'pergola' : rules.laneOf(board, id) ? 'lane' : 'open', takeover: was ? { title: was.title } : null }
+    const lane = rules.laneOf(board, id)
+    return {
+      role: board.pergola?.id === id ? 'pergola' : lane ? 'lane' : 'open', takeover: was ? { title: was.title, win: was.win ?? '' } : null,
+      // A session that was closed and resumed gets back what its card said
+      card: lane?.line ? { doing: lane.line.doing?.main ?? null, updates: lane.line.updates ?? [] } : null,
+    }
   },
   // A session with no person at it asks before it joins, so scripts never show up here
   expected: (_, id) => ({ isExpected: rules.isExpected(board, id, Date.now()) }),
@@ -134,7 +141,7 @@ const VERBS = {
     Object.assign(s, statusIn(body))
     if (body.title) {
       s.title = rules.about({ id, title: body.title }).title
-      rules.refresh(board, { ...s, title: s.title })
+      rules.refresh(board, s)
     }
     const lane = rules.laneOf(board, id)
     if (lane && body.line) {
@@ -143,6 +150,7 @@ const VERBS = {
     }
     if (body.mode) s.mode = rules.about({ id, mode: body.mode }).mode
     if (lane && body.mode) lane.mode = s.mode
+    if (lane && body.workRoot) lane.workRoot = rules.about({ id, root: body.workRoot }).root
     if (lane && 'handoff' in body) handedOff(lane, body.handoff)
     if (body.home) rules.sat(board, id, body.home)
     changed()
@@ -186,6 +194,12 @@ const VERBS = {
     changed()
     return {}
   },
+  rename(body, id) {
+    mustBePergola(id)
+    rules.rename(board, String(body.lane), body.name, live.get(String(body.lane))?.title)
+    changed()
+    return {}
+  },
   // Every lane, or the one a name means
   look(body, id) {
     mustBePergola(id)
@@ -207,13 +221,14 @@ const VERBS = {
     const lane = rules.laneOf(board, id)
     if (!lane) throw new Refused("This session isn't under the pergola", 409)
     if (body.win) lane.win = words(body.win).slice(0, 200)
+    if (body.track) lane.track = { state: ['on', 'updated', 'iffy'].includes(body.track.state) ? body.track.state : 'on', why: words(body.track.why).slice(0, 80), at: Date.now() }
     const note = words(body.note)
     const to = String(body.to || '').trim()
     const other = to && to.toLowerCase() !== 'pergola' ? rules.laneNamed(board, to) : null
     let title = 'the pergola'
     let isAway = false
     if (note) {
-      const word = { type: 'word', from: lane.title || 'New session', note, needs: !!body.needs }
+      const word = { type: 'word', from: lane.title || rules.UNNAMED, note, needs: !!body.needs }
       if (other) {
         title = other.title
         if (!live.has(other.id)) throw new Refused(`${title} has closed`, 409)
@@ -248,7 +263,7 @@ const VERBS = {
     const was = here && takeOver(here)
     if (was) {
       here.title = was.title
-      command(here.id, { type: 'on', takeover: { title: was.title } })
+      command(here.id, { type: 'on', takeover: { title: was.title, win: was.win ?? '' } })
     }
     changed()
     return {}
@@ -286,7 +301,7 @@ function handedOff(lane, path) {
     return void speak(board.pergola.id, { type: 'fresh', lane: lane.id })
   }
   const parked = lane.leaving === 'strikes' ? ' It already had a fresh start, so it stops here for the person.' : ''
-  speak(board.pergola.id, { type: 'word', from: lane.title || 'New session', note: `Handed off, in ${lane.handoff}.${parked}`, needs: !!lane.leaving })
+  speak(board.pergola.id, { type: 'word', from: lane.title || rules.UNNAMED, note: `Handed off, in ${lane.handoff}.${parked}`, needs: !!lane.leaving })
 }
 
 function mustBePergola(id) {
@@ -328,6 +343,7 @@ function listen(id, { after, got, acks }, res) {
   if (got && rules.gotIt(board, id, got)) save()
   s.poll?.answer({ type: 'replaced' })
   s.seenAt = Date.now()
+  s.brokeAt = 0
   const poll = { after, acks: acks === true }
   const stop = () => {
     clearTimeout(poll.timer)
@@ -338,7 +354,10 @@ function listen(id, { after, got, acks }, res) {
     send(res, value)
   }
   poll.timer = setTimeout(() => poll.answer({ type: 'none' }), POLL_MS)
-  res.on('close', stop)
+  res.on('close', () => {
+    if (s.poll === poll && !res.writableEnded) s.brokeAt = Date.now()
+    stop()
+  })
   s.poll = poll
   deliver(id)
 }
@@ -385,9 +404,9 @@ setInterval(async () => {
   await stepAside()
   const now = Date.now()
   // The computer slept, or its clock moved. Nobody was late, and everyone gets a full turn to check in
-  if (Math.abs(now - sweptAt) > LOST_MS) for (const s of live.values()) s.seenAt = now
+  if (Math.abs(now - sweptAt) > LOST_MS) for (const s of live.values()) Object.assign(s, { seenAt: now, brokeAt: 0 })
   sweptAt = now
-  const lost = [...live.values()].filter(s => !s.poll && now - s.seenAt > LOST_MS)
+  const lost = [...live.values()].filter(s => !s.poll && (now - s.seenAt > LOST_MS || (s.brokeAt && now - s.brokeAt > BROKE_MS)))
   for (const s of lost) live.delete(s.id)
   const missing = rules.noShows(board, now)
   if (board.pergola) for (const m of missing) speak(board.pergola.id, { type: 'missing', ...m })

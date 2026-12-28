@@ -1,6 +1,6 @@
 {
   "name": "trellis",
-  "version": "0.3.3",
+  "version": "0.3.7",
   "description": "Work in steps: moves and checks lined up around the work, pieces that run side by side, and montages that prove it. Runs shears' passes and tones.",
   "author": {
     "name": "Prunery"
@@ -19,7 +19,19 @@
     "alwaysOn": {
       "type": "boolean",
       "title": "On in every session",
-      "description": "Open the app as each session starts. Off, it waits for /trellis.",
+      "description": "Turn Trellis on as each session starts. Off, it waits for /trellis.",
+      "default": false
+    },
+    "followWin": {
+      "type": "boolean",
+      "title": "Follow each lane's win",
+      "description": "Each time you say something in a lane, Haiku reads whether the win moved and whether the work is still on it. One small call for each message of yours, out of your plan. Off, a lane's card shows only the win its Claude says.",
+      "default": true
+    },
+    "sumUp": {
+      "type": "boolean",
+      "title": "Sum up what lanes are doing",
+      "description": "Haiku says where each job on the pergola stands, in a few words. At most one small call a minute for each job, out of your plan. Off, a job shows what Claude is running, which costs nothing.",
       "default": false
     }
   }

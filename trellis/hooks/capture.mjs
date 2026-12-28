@@ -35,7 +35,11 @@ function findSpots() {
   const VALUES = [
     /[^\s@<>()"',;:=]+@[^\s@<>()"',;:=]+\.[a-z]{2,}/gi,
     /(?:\+\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/g,
+    // The same outside North America, which always opens with a plus
+    /\+\d[\d\s().-]{7,16}\d\b/g,
     /\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]+)?|\b[A-Za-z0-9_]{32,}\b/g,
+    // Keys that say what they are by how they start
+    /\b(?:(?:sk|pk|rk|whsec|gh[opsu]|github_pat|glpat|xox[abeprs])[-_]|npm_|AKIA|ASIA|AIza|ya29\.)[\w-]{12,}/g,
   ]
   // A key and its value in free text, as JSON, a log line or a query string writes them:
   // "firstName": "Jane", owner=Jane, 'api_key': 'abc'. The value is group 3
@@ -47,91 +51,128 @@ function findSpots() {
   }
   const W = innerWidth
   const H = innerHeight
+  const MOST = 600
   const out = []
+  // Where the part being read shows on the page: a frame's own place in it, or all of it
+  let view = { x: 0, y: 0, left: 0, top: 0, right: W, bottom: H }
   const add = r => {
-    if (!r || r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > H || r.left > W) return
-    out.push({ x: Math.max(0, r.left - 2) / W, y: Math.max(0, r.top - 2) / H, w: (r.width + 4) / W, h: (r.height + 4) / H })
+    if (!r || r.width < 2 || r.height < 2) return
+    const left = Math.max(view.left, r.left + view.x - 2)
+    const top = Math.max(view.top, r.top + view.y - 2)
+    const right = Math.min(view.right, r.right + view.x + 2)
+    const bottom = Math.min(view.bottom, r.bottom + view.y + 2)
+    if (right <= left || bottom <= top) return
+    const has = (a, b) => a.left <= b.left && a.top <= b.top && a.right >= b.right && a.bottom >= b.bottom
+    const spot = { left, top, right, bottom }
+    // An email in a cell that's covered already needs no box of its own
+    if (out.some(o => has(o, spot))) return
+    for (let i = out.length - 1; i >= 0; i--) if (has(spot, out[i])) out.splice(i, 1)
+    out.push(spot)
   }
   const box = el => el && add(el.getBoundingClientRect())
 
-  document.querySelectorAll('input, textarea, select, [contenteditable="true"], [contenteditable=""]').forEach(el => {
-    const type = String(el.getAttribute('type') || '').toLowerCase()
-    if (type === 'hidden') return
-    const hints = [el.name, el.id, el.getAttribute('autocomplete'), el.getAttribute('placeholder'), el.getAttribute('aria-label'), ...[...(el.labels || [])].map(l => l.textContent)]
-    const value = String(('value' in el ? el.value : el.textContent) || '')
-    const keyed = [...value.matchAll(KEYED)].some(m => sensitive(m[2]))
-    if (['password', 'email', 'tel'].includes(type) || hints.some(sensitive) || keyed || VALUES.some(r => new RegExp(r.source, 'i').test(value))) box(el)
-  })
-  // A column whose header names a person or a secret: every cell under it
-  const columns = (heads, rows, cellsOf) => {
-    const cols = heads.map((h, i) => (sensitive(h.textContent) ? i : -1)).filter(i => i >= 0)
-    if (cols.length) rows.forEach(r => cols.forEach(i => box(cellsOf(r)[i])))
+  // One document's worth: the page, a frame in it, or a component's shadow root
+  const scan = root => {
+    root.querySelectorAll('input, textarea, select, [contenteditable="true"], [contenteditable=""]').forEach(el => {
+      const type = String(el.getAttribute('type') || '').toLowerCase()
+      if (type === 'hidden') return
+      const hints = [el.name, el.id, el.getAttribute('autocomplete'), el.getAttribute('placeholder'), el.getAttribute('aria-label'), ...[...(el.labels || [])].map(l => l.textContent)]
+      const value = String(('value' in el ? el.value : el.textContent) || '')
+      const keyed = [...value.matchAll(KEYED)].some(m => sensitive(m[2]))
+      if (['password', 'email', 'tel'].includes(type) || hints.some(sensitive) || keyed || VALUES.some(r => new RegExp(r.source, 'i').test(value))) box(el)
+    })
+    // A column whose header names a person or a secret: every cell under it
+    const columns = (heads, rows, cellsOf) => {
+      const cols = heads.map((h, i) => (sensitive(h.textContent) ? i : -1)).filter(i => i >= 0)
+      if (cols.length) rows.forEach(r => cols.forEach(i => box(cellsOf(r)[i])))
+    }
+    root.querySelectorAll('table').forEach(t => {
+      const head = t.tHead?.rows[0] || t.rows[0]
+      if (!head) return
+      const body = t.tBodies.length ? [...t.tBodies].flatMap(b => [...b.rows]) : [...t.rows].slice(1)
+      columns([...head.cells], body.filter(r => r !== head), r => r.cells)
+    })
+    root.querySelectorAll('[role="grid"], [role="table"], [role="treegrid"]').forEach(g => {
+      columns([...g.querySelectorAll('[role="columnheader"]')], [...g.querySelectorAll('[role="row"]')], r => r.querySelectorAll('[role="cell"], [role="gridcell"]'))
+    })
+    // A label beside its value: a row header, a dt, or short text ending in a colon
+    root.querySelectorAll('tr').forEach(tr => {
+      // A header row is all headers, so only a row of values beside its header counts
+      if (tr.cells[0]?.tagName === 'TH' && tr.cells[1]?.tagName === 'TD' && sensitive(tr.cells[0].textContent)) [...tr.cells].slice(1).forEach(box)
+    })
+    root.querySelectorAll('dt').forEach(dt => {
+      if (!sensitive(dt.textContent)) return
+      for (let n = dt.nextElementSibling; n && n.tagName === 'DD'; n = n.nextElementSibling) box(n)
+    })
+    root.querySelectorAll('label, span, div, p, strong, b, th, td').forEach(el => {
+      const text = el.children.length ? '' : el.textContent.trim()
+      if (text.endsWith(':') && sensitive(text.slice(0, -1)) && el.nextElementSibling) box(el.nextElementSibling)
+    })
+    // An email, a phone number or a token wherever it shows up in the text: just that stretch. A
+    // label written as loose text ("Owner: " then an element) covers the element after it
+    const walk = document.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT)
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      const label = node.nodeValue.trim()
+      if (label.endsWith(':') && sensitive(label.slice(0, -1)) && node.nextSibling?.nodeType === 1) box(node.nextSibling)
+      const stretch = (from, to) => {
+        const range = node.ownerDocument.createRange()
+        range.setStart(node, from)
+        range.setEnd(node, to)
+        for (const rect of range.getClientRects()) add(rect)
+      }
+      for (const r of VALUES) for (const m of node.nodeValue.matchAll(new RegExp(r.source, r.flags))) stretch(m.index, m.index + m[0].length)
+      for (const m of node.nodeValue.matchAll(KEYED)) if (sensitive(m[2])) stretch(m.indices[3][0], m.indices[3][1])
+    }
+    // A code block read whole: syntax highlighting splits a key and its value into separate
+    // elements, so the match runs on the block's full text and maps back to the pieces it spans
+    root.querySelectorAll('pre, code:not(pre code)').forEach(block => {
+      const pieces = []
+      let text = ''
+      const inner = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+      for (let node = inner.nextNode(); node; node = inner.nextNode()) {
+        pieces.push({ node, at: text.length })
+        text += node.nodeValue
+      }
+      const spot = offset => {
+        let piece = pieces[0]
+        for (const p of pieces) if (p.at <= offset) piece = p
+        return [piece.node, Math.min(offset - piece.at, piece.node.nodeValue.length)]
+      }
+      for (const m of text.matchAll(KEYED)) {
+        if (!sensitive(m[2])) continue
+        const range = block.ownerDocument.createRange()
+        range.setStart(...spot(m.indices[3][0]))
+        range.setEnd(...spot(m.indices[3][1]))
+        for (const rect of range.getClientRects()) add(rect)
+      }
+    })
+    root.querySelectorAll('a[href^="mailto:"], a[href^="tel:"], [data-scrub]').forEach(box)
+    root.querySelectorAll('*').forEach(el => {
+      if (el.shadowRoot) scan(el.shadowRoot)
+      if (el.tagName !== 'IFRAME' && el.tagName !== 'FRAME') return
+      let inner = null
+      try {
+        inner = el.contentDocument
+      } catch {
+        // Another site's frame can't be read
+      }
+      if (!inner?.body) return
+      const r = el.getBoundingClientRect()
+      const was = view
+      const x = was.x + r.left + el.clientLeft
+      const y = was.y + r.top + el.clientTop
+      view = { x, y, left: Math.max(was.left, x), top: Math.max(was.top, y), right: Math.min(was.right, x + el.clientWidth), bottom: Math.min(was.bottom, y + el.clientHeight) }
+      scan(inner)
+      view = was
+    })
   }
-  document.querySelectorAll('table').forEach(t => {
-    const head = t.tHead?.rows[0] || t.rows[0]
-    if (!head) return
-    const body = t.tBodies.length ? [...t.tBodies].flatMap(b => [...b.rows]) : [...t.rows].slice(1)
-    columns([...head.cells], body.filter(r => r !== head), r => r.cells)
-  })
-  document.querySelectorAll('[role="grid"], [role="table"], [role="treegrid"]').forEach(g => {
-    columns([...g.querySelectorAll('[role="columnheader"]')], [...g.querySelectorAll('[role="row"]')], r => r.querySelectorAll('[role="cell"], [role="gridcell"]'))
-  })
-  // A label beside its value: a row header, a dt, or short text ending in a colon
-  document.querySelectorAll('tr').forEach(tr => {
-    // A header row is all headers, so only a row of values beside its header counts
-    if (tr.cells[0]?.tagName === 'TH' && tr.cells[1]?.tagName === 'TD' && sensitive(tr.cells[0].textContent)) [...tr.cells].slice(1).forEach(box)
-  })
-  document.querySelectorAll('dt').forEach(dt => {
-    if (!sensitive(dt.textContent)) return
-    for (let n = dt.nextElementSibling; n && n.tagName === 'DD'; n = n.nextElementSibling) box(n)
-  })
-  document.querySelectorAll('label, span, div, p, strong, b, th, td').forEach(el => {
-    const text = el.children.length ? '' : el.textContent.trim()
-    if (text.endsWith(':') && sensitive(text.slice(0, -1)) && el.nextElementSibling) box(el.nextElementSibling)
-  })
-  // An email, a phone number or a token wherever it shows up in the text: just that stretch. A
-  // label written as loose text ("Owner: " then an element) covers the element after it
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
-    const label = node.nodeValue.trim()
-    if (label.endsWith(':') && sensitive(label.slice(0, -1)) && node.nextSibling?.nodeType === 1) box(node.nextSibling)
-    const stretch = (from, to) => {
-      const range = document.createRange()
-      range.setStart(node, from)
-      range.setEnd(node, to)
-      for (const rect of range.getClientRects()) add(rect)
-    }
-    for (const r of VALUES) for (const m of node.nodeValue.matchAll(new RegExp(r.source, r.flags))) stretch(m.index, m.index + m[0].length)
-    for (const m of node.nodeValue.matchAll(KEYED)) if (sensitive(m[2])) stretch(m.indices[3][0], m.indices[3][1])
-  }
-  // A code block read whole: syntax highlighting splits a key and its value into separate
-  // elements, so the match runs on the block's full text and maps back to the pieces it spans
-  document.querySelectorAll('pre, code:not(pre code)').forEach(block => {
-    const pieces = []
-    let text = ''
-    const inner = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
-    for (let node = inner.nextNode(); node; node = inner.nextNode()) {
-      pieces.push({ node, at: text.length })
-      text += node.nodeValue
-    }
-    const spot = offset => {
-      let piece = pieces[0]
-      for (const p of pieces) if (p.at <= offset) piece = p
-      return [piece.node, Math.min(offset - piece.at, piece.node.nodeValue.length)]
-    }
-    for (const m of text.matchAll(KEYED)) {
-      if (!sensitive(m[2])) continue
-      const range = document.createRange()
-      range.setStart(...spot(m.indices[3][0]))
-      range.setEnd(...spot(m.indices[3][1]))
-      for (const rect of range.getClientRects()) add(rect)
-    }
-  })
-  document.querySelectorAll('a[href^="mailto:"], a[href^="tel:"], [data-scrub]').forEach(box)
-  return JSON.stringify({ spots: out.slice(0, 300) })
+  scan(document)
+  // Past the most a montage keeps, the whole page is one spot, so nothing goes out uncovered
+  if (out.length > MOST) out.splice(0, out.length, { left: 0, top: 0, right: W, bottom: H })
+  const part = n => Math.round(n * 1e4) / 1e4
+  return JSON.stringify({ spots: out.map(o => ({ x: part(o.left / W), y: part(o.top / H), w: part((o.right - o.left) / W), h: part((o.bottom - o.top) / H) })) })
 }
-const SPOTS = `(${findSpots.toString()})()`
-const SPOTS_MAX = 300
+export const SPOTS = `(${findSpots.toString()})()`
 const textOf = result => (result?.content || []).filter(x => x?.type === 'text').map(x => x.text).join(' ')
 const SETTLE_MS = 500
 const READ_URL = 'location.href'
@@ -220,10 +261,17 @@ async function spotsOf($, browser, target) {
     if (result?.isError) return null
     const json = /\{"spots":\[.*\]\}/s.exec(textOf(result).replace(/\\"/g, '"'))?.[0]
     if (!json) return null
-    return JSON.parse(json).spots.slice(0, SPOTS_MAX).map(cleanBox)
+    return JSON.parse(json).spots.map(cleanBox)
   } catch {
     return null
   }
+}
+
+// Two reads of one page as one list: a spot the first read already has isn't kept twice
+const NEAR = 0.002
+function together(before, after) {
+  const same = (a, b) => ['x', 'y', 'w', 'h'].every(k => Math.abs(a[k] - b[k]) <= NEAR)
+  return [...before, ...after.filter(a => !before.some(b => same(a, b)))]
 }
 
 // The screenshot as base64 JPEG, the page as it is, with the spots a scrub would cover: read
@@ -240,7 +288,7 @@ export async function screenshot($, browser, target) {
   const image = imageOf(answer)
   if (!image) throw noImage(answer)
   const after = await spotsOf($, browser, target)
-  return { image, spots: before && after ? [...before, ...after].slice(0, SPOTS_MAX) : null }
+  return { image, spots: before && after ? together(before, after) : null }
 }
 
 // One frame of a recording: fast, no settle, its spots read just before
@@ -280,6 +328,9 @@ export function imageSize(b64) {
   return null
 }
 
+// How a PNG's base64 always opens
+const PNG_START = 'iVBOR'
+
 // Haiku's look at the image against what the caption claims; null when it couldn't look
 export async function checkShot($, image, caption) {
   try {
@@ -289,7 +340,7 @@ export async function checkShot($, image, caption) {
         {
           role: 'user',
           content: [
-            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } },
+            { type: 'image', source: { type: 'base64', media_type: String(image).startsWith(PNG_START) ? 'image/png' : 'image/jpeg', data: image } },
             { type: 'text', text: `Does this screenshot show this? "${caption}"\nAnswer yes or no, a colon, then what is actually on screen in under 15 words.` },
           ],
         },

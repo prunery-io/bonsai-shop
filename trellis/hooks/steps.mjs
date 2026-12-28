@@ -2,10 +2,11 @@
 // step so whatever fills its role runs. Files on disk are step-files.mjs.
 
 import { assignLane, assignSkill, loadSteps, personalSkills, readStep, roleOfCommand, splitPlan, unassign, validName } from './step-files.mjs'
-import { notice, readSkills, readSteps, updateSteps } from './state.mjs'
+import { notice, readSkills, readSteps, untilIdle, updateSteps } from './state.mjs'
 import { labelOf } from './lanes.mjs'
 import { rulesOf } from './repo.mjs'
 import { refreshTouched, workLanes } from './work.mjs'
+import { takePasses } from './library.mjs'
 
 export async function refreshSteps($) {
   const commands = await $.command.list()
@@ -43,16 +44,45 @@ export async function routeText($, text) {
   return { prompt: fallback }
 }
 
-// A /command or a prompt, sent as the person would
-export async function sendText($, text) {
+// The passes named, as one ask that starts "run": each by the skill its step is given to. A pass split by lane
+// says how after the rest
+export async function passesAsk($, names) {
+  const routes = []
+  for (const name of names) routes.push(await routeText($, `/${name}`))
+  const skills = [...new Set(routes.filter(r => r.command).map(r => `/${r.command}`))]
+  const splits = routes.map(r => r.prompt).filter(Boolean)
+  const whole = skills.length ? `run ${skills.join(', ')} on the uncommitted work, one after another, and report what each found.` : 'run these on the uncommitted work and report what each found.'
+  return [whole, ...splits].join(' ')
+}
+
+// Commands that take words of any kind after them. What another command does with extra words is its own, so
+// it hears where the work is beside its prompt instead
+const TAKES_WORDS = /^(shears|trellis):/
+
+// A /command or a prompt, sent as the person would. `place` says where the work is, when it isn't here, or what
+// the work is, to a move ahead of it
+export async function sendText($, text, place = '') {
   const to = await routeText($, text)
-  if (to.prompt !== undefined) return $.prompt.submit({ text: to.prompt, asUser: true })
-  return $.command.run({ command: to.command, args: to.args })
+  await untilIdle($)
+  if (to.prompt !== undefined) {
+    // The engine doesn't tell Trellis of its own prompts, so the passes this one runs come off here
+    await takePasses($, to.prompt, false)
+    return $.prompt.submit({ text: [to.prompt, place].filter(Boolean).join('\n\n'), asUser: true })
+  }
+  return $.command.run({ command: to.command, args: TAKES_WORDS.test(to.command) ? [to.args, place].filter(Boolean).join('. ') : to.args })
 }
 
 // ---------- the app ----------
 
-export async function stepsPress($, a) {
+// One press at a time: two at once would each save over the other's lane
+let pressing = Promise.resolve()
+export function stepsPress($, a) {
+  const press = pressing.then(() => pressStep($, a))
+  pressing = press.catch(() => undefined)
+  return press
+}
+
+async function pressStep($, a) {
   const name = String(a.name || '')
   if (!validName(name)) return undefined
   let said

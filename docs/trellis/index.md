@@ -4,6 +4,8 @@ A Claude Code plugin that gives the work something to climb: moves and checks li
 
 ![The Trellis app on the Work tab, with the work running and its moves and checks in the queue](../assets/trellis/app@2x.png)
 
+It's for managing work you're part of, and you still drive. [Why It Works This Way](why.md) has the thinking behind it.
+
 <!-- kicker: What's in it -->
 ## The App
 
@@ -11,7 +13,7 @@ Trellis is a small local app that sits beside your Claude Code session. Each tab
 
 | Tab | What it's for | Read more |
 |---|---|---|
-| Pergola | Every session you're running on one page. Only in the session that ran `/pergola` | [The Pergola](pergola.md) |
+| Pergola | A quiet view of every session you're running, terminals too. Only in the session that ran `/pergola` | [The Pergola](pergola.md) |
 | Work | Where the work stands, what to do, and the line of moves and checks around it | [Work, Moves and Checks](checks.md), [Adding Steps](adding.md) |
 | Montage | Step through a walkthrough of the change, flag what's off, and keep a PDF, GIF or video | [Montages](montages.md) |
 | Toolkits | Ready-made checks and moves, plus every skill and command in your session | [Toolkits](toolkits.md) |
@@ -41,7 +43,9 @@ Then start a new session. Trellis runs Shears' reviewers as its passes and Shear
 - **gh or glab** Only for Open PR, PR status and attaching a montage, signed in with your own login.
 - **Codex CLI** Only for Stitch with GPT on a tone, signed in with your own login.
 - **Quota** Only to pause before a step that would run past your plan's limit. It's a separate plugin: `/plugin install quota@bonsai-shop`. See [Quota](../quota/index.md#with-trellis).
-- **Claude Desktop** For the app and the bar. In a terminal nothing draws, and `/trellis` answers in text.
+- **Claude Desktop** For the app and the bar. In a terminal there's one line above the prompt when something waits on you, with what to type.
+
+- **Tokens** Hardly any. Everything Trellis adds came to about 1.5% of what real sessions used. See [What It Costs](tokens.md).
 
 <!-- kicker: Step 2 -->
 ## Open It
@@ -57,7 +61,7 @@ Once the app is open, a bar above Claude's prompt box shows where things stand w
 
 - **Top row** A dot for the work, then one dot per piece and per step, then the stage and what's happening, like **Check 2 of 5** and **Run the gates**, or **Commit** and **Running**.
 - **Checks and Montage** Open the app. Checks goes to the Work tab, Montage to its own.
-- **The one action** Whatever moves things along right now: **Done**, **Next step**, **Continue**, **Fix and recheck**, **Retry** or **Run again**. It only shows up when there's something to press.
+- **The one action** Whatever moves things along right now: **Done**, **Next step**, **Continue**, **Fix and recheck** or **Retry**. It only shows up when there's something to press.
 - **Create montage** Shows once the whole line is done.
 - **Run passes** Shows when the files you changed call for review passes, and runs all of them in one go. See [Passes and Steps](passes.md).
 - **?** Opens these docs. There's one at the top of the app too.
@@ -65,7 +69,7 @@ Once the app is open, a bar above Claude's prompt box shows where things stand w
 <!-- kicker: In a narrow panel -->
 ## The Slim View
 
-Drag the side panel narrow and the Work tab turns into the whole line at a glance, one row per step. Drag it wide and the full view comes back.
+Drag the side panel narrow and the Work tab turns into the whole line at a glance, one row per step. Drag it wide and the full view comes back. The tabs stay in one row, each with its icon over its name.
 
 - **Each row** The marker, the name, and what came of it, like **Removed 2 stray logs**. A hand means the line pauses before that step.
 - **What to press** Sits on the step it's about: **Mark done** on the one running, **Continue** on the one it paused at, **Fix and recheck** and **Run anyway** on a blocked move.

@@ -45,7 +45,7 @@ Press **New tone**, or press a tone's copy button to start from it. To change a 
 
 ![The tone editor for Release notes, which starts from Brief](../assets/trellis/tone-edit@2x.png)
 
-Because a tone only keeps what it changes, any field you leave blank inherits from the tone it starts from. The greyed text in a blank field shows what it inherits. When the tone underneath gets an update, yours picks it up.
+Because a tone only keeps what it changes, any field you leave blank inherits from the tone it starts from. The greyed text in a blank field shows what it inherits. Rules and words are each one list, so writing any of your own replaces the whole list. When the tone underneath gets an update, yours picks it up.
 
 | Field | What it sets |
 |---|---|
@@ -59,7 +59,7 @@ Because a tone only keeps what it changes, any field you leave blank inherits fr
 | How sentences connect | Clipped and standalone, or relaxed and joined |
 | Rules | Hard lines the tone never crosses, one per line |
 | Leaves alone | Patterns this tone lets through, like punctuation tics in a tone for team chat |
-| Words it keeps | Words the scrub would otherwise take out, one per line |
+| Words it keeps as written | Words the scrub would otherwise take out, one per line |
 | Stitch with GPT by default | Whether the tone always stitches with GPT, here and from `/shears:tone` |
 
 The six voice fields, the rules and the word list each have a ? that explains them with an example. Press **Save**, and the tone lands in `~/.claude/tones/`, where `/shears:tone` finds it too.

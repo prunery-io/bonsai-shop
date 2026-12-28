@@ -5,19 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tones · Trellis</title>
 <link rel="icon" href="../assets/trellis/mark.png">
+<script src="../assets/theme-list.js"></script>
 <script src="../assets/theme.js"></script>
+<script src="../assets/theme-menu.js" defer></script>
 <link rel="stylesheet" href="../assets/prunery-theme.css">
 <link rel="stylesheet" href="../assets/themes.css">
+<link rel="stylesheet" href="../assets/theme-menu.css">
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body class="withnav withtoc">
   <a class="skip" href="#main">Skip to the page</a>
   <aside class="sidenav">
-<a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a>
+<div class="top"><a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a><button type="button" class="theme-button" hidden></button></div>
 <div class="search" hidden><input type="search" placeholder="Search" aria-label="Search the docs" role="combobox" aria-autocomplete="list" aria-keyshortcuts="Meta+K Control+K" aria-expanded="false" aria-controls="results" autocomplete="off" spellcheck="false"><div class="results" hidden><div id="results" role="listbox" aria-label="Results"></div><p role="status"></p></div></div>
 <nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
+<a class="item" href="why">Why It Works This Way</a>
 <div class="lab">Use It</div>
 <a class="item" href="checks">Work, Moves and Checks</a>
 <a class="item" href="adding">Adding Steps</a>
@@ -29,9 +33,9 @@
 <a class="item" href="passes">Passes and Steps</a>
 <a class="item active" aria-current="page" href="tones">Tones</a>
 <div class="lab">Reference</div>
+<a class="item" href="tokens">What It Costs</a>
 <a class="item" href="reference">Commands and Files</a>
 </nav>
-<div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
 </aside>
   <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#apply-a-tone">Apply a Tone</a><a href="#the-tones">The Tones</a><a href="#what-it-catches">What It Catches</a><a href="#making-a-tone">Making a Tone</a></nav>
   <main class="wrap" id="main" tabindex="-1">
@@ -54,8 +58,8 @@
 <h2 class="head" id="making-a-tone">Making a Tone</h2>
 <p class="body">Press <b>New tone</b>, or press a tone's copy button to start from it. To change a built-in, press <b>Edit</b> on it.</p>
 <figure class="shot"><img src="../assets/trellis/tone-edit@2x.png" width="700" alt="The tone editor for Release notes, which starts from Brief" loading="lazy"></figure>
-<p class="body">Because a tone only keeps what it changes, any field you leave blank inherits from the tone it starts from. The greyed text in a blank field shows what it inherits. When the tone underneath gets an update, yours picks it up.</p>
-<div class="tablewrap"><table><thead><tr><th>Field</th><th>What it sets</th></tr></thead><tbody><tr><td>Name and Use it for</td><td>What the tone is called and the one line shown under Apply tone</td></tr><tr><td>Starts from</td><td>The tone it inherits from</td></tr><tr><td>Who's reading</td><td>What the reader already knows. Anything they know gets cut, anything they're missing gets explained</td></tr><tr><td>Who's talking to them</td><td>Who the text speaks as, which sets how direct, warm or formal it sounds</td></tr><tr><td>What it's doing</td><td>The job: answer, report, explain, teach, give steps, or make a case</td></tr><tr><td>How sure it sounds</td><td>How to handle what isn't certain</td></tr><tr><td>What kind of document</td><td>A status update, a how-to, a reference page, a decision or a lesson</td></tr><tr><td>How sentences connect</td><td>Clipped and standalone, or relaxed and joined</td></tr><tr><td>Rules</td><td>Hard lines the tone never crosses, one per line</td></tr><tr><td>Leaves alone</td><td>Patterns this tone lets through, like punctuation tics in a tone for team chat</td></tr><tr><td>Words it keeps</td><td>Words the scrub would otherwise take out, one per line</td></tr><tr><td>Stitch with GPT by default</td><td>Whether the tone always stitches with GPT, here and from <code>/shears:tone</code></td></tr></tbody></table></div>
+<p class="body">Because a tone only keeps what it changes, any field you leave blank inherits from the tone it starts from. The greyed text in a blank field shows what it inherits. Rules and words are each one list, so writing any of your own replaces the whole list. When the tone underneath gets an update, yours picks it up.</p>
+<div class="tablewrap"><table><thead><tr><th>Field</th><th>What it sets</th></tr></thead><tbody><tr><td>Name and Use it for</td><td>What the tone is called and the one line shown under Apply tone</td></tr><tr><td>Starts from</td><td>The tone it inherits from</td></tr><tr><td>Who's reading</td><td>What the reader already knows. Anything they know gets cut, anything they're missing gets explained</td></tr><tr><td>Who's talking to them</td><td>Who the text speaks as, which sets how direct, warm or formal it sounds</td></tr><tr><td>What it's doing</td><td>The job: answer, report, explain, teach, give steps, or make a case</td></tr><tr><td>How sure it sounds</td><td>How to handle what isn't certain</td></tr><tr><td>What kind of document</td><td>A status update, a how-to, a reference page, a decision or a lesson</td></tr><tr><td>How sentences connect</td><td>Clipped and standalone, or relaxed and joined</td></tr><tr><td>Rules</td><td>Hard lines the tone never crosses, one per line</td></tr><tr><td>Leaves alone</td><td>Patterns this tone lets through, like punctuation tics in a tone for team chat</td></tr><tr><td>Words it keeps as written</td><td>Words the scrub would otherwise take out, one per line</td></tr><tr><td>Stitch with GPT by default</td><td>Whether the tone always stitches with GPT, here and from <code>/shears:tone</code></td></tr></tbody></table></div>
 <p class="body">The six voice fields, the rules and the word list each have a ? that explains them with an example. Press <b>Save</b>, and the tone lands in <code>~/.claude/tones/</code>, where <code>/shears:tone</code> finds it too.</p>
     <footer>Bonsai Shop &middot; by Prunery</footer>
   </main>

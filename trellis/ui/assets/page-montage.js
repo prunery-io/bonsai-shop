@@ -61,15 +61,15 @@ function shot(f, n, layer) {
   return '<div class="deck-frame" data-ratio="' + (f.size.w / f.size.h).toFixed(4) + '">' + img + layer + '</div>'
 }
 
-function picture(f, n, scrubbed) {
-  if (f.image) return shot(f, n, scrubLayer(f, scrubbed))
-  if (f.imageGone) return '<div class="deck-blank"><span class="empty-icon">' + icon('shot') + '</span><span>The screenshot was cleared. It\'s still in the PDF</span></div>'
+function picture(f, n, picked) {
+  if (f.image) return shot(f, n, scrubLayer(f, picked.scrubbed))
+  if (f.imageGone) return '<div class="deck-blank"><span class="empty-icon">' + icon('shot') + '</span><span>The screenshot was cleared' + (picked.pdf ? '. It\'s still in the PDF' : '') + '</span></div>'
   return '<div class="deck-blank"><span class="empty-icon">' + icon(FRAME_ICON[f.kind] || 'note') + '</span><span>' + esc(f.kindLabel) + (f.ref ? ' ' + esc(f.ref) : '') + '</span></div>'
 }
 
 // The step's screenshot in the deck, pressed to open it big
 function figure(picked, f, n) {
-  var pic = picture(f, n, picked.scrubbed)
+  var pic = picture(f, n, picked)
   if (!f.image) return pic
   return '<button type="button" class="deck-open" data-keep="deck-open" data-ui="shotOpen"' + args({ key: picked.key }) +
     named('Enlarge step ' + n + ': ' + f.caption) + ' title="Enlarge">' + pic + '</button>'
@@ -97,7 +97,7 @@ function lightbox(picked, f, i) {
     '<button type="button" class="icon-btn" data-keep="shot-close" data-ui="shotClose" data-autofocus' + named('Close') + says + ' title="Close">' + icon('x') + '</button></div></div>' +
     '<div class="shot-stage" data-shows="' + esc('shot ' + f.id + (full ? ' full' : '')) + '" data-keep="shot-stage"' + (full ? ' data-full tabindex="0" role="region" aria-label="Screenshot at actual size"' : '') + '>' +
     // The picture takes a press too; the Actual size button is the same thing from the keyboard
-    (f.image ? '<div class="shot-pic" data-ui="shotFull">' + picture(f, n, picked.scrubbed) + '</div>' : picture(f, n, picked.scrubbed)) + '</div></dialog>'
+    (f.image ? '<div class="shot-pic" data-ui="shotFull">' + picture(f, n, picked) + '</div>' : picture(f, n, picked)) + '</div></dialog>'
 }
 
 // A flag is a note on what needs fixing, as the Workshop keeps them: Add flag opens a small form,
@@ -214,7 +214,7 @@ export function montageView(s, ctx) {
   var m = s.montage
   var at = s.at || {}
   var picked = m.picked
-  var where = [esc(at.repo || 'This repo'), at.branch ? '<span class="mono">' + esc(at.branch) + '</span>' : ''].filter(Boolean)
+  var where = [esc(at.place || 'This session'), at.branch ? '<span class="mono">' + esc(at.branch) + '</span>' : ''].filter(Boolean)
   if (!picked) {
     return '<div class="case-head"><h1>Montage</h1><div class="case-acts"><button class="btn btn-primary" data-act="montageCreate">' + icon('spark') + 'Create montage</button></div></div>' +
       '<p class="case-meta">' + where.join('<span class="sep" aria-hidden="true"></span>') + '</p>' +
@@ -234,7 +234,7 @@ export function montageView(s, ctx) {
     picked.attached ? 'On ' + esc(picked.attached) : picked.pdf ? 'PDF ready' : '',
     picked.video ? 'Video ready' : picked.gif ? 'GIF ready' : '',
     picked.qa ? 'QA checklist' : '',
-    picked.scrubbed ? 'Scrubbed' + (picked.unread ? ', ' + plural(picked.unread, 'step') + " couldn't be read" : '') : '',
+    picked.scrubbed ? 'Scrubbed' + (picked.unread ? ', ' + plural(picked.unread, 'step') + " couldn't be read, so covered whole" : '') : '',
     picked.updatedAt ? 'Updated <span id="montage-ago" data-at="' + esc(picked.updatedAt) + '">' + esc(ago(picked.updatedAt)) + '</span>' : '',
   ]).filter(Boolean)
   var status = picked.failed ? '<span class="chip status" data-tone="critical">' + picked.failed + ' failed</span>' : '<span class="chip status">Passed</span>'

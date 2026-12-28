@@ -49,7 +49,7 @@
       "id": "gates",
       "label": "Run the gates",
       "group": "Review",
-      "run": "Run lint, the tests, and the production build. Report failures only, with the file and line, then fix what you can and rerun."
+      "run": "Run lint, the tests, and the production build. Report failures only, with the file and line, then fix what you can and rerun. A gate this repo doesn't have isn't a failure: pass, and name it."
     },
     {
       "id": "review",
@@ -103,7 +103,7 @@
       "kind": "move",
       "at": "before",
       "group": "Git",
-      "run": "Create a git worktree for the work at hand and do the work there. Put it in a folder beside this repo named after the work, on a new branch named the same way: short, lowercase, words joined by hyphens, following the repo's own branch naming when it has one. It starts from this branch's last commit, so say so when there are uncommitted changes here, and leave them where they are."
+      "run": "Create a git worktree for the work at hand and do the work there. If one for this work is already there, use it instead of making another, and mark this step skipped. Put a new one in a folder beside this repo named after the work, on a new branch named the same way: short, lowercase, words joined by hyphens, following the repo's own branch naming when it has one. It starts from this branch's last commit, so say so when there are uncommitted changes here, and leave them where they are."
     },
     {
       "id": "sync",

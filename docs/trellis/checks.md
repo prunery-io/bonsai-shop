@@ -7,7 +7,7 @@ The Work tab is home base: where the work stands, what to do next, and the line 
 
 A session moves through three stages. **Work** is Claude making the change. **Checks** is the line running, one step per turn, in order. **Done** is every step finished.
 
-Work ends one of two ways: Claude calls the `done` tool when it finishes, or you press **Done** yourself. The line starts when that turn ends. Send a new prompt after everything finishes and the work reopens, with the steps reset to run again. A branch or worktree made before the work stays as it is.
+Work ends one of two ways: Claude calls the `done` tool when it finishes, or you press **Done** yourself. If Claude's turn ends on changed files and it hasn't said, Trellis asks it once whether the work is finished. The line starts when that turn ends. Send a new prompt after everything finishes and the work reopens, with the steps reset to run again. A branch or worktree made before the work stays as it is.
 
 <!-- demo: done -->
 ```text
@@ -36,12 +36,9 @@ The work has a row of its own. **New branch**, **New worktree** and **Sync** go 
 
 The card at the top of the tab always says what stage you're in, what's happening, and the one or two buttons that move things along. The bar under it has a segment for the work and one for each step. A check that found a problem turns its segment red.
 
-![The top card in the Work stage, with Start now and Done, run the line](../assets/trellis/standing-work@2x.png)
+![The top card in the Work stage, with Done, run the line](../assets/trellis/standing-work@2x.png)
 
-Before the line runs, you get two buttons:
-
-- **Start now** Runs the line right away, without waiting for Claude to finish the turn.
-- **Done, run the line** Marks the work done. The line starts when Claude's turn ends.
+While Claude works there's nothing to press, because Claude says when the work is finished. If its turn ends and it hasn't, press **Done, run the line**. With steps lined up and no work yet, **Start now** runs them on what's already changed in the folder.
 
 While a step runs, the card names it and offers **Pause** and **Skip**. Pause stops the line before the next step, while Skip drops the running one and moves on. The count skips moves: **Check 2 of 3** is the second check, however many moves are around it. A move goes by its own name, like **Commit** and **Running**.
 
@@ -56,13 +53,22 @@ When the line stops for you, the card turns amber and says why, with **Continue*
 | Held before a step | That step has **Pause before** on | **Continue** |
 | Paused before a step | You pressed Pause | **Continue** |
 | Paused near your limit | The next step usually takes more of your plan's limit than you have left, or the 5-hour or weekly limit is down to its last 2%. Only with [Quota](../quota/index.md#with-trellis) installed | **Continue** to go ahead now, or once the limit resets |
-| A step is waiting to be marked done | Claude's turn ended without saying how a prompt, a commit or a pull request went | **Next step** |
+| Claude has a question, or Not committed yet | It asked you something partway through a step, or stopped short of the commit | Answer it in the session, or **Next step** to move on |
 | A step needs its blanks filled | The step has a `{blank}` nobody filled in yet | Fill it in on the row |
 | A check found a problem | One of the next move's checks found something it couldn't fix | **Fix and recheck** or **Run anyway** |
 | A step failed | It hit an error, or a move like Commit didn't go through | **Retry** |
 | A step stopped | The step was interrupted | **Continue** |
 | Paused, after you stopped Claude | Claude had already marked that step done, and the next one waits for you | **Continue** |
 | Done | Every step finished | **Run again** to repeat them |
+
+<!-- kicker: The right folder -->
+## Where the Checks Run
+
+A session opened in one folder can do its work in another, like a worktree or a second repo. Trellis keeps track of which checkout the work changed. The checks and the commit run there, and the top card names the folder when it isn't the one you opened.
+
+When the work touched more than one checkout, Trellis takes the one Claude edited, or else the one it ran the most commands in. Folders made for trying things out don't count. If Claude edited files in another one too, **Pick reviews** names it as left out.
+
+While a step runs, Trellis refuses Claude's edits in the other checkouts it knows about, including the one you opened. A shell command gets the same check from what it says. A script that writes somewhere else without naming the place can get past it.
 
 <!-- kicker: Telling Claude what to do -->
 ## The Work Box
@@ -100,7 +106,7 @@ A queue holds up to 16 steps. Each row reads left to right:
 | Pause before (hand icon) | Stops the line before this step and waits for you. Amber means it's on |
 | Up and down | Move the step one spot. They're the keyboard way to do what dragging does |
 | Trash | Remove the step |
-| Mark done | Replaces the buttons while a step runs. Press it when you're happy with what Claude did |
+| Mark done | On a step that's still open once Claude's turn is over. Press it when you're happy with what Claude did |
 
 Only a waiting step can move, while a running or finished one stays put. **Clear all** empties the queue and only shows before the line starts.
 
@@ -127,7 +133,7 @@ A move can fail too. When a commit or a pull request doesn't go through, the lin
 <!-- kicker: What is this thing -->
 ## Hover for a Card
 
-Hold the pointer over a step in the queue, a row in a toolkit, a skill or a pass for a second. A card explains what it is, what it does, and what people use it for. Tabbing to it and waiting does the same. The card stays open while you move onto it to read.
+Hold the pointer over a step in the queue, a row in a toolkit, a skill or a pass for a second and a half. A card explains what it is, what it does, and what people use it for. Tabbing to it and waiting does the same. The card stays open while you move onto it to read.
 
 ![The hover card for Housekeeping pass](../assets/trellis/explain@2x.png)
 
@@ -140,7 +146,11 @@ Yes. What you type gets its own answer, and only a check's own turn can finish i
 
 **What's the difference between a prompt step and a command step?**
 
-A command step is done when its turn ends, and a command check that ends clean has passed. `/trellis:commit` and `/trellis:open-pr` are the exceptions: Claude has to say how they went. A prompt step stays open until Claude marks it done or you press **Mark done** or **Next step**, because plain words don't always finish in one turn.
+A command step is done when its turn ends, and a command check that ends clean has passed. A prompt step is done when Claude says so or its turn ends, unless Claude ended on a question. Then it waits for your answer. `/trellis:commit` and `/trellis:open-pr` work like a prompt step, and a commit step also waits when there's no new commit.
+
+**What happens to the line when I close the session?**
+
+It's saved. Resume the session and the line is back where it was. A step that was cut off waits for **Continue**.
 
 **Can I add steps while the line is running?**
 

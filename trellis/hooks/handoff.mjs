@@ -4,6 +4,7 @@
 import { noteHandoff } from './pergola.mjs'
 import { TRELLIS_DIR, baseName, homeOf } from './kit-files.mjs'
 import { changedPaths } from './lanes.mjs'
+import { rootOf } from './repo.mjs'
 import { readLine } from './state.mjs'
 import { handoffName, handoffText } from './words.mjs'
 
@@ -49,7 +50,7 @@ export async function handoffTool($, e) {
   // A blank one would send the next session digging for what this one knows
   const missing = NEEDED.filter(k => !String(e[k] ?? '').trim())
   if (missing.length) throw new Error(`it needs ${missing.join(', ')}`)
-  const root = await $.session.root()
+  const { root } = await rootOf($)
   const line = await readLine($)
   const [branch, status] = await Promise.all([
     git($, root, ['branch', '--show-current']),

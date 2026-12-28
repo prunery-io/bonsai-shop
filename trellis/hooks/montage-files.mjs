@@ -5,8 +5,8 @@
 // One montage per repo and branch. A new title on the same branch replaces the last one.
 // Kept under ~/.claude/trellis/montages, never in the repo: the record (<key>.json) and, once
 // built, the PDF (<key>.pdf), the GIF (<key>.gif) and, for a recorded montage, the video (<key>.mp4). Captured images are scratch (scratch.mjs), kept 3 days.
-import { TRELLIS_DIR, baseName, homeOf, isAbsolute } from './kit-files.mjs'
-import { dropFolder } from './scratch.mjs'
+import { TRELLIS_DIR, homeOf, isAbsolute } from './kit-files.mjs'
+import { dropFolder, scratchRoot } from './scratch.mjs'
 export const FRAMES_MAX = 24
 const PDFS_MAX = 10
 const NOTE_MAX = 1000
@@ -20,18 +20,6 @@ const clean = (value, max) =>
     .slice(0, max)
 export async function montageDir($) {
   return `${await homeOf($)}/${TRELLIS_DIR}/montages`
-}
-export async function where($) {
-  const repo = await $.session.repo()
-  const root = repo?.root || (await $.session.root())
-  let branch = ''
-  try {
-    const out = await $.process.run(['git', '--no-optional-locks', 'rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root })
-    if (out.exitCode === 0) branch = out.stdout.trim()
-  } catch {
-    // Not a git checkout; the montage keeps an empty branch
-  }
-  return { repo: repo?.name || baseName(root), root, branch }
 }
 export async function loadMontages($) {
   const dir = await montageDir($)
@@ -66,20 +54,55 @@ async function removeIf($, path) {
   if (await $.fs.exists(path)) await $.fs.remove(path)
 }
 
+// What a montage's outputs are made from: a build that ends on something else is already out of date
+export const contentOf = m => JSON.stringify([m.title, m.frames, m.qa || '', m.scrubbed === true])
+
+// Whether every screenshot is still here, so an output taken away can be built again
+export async function canRebuild($, m) {
+  const shots = m.frames.filter(f => f.image)
+  if (shots.length && !m.scratch) return false
+  const root = await scratchRoot($)
+  for (const f of shots) if (!(await $.fs.exists(`${root}/${m.scratch}/${f.image}`))) return false
+  return true
+}
+
+// Whether a montage is of this repo: by name, and by the checkout too where the montage kept it
+export const isOf = (m, at) => m.repo === at.repo && (!m.main || !at.main || m.main === at.main)
+
+// One change to the records at a time. Each reads a record and writes it whole, so two at once would lose one
+let turn = Promise.resolve()
+function inTurn(work) {
+  const mine = turn.then(work)
+  turn = mine.catch(() => undefined)
+  return mine
+}
+
+// The files a montage builds, by its key
+export async function dropOutputs($, key) {
+  if (!KEY.test(String(key))) return
+  for (const path of [await pdfPath($, key), await gifPath($, key), await videoPath($, key)]) await removeIf($, path)
+}
+
 // A montage and everything it left: its record, its PDF and its scratch images
 export async function dropMontage($, key) {
+  return inTurn(() => dropNow($, key))
+}
+
+async function dropNow($, key) {
   if (!KEY.test(String(key))) return
   const dir = await montageDir($)
   const m = (await loadMontages($)).find(x => x.key === key)
   if (m?.scratch) await dropFolder($, m.scratch)
-  await removeIf($, `${dir}/${key}.pdf`)
-  await removeIf($, `${dir}/${key}.gif`)
-  await removeIf($, `${dir}/${key}.mp4`)
+  await dropOutputs($, key)
   await removeIf($, `${dir}/${key}.json`)
 }
 
 // Changes one montage's record and saves it; a key from a page only ever names a montage file
 export async function changeMontage($, key, fn) {
+  return inTurn(() => changeNow($, key, fn))
+}
+
+async function changeNow($, key, fn) {
   if (!KEY.test(String(key))) throw new Error('No such montage')
   const m = (await loadMontages($)).find(x => x.key === key)
   if (!m) throw new Error('That montage is gone. Refresh the page')
@@ -88,15 +111,18 @@ export async function changeMontage($, key, fn) {
   return next
 }
 
-// A step's flag and the person's note on it
+// A step's flag and the person's note on it. The PDF prints both, so it's built again when it can be
 export async function flagFrame($, key, frameId, on, note) {
+  const had = (await loadMontages($)).find(x => x.key === key)
+  const rebuild = Boolean(had && (await canRebuild($, had)))
   return changeMontage($, key, m => {
     if (!m.frames.some(f => f.id === frameId)) throw new Error('That step is gone. Refresh the page')
-    return { ...m, frames: m.frames.map(f => (f.id === frameId ? { ...f, flag: { on: on === true, note: clean(note, NOTE_MAX) } } : f)) }
+    return { ...m, ...(rebuild ? { pdf: null } : {}), frames: m.frames.map(f => (f.id === frameId ? { ...f, flag: { on: on === true, note: clean(note, NOTE_MAX) } } : f)) }
   })
 }
 
-const BOXES_MAX = 300
+// Past what the page reports twice over, so saving boxes never drops one it found
+const BOXES_MAX = 2000
 
 // A box on a screenshot in fractions of it, kept on the image whatever it was handed
 export const cleanBox = b => {
@@ -117,12 +143,12 @@ export async function setCover($, key, frameId, boxes) {
 }
 
 // PDFs past the newest PDFS_MAX go, and montages whose branch is gone go whole. Only a montage
-// made in this same checkout is judged by its branches: another clone of the repo has its own
-export async function tidyMontages($, branches) {
+// made in this checkout or a worktree of it is judged by its branches: another clone of the repo has its own
+export async function tidyMontages($, branches, at) {
   const all = await loadMontages($)
-  const at = await where($)
   for (const m of all) {
-    if (branches && m.root && m.root === at.root && m.branch && !branches.includes(m.branch)) await dropMontage($, m.key)
+    const isOurs = m.main ? m.main === at.main : m.root && m.root === at.root
+    if (branches && isOurs && m.branch && !branches.includes(m.branch)) await dropMontage($, m.key)
   }
   const withPdf = (await loadMontages($)).filter(m => m.pdf)
   for (const m of withPdf.slice(PDFS_MAX)) {
@@ -132,8 +158,10 @@ export async function tidyMontages($, branches) {
     await save($, { ...m, pdf: null, gif: null, video: null })
   }
 }
-async function nextKey($) {
-  const n = Number((await $.store.get('montage-seq')) ?? 0) + 1
+// The next key no montage has. The count can start over, as after a reinstall, while the montages stay
+async function nextKey($, all) {
+  let n = Number((await $.store.get('montage-seq')) ?? 0) + 1
+  while (all.some(m => m.key === `M-${n}`)) n++
   await $.store.set('montage-seq', n)
   return `M-${n}`
 }
@@ -155,8 +183,12 @@ async function detailOf($, kind, ref, root) {
   }
   return ''
 }
-export async function addFrames($, args) {
-  const at = await where($)
+// `at` is the repo, checkout and branch the work is on
+export async function addFrames($, args, at) {
+  return inTurn(() => addNow($, args, at))
+}
+
+async function addNow($, args, at) {
   const now = new Date().toISOString()
   const all = await loadMontages($)
   let montage = args.montage ? all.find(m => m.key === args.montage) : undefined
@@ -165,13 +197,13 @@ export async function addFrames($, args) {
   if (!montage) {
     const title = clean(args.title, 120)
     if (!title) throw new Error('A new montage needs a title')
-    const old = all.find(m => m.repo === at.repo && m.branch === at.branch)
+    const old = all.find(m => isOf(m, at) && m.branch === at.branch)
     // Dropped whole, scratch and PDF included, before the new one starts
     if (old) {
-      await dropMontage($, old.key)
+      await dropNow($, old.key)
       replaced = old.key
     }
-    montage = { key: await nextKey($), title, repo: at.repo, root: at.root, branch: at.branch, at: now, updatedAt: now, frames: [], scrubbed: false, scratch: null, pdf: null, gif: null, video: null, attached: null }
+    montage = { key: await nextKey($, all), title, repo: at.repo, root: at.root, main: at.main, branch: at.branch, at: now, updatedAt: now, frames: [], scrubbed: false, scratch: null, pdf: null, gif: null, video: null, attached: null }
   }
   const made = []
   for (const raw of args.frames) {

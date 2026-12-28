@@ -15,6 +15,7 @@ import { kindLabel } from '../hooks/montage-files.mjs'
 import { parseLanes } from '../hooks/lanes.mjs'
 import { KINDS, indexSkills } from '../hooks/skill-files.mjs'
 import { retext, workStarted, blankLine, dropStep, featureOf, findingsOf, fixAndRecheck, insertStep, isBoundary, makeStep, nextValue, patchStep, runAnyway, stepFromMove, stepsView, workView } from '../hooks/line.mjs'
+import { saidIn } from '../hooks/doing.mjs'
 import { kitFromJson } from '../hooks/kit-files.mjs'
 import { CATCHES, blockDelete, cleanTone, planSave, resolveTones } from '../hooks/tone-files.mjs'
 import { explainIndex, parseExplain } from '../hooks/explain.mjs'
@@ -198,7 +199,6 @@ function summary() {
     const found = findingsOf(line, cur.id)
     return { stage: `${found[0].label} found ${found.length > 1 ? `${found.length} problems` : 'a problem'}`, note: `${cur.label} waits for a fix, or for you`, tone: 'critical', action: 'fix', pageAction: 'fix', actionLabel: 'Fix and recheck', pageLabel: 'Fix and recheck', also: 'anyway', alsoLabel: 'Run anyway' }
   }
-  if (line.waiting === 'open') return { stage: `Step ${pos} of ${total}`, note: `${cur.label} is waiting to be marked done`, tone: 'warning', action: 'next', pageAction: 'next', actionLabel: 'Next step', pageLabel: 'Next step' }
   if (line.waiting === 'you') return { stage: `Step ${pos} of ${total}`, note: `Paused before ${cur.label}`, tone: 'warning', action: 'continue', pageAction: 'continue', actionLabel: 'Continue', pageLabel: 'Continue' }
   return { stage: `Step ${pos} of ${total}`, note: cur ? cur.label : '', tone: 'info', action: null, pageAction: null, actionLabel: null, pageLabel: null }
 }
@@ -235,10 +235,25 @@ const sampleLane = (id, title, folder, steps, more = {}) => ({
   own: { ...blankLine(), phase: 'checks', work: { text: title }, steps, ...more.own },
 })
 const lanes = [
-  sampleLane('timer', 'Sleep timer', 'music-app', [fromKit('security', { state: 'done', verdict: { found: true, note: 'The timer keeps running after sign out, in Player.swift:88', anyway: false } }), fromKit('commit')], { own: { waiting: 'found' }, win: 'Music stops when the timer ends, even signed out', said: { note: 'Sign out clears the player before the timer. I would stop the timer first. OK?', needs: true } }),
-  sampleLane('blur', 'Blur names in screenshots', 'capture', [fromKit('housekeeping', { state: 'done' }), fromKit('security', { state: 'run' }), fromKit('commit')], { busy: true, status: 'working', win: 'No name is readable in a shared screenshot', said: { note: 'Blur holds up at 3x zoom. Running security next.', needs: false } }),
-  sampleLane('site', 'New pricing page', 'site', [fromKit('accessibility'), fromKit('commit')], { busy: true, status: 'waiting', waitingFor: 'permission prompt', own: { phase: 'work' } }),
-  sampleLane('search', 'Search is slow', 'store-api', [], { desktopId: null, handoff: '~/.claude/trellis/handoffs/store-api-search.md', win: 'Results in under a second', own: { phase: 'work' } }),
+  sampleLane('timer', 'Sleep timer', 'music-app', [fromKit('security', { state: 'done', verdict: { found: true, note: 'The timer keeps running after sign out, in Player.swift:88', anyway: false } }), fromKit('commit')], { where: 'desktop', own: { waiting: 'found' }, win: 'Music stops when the timer ends, even signed out', said: { note: 'Sign out clears the player before the timer. I would stop the timer first. OK?', needs: true, at: Date.now() - 120_000 }, track: { state: 'iffy', why: 'You asked about sign out' } }),
+  sampleLane('blur', 'Blur names in screenshots', 'capture', [fromKit('housekeeping', { state: 'done' }), fromKit('security', { state: 'run' }), fromKit('commit')], {
+    where: 'terminal', busy: true, status: 'working', doing: { main: { act: 'Check what crash reports send', at: Date.now() - 40_000 } },
+    updates: [
+      [1, 'Security is half way through'],
+      [4, 'The blur covers every place a name shows\nThe picker and the share sheet both hide them\nIt holds up at 3x zoom\nExports still take under a second'],
+      [9, 'Snag: Names could still be read at 3x zoom\nThe blur was one size, so a big screen showed through it'],
+      [13, 'Share sheet is fixed'],
+      [18, 'Reading how the share sheet draws a name'],
+      [26, 'Shipped: Screenshots get a blur switch\nIt starts on for everybody\nOld screenshots keep the way they looked'],
+    ].map(([min, text]) => ({ ...saidIn(text), at: Date.now() - min * 60_000, piece: '' })),
+    win: 'No name is readable in a shared screenshot', track: { state: 'on', why: 'Every place a name shows is covered' },
+  }),
+  sampleLane('import', 'Faster imports', 'helpdesk', [{ ...fromKit('worktree', { state: 'skipped', verdict: { found: false, note: 'Existing worktree used, ../faster-imports', anyway: false } }), before: true }, { ...fromKit('sync', { state: 'skipped', verdict: { found: false, note: 'You skipped it', anyway: false } }), before: true }, fromKit('security'), fromKit('commit')], {
+    where: 'terminal', doing: { pa: { act: 'Check the import page, then run every test, the linter and the release build again', at: Date.now() - 240_000 } }, updates: [{ ...saidIn('The reader streams now. Memory stays flat on the big file.'), at: Date.now() - 600_000, piece: 'Stream the CSV reader' }],
+    win: 'A huge file imports without freezing the page', track: { state: 'updated', why: 'It has to work for big files' },
+    own: { phase: 'work', work: null, forking: true, pieces: [piece('pa', 'A', 'Stream the CSV reader', 'Stream the CSV reader', '', 'run', 'Running'), piece('pb', 'B', 'Progress bar on the import page', 'Progress bar on the import page', '', 'done', 'Done', { report: 'The bar follows the row count, and says when it is done.' })] },
+  }),
+  sampleLane('search', 'Search is slow', 'store-api', [], { where: 'terminal', desktopId: null, handoff: '~/.claude/trellis/handoffs/store-api-search.md', win: 'Results in under a second', own: { phase: 'work' } }),
 ]
 const openSessions = [{ id: 'icon', title: 'App icon', folder: 'mobile', where: 'desktop' }, { id: 'tickets', title: 'Ticket search', folder: 'helpdesk', where: 'terminal' }]
 
@@ -257,7 +272,7 @@ function pergolaNow() {
   return {
     max: 4,
     noteMax: 600,
-    lanes: lanes.map(({ own, ...l }) => ({ ...l, line: onLane(l.id, () => ({ summary: summary(), line: viewNow(), busy, notice, kits, due: DUE })) })),
+    lanes: lanes.map(({ own, ...l }) => ({ ...l, line: onLane(l.id, () => ({ doing: l.doing, updates: l.updates ?? [], summary: summary(), line: viewNow(), busy, notice, kits, due: DUE })) })),
     open: openSessions,
   }
 }
@@ -289,7 +304,8 @@ function publish() {
   const failed = montage.frames.filter(f => !f.ok).length
   const state = {
     explain: EXPLAIN,
-    v: 1, at: { repo: 'orchard', branch: 'fix/login-redirect' }, busy, notice, jobs, summary: summary(), line: viewNow(), kits, pergola: pergolaNow(),
+    v: 1, at: { repo: 'orchard', place: 'orchard', branch: 'fix/login-redirect' }, busy, notice, jobs, summary: summary(), line: viewNow(), kits, pergola: pergolaNow(),
+    doing: Object.fromEntries(line.pieces.filter(p => p.state === 'run').map(p => [p.id, { act: 'Run the cart tests', at: Date.now() - 120_000 }])),
     due: DUE, skills, kinds, lanes: rules.lanes.map(l => ({ id: l.id, label: l.label })), steps: stepsNow(), mySkills: MY_SKILLS, tones: tonesNow(), catches: CATCHES,
     montage: {
       list: [{ key: montage.key, title: montage.title, branch: montage.branch, updatedAt: montage.updatedAt, frames: montage.frames.length }],
@@ -365,6 +381,11 @@ function act(a) {
       const s = openSessions.find(x => x.id === a.lane)
       if (s) lanes.push(sampleLane(s.id, s.title, s.folder, [], { own: { phase: 'work', work: null } }))
       openSessions.splice(openSessions.indexOf(s), 1)
+      break
+    }
+    case 'laneName': {
+      const lane = lanes.find(l => l.id === a.lane)
+      if (lane && a.name) lane.title = a.name
       break
     }
     case 'laneDrop': {

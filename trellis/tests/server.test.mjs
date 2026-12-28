@@ -132,6 +132,14 @@ test('A press goes to the mod as an act line', async t => {
   assert.equal((await call(port, '/api/act', { method: 'POST', headers: page(port), body: '{"x":1}' })).status, 400)
 })
 
+test('A request nobody could mean is refused, and the page stays up', async t => {
+  const { child, next } = start()
+  t.after(() => child.kill())
+  const { port } = await next('ready')
+  assert.equal((await call(port, '//')).status, 400)
+  assert.equal((await call(port, '/nowhere')).status, 404)
+})
+
 test('A poll answers with the newest state, or waits for the next one', async t => {
   const { child, next } = start()
   t.after(() => child.kill())
@@ -144,13 +152,15 @@ test('A poll answers with the newest state, or waits for the next one', async t 
   assert.equal((await state(1)).status, 204)
 
   const first = await poll(0)
-  assert.deepEqual(JSON.parse(first.text), { rev: 1, state: { n: 1 } })
+  const { build, ...said } = JSON.parse(first.text)
+  assert.match(build, /^[0-9a-f]{12}$/)
+  assert.deepEqual(said, { rev: 1, state: { n: 1 } })
 
   // Caught up: the poll holds until the next state lands
   const waiting = poll(1)
   await new Promise(r => setTimeout(r, 50))
   await state(2)
-  assert.deepEqual(JSON.parse((await waiting).text), { rev: 2, state: { n: 2 } })
+  assert.deepEqual(JSON.parse((await waiting).text), { rev: 2, build, state: { n: 2 } })
 })
 
 test('A question waits for the mod\'s answer, and only the mod can answer it', async t => {

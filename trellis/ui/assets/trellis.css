@@ -217,6 +217,57 @@ kbd {
   padding: 0 7px;
 }
 
+.tab-icon {
+  display: none;
+}
+/* Six equal places in one row, a mark over each name, so nothing wraps and nothing moves when a count comes
+   or another tab is picked */
+@media (max-width: 560px) {
+  .tabs.tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 2px 8px 8px;
+  }
+  .tabs .tab {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: 46px;
+    padding: 0;
+    font-size: 11px;
+    line-height: 14px;
+  }
+  .tab-icon {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+  .tab-icon .icon {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+  .tab-icon[data-icon="pergola"] {
+    background: currentColor;
+    -webkit-mask: url(/assets/glyph-pergola.svg) center / contain no-repeat;
+    mask: url(/assets/glyph-pergola.svg) center / contain no-repeat;
+  }
+  .tabs .tab .chip {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 7px);
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    justify-content: center;
+    font-size: 10px;
+    line-height: 15px;
+  }
+}
+
 .offline {
   display: flex;
   align-items: center;
@@ -320,7 +371,8 @@ kbd {
   background: var(--hover);
   border-color: var(--line);
 }
-.btn-toggle[aria-pressed="true"][data-tone="warning"] {
+.btn-toggle[aria-pressed="true"][data-tone="warning"],
+.btn-toggle[aria-pressed="true"][data-tone="warning"]:hover {
   background: var(--amber);
   color: var(--on-accent);
   border-color: var(--amber);
@@ -917,6 +969,26 @@ select.field {
   padding: 0 7px;
   margin-left: 8px;
 }
+.chip-toggle {
+  gap: 4px;
+  height: 24px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--body);
+  cursor: pointer;
+}
+.chip-toggle:hover {
+  background: var(--pick);
+  color: var(--ink);
+}
+.chip-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.chip-toggle .icon {
+  width: 12px;
+  height: 12px;
+}
 .move-chip {
   display: inline-flex;
   align-items: center;
@@ -1192,6 +1264,7 @@ select.field {
 .case-head h1 {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 21px;
   line-height: 1.3;
@@ -1425,6 +1498,7 @@ select.field {
   line-height: 1.4;
 }
 .shot-caption {
+  overflow-wrap: anywhere;
   margin-left: 6px;
   font-weight: 400;
   color: var(--body);
@@ -1517,6 +1591,7 @@ select.field {
   min-height: 176px;
 }
 .deck-body h3 {
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 16px;
   line-height: 1.4;
@@ -1695,6 +1770,11 @@ select.field {
   width: min(440px, calc(100% - 28px));
   pointer-events: none;
 }
+/* The add sheet is at the foot of the panel, and a toast there would sit on the box being typed in */
+body:has(.ins-open) .toasts {
+  top: 18px;
+  bottom: auto;
+}
 .toast-stack {
   display: grid;
   gap: 8px;
@@ -1872,18 +1952,12 @@ select.field {
   }
 }
 @media (max-width: 420px) {
-  /* Six tabs with their counts take a second row in a narrow panel */
-  .tabs {
-    flex-wrap: wrap;
-  }
-  .tabs .tab {
-    padding: 5px 9px;
-  }
   .page {
     padding: 14px 12px 90px;
   }
-  .top-meta .chip {
-    max-width: 120px;
+  /* There's no room for a branch's name, and part of one says nothing */
+  .top-where .chip {
+    display: none;
   }
 }
 
@@ -2089,6 +2163,7 @@ select.field {
   text-decoration: underline;
 }
 .piece-report {
+  white-space: pre-line;
   margin-top: 4px;
   font-size: 12.5px;
   color: var(--ink);
@@ -3080,9 +3155,6 @@ button.slim-name:focus-visible {
   align-items: center;
   gap: 10px;
 }
-.lane-head .lane-status {
-  max-width: none;
-}
 .lane-head .btn {
   justify-content: center;
   width: 100%;
@@ -3093,76 +3165,422 @@ button.slim-name:focus-visible {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
     gap: 8px;
   }
+  /* The title has a row to itself, and the folder and status share the next */
   .lane-head .lane-name {
+    display: contents;
+  }
+  .lane-head h2 {
     grid-column: 1 / -1;
   }
   .lane-head .lane-status {
-    grid-column: 1 / -1;
-    text-align: left;
+    grid-column: 2 / -1;
   }
 }
 .lane-name {
   flex: 1;
   min-width: 0;
+  /* One row: a long title trails off instead of pushing the folder to a second one */
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   gap: 0 8px;
 }
 .lane-name h2 {
   font-size: 15px;
-  overflow-wrap: anywhere;
+}
+h2.lane-title {
+  cursor: text;
+}
+.lane-title form {
+  margin: 0;
+}
+/* As tall as the words it stands in for, so nothing under it moves */
+.lane-rename {
+  display: block;
+  width: 100%;
+  min-width: 200px;
+  height: 22px;
+  margin: 0;
+  padding: 0 5px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+/* The title clips what's outside it, so the ring that marks focus is drawn inside */
+.lane-rename:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+@media (max-width: 560px) {
+  .lane-rename {
+    min-width: 0;
+  }
 }
 .lane-folder {
+  min-width: 48px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12.5px;
   color: var(--mute);
 }
 .lane-status {
   flex: none;
-  max-width: 46%;
+  max-width: 220px;
   font-size: 13px;
   font-weight: 500;
   text-align: right;
   color: var(--mute);
 }
-.lane-card[data-needs="true"] .lane-status {
-  color: var(--lane-amber);
-}
 .lanes {
   /* Amber as words, since the theme's warning ink follows its green accent */
   --lane-amber: color-mix(in srgb, var(--amber) 42%, var(--ink));
 }
-.lane-win,
-.lane-said,
 .lane-attach {
   margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.lane-card[data-working="true"] .lane-status {
+  color: var(--teal-ink);
+}
+.lane-card[data-needs="true"] .lane-status {
+  color: var(--lane-amber);
+}
+/* What a piece's agent is doing, always one line */
+.piece-now {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--teal-ink);
+  white-space: nowrap;
+}
+.piece-now > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.piece-now > span:last-child {
+  flex: none;
+  color: var(--mute);
+}
+/* A lane's facts: names down one side, values down the other, in the same place on every card */
+.lane-facts {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 14px;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.fact {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+}
+.fact dt {
+  font-size: 12px;
+  color: var(--mute);
+}
+.fact dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
+  margin: 0;
+  color: var(--body);
+}
+.fact-words {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* What Claude said lately, in a well of its own so it reads apart from the card: a headline for each
+   update, its points quieter under it, and a line between updates */
+.told {
+  display: flex;
+  gap: 8px;
+}
+/* Down the empty side of the card, in the same marks the list uses */
+.sift {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 56px;
+}
+.sift-by {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sift-by .mood {
+  align-self: center;
+  margin: 0;
+}
+.sift-by:hover {
+  background: var(--fill-quiet, var(--surface-2));
+}
+.sift-by[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+}
+.sift-by[data-mood="good"][aria-pressed="true"] .mood {
+  color: var(--green);
+}
+.sift-by[data-mood="snag"][aria-pressed="true"] .mood {
+  color: var(--lane-amber);
+}
+.sift-by[aria-pressed="true"] .mood:empty::before {
+  background: var(--ink);
+}
+.told-none {
+  color: var(--mute);
+}
+.earlier {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+  /* The same height whatever's picked, so the steps under it stay put */
+  height: 260px;
+  margin: 0;
+  padding: 0 14px;
+  overflow-y: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.earlier > li {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 12px 0;
+}
+.earlier > li + li {
+  border-top: 1px solid var(--line);
+}
+/* A column of marks to run an eye down. Checkpoints, good news and snags are in color with their words in bold,
+   and the work steps between them step back */
+.mood {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: 16px;
+  height: 20px;
+  margin-right: -6px;
+}
+.mood .icon {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.4;
+}
+.mood:empty::before {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  content: "";
+}
+.earlier > li[data-mood="good"] .mood {
+  color: var(--green);
+}
+.earlier > li[data-mood="checkpoint"] .mood,
+.sift-by[data-mood="checkpoint"][aria-pressed="true"] .mood {
+  color: var(--teal-ink);
+}
+.earlier > li[data-mood="snag"] .mood,
+.earlier > li[data-tone="warning"] .mood,
+.fact-job[data-state][data-mood="snag"] .icon {
+  color: var(--lane-amber);
+}
+.earlier > li[data-mood=""] .said p {
+  color: var(--body);
+  font-weight: 500;
+}
+.said {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.said p {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.said .points {
+  margin-top: 4px;
+}
+.earlier > li[data-tone="warning"] p {
+  color: var(--lane-amber);
+}
+.fact-win {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 12px;
+  min-width: 0;
+}
+.win-track {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.win-track .icon {
+  width: 13px;
+  height: 13px;
+}
+.win-track[data-state="on"] {
+  color: var(--green);
+}
+.win-track[data-state="updated"] {
+  color: var(--teal-ink);
+}
+.win-track[data-state="iffy"] {
+  color: var(--lane-amber);
+}
+.points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 19px;
+}
+.points li {
+  position: relative;
+  padding-left: 12px;
+  overflow-wrap: anywhere;
+}
+.points li + li {
+  margin-top: 2px;
+}
+.points li::before {
+  content: "•";
+  /* Read as a list already, so the mark isn't read too */
+  content: "•" / "";
+  position: absolute;
+  left: 0;
+  color: var(--mute);
+}
+.fact-words.is-quiet,
+.fact-ago {
+  color: var(--mute);
+}
+.fact[data-tone="warning"] dt,
+.fact[data-tone="warning"] dd {
+  color: var(--lane-amber);
+}
+.fact-ago {
+  flex: none;
+  min-width: 56px;
+  font-size: 12px;
+  text-align: right;
+}
+.fact-side {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 12px;
+}
+.fact-side .link-btn {
+  min-height: 20px;
+  padding: 0;
+  font-size: 12px;
+}
+.fact-job {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 20px;
+}
+/* Two lines, whether or not there are words for both, so nothing under it moves */
+.fact-job.is-main {
+  align-items: flex-start;
+  height: 40px;
+}
+.fact-job.is-main .fact-words {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.fact-job.is-main > .icon {
+  margin-top: 4px;
+}
+.fact-job .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--mute);
+}
+.fact-job[data-state="run"] .icon {
+  color: var(--teal-ink);
+}
+.fact-job[data-state="failed"] {
+  color: var(--lane-amber);
+}
+.fact-name {
+  flex: 0 1 auto;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.lane-found,
+.lane-name h2,
+.lane-status,
+.lane-list .is-slim .verdict {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lane-result {
+  margin: 0;
+  padding: 10px 14px;
   font-size: 13.5px;
   color: var(--body);
   overflow-wrap: anywhere;
 }
-.lane-win b {
-  margin-right: 4px;
+.lane-result p {
+  margin: 0 0 4px;
+}
+.lane-result b {
+  margin-right: 6px;
   font-weight: 600;
   color: var(--ink);
 }
-.lane-said {
-  display: flex;
-  gap: 7px;
-}
-.lane-said .icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-  color: var(--mute);
-}
-.lane-said[data-needs="true"],
-.lane-said[data-needs="true"] .icon {
-  color: var(--lane-amber);
-}
-.lane-attach {
-  font-size: 12.5px;
-  color: var(--mute);
+.explain-more {
+  white-space: pre-line;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
 }
 .lane-attach code {
   user-select: all;
@@ -3209,6 +3627,11 @@ button.slim-name:focus-visible {
   padding: 10px;
   border-radius: 10px;
   background: var(--fill-quiet);
+}
+.tend-pick {
+  width: 100%;
+  height: 34px;
+  margin-bottom: 8px;
 }
 .tend-kinds {
   display: flex;
@@ -3316,14 +3739,17 @@ button.lane-step:hover,
 .lane-step[aria-expanded="true"] {
   background: var(--fill-quiet);
 }
-/* A long title takes a second line, then trails off. All of it shows on hover and in the open row */
+/* Every step is the same height. A long title trails off, and all of it shows on hover and in the open row */
 .lane-step > span:not(.sr-only) {
-  display: -webkit-box;
   min-width: 0;
   overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* It has a note on hover: what it did, or why it never ran */
+.lane-step > span ~ .icon {
+  margin-left: auto;
+  opacity: 0.7;
 }
 .lane-step .icon {
   flex: none;
@@ -3334,7 +3760,9 @@ button.lane-step:hover,
   color: var(--ok-ink);
 }
 .lane-step[data-state="skipped"] {
-  color: var(--mute);
+  border-style: dashed;
+  border-color: var(--lane-amber);
+  color: var(--lane-amber);
 }
 .lane-step[data-state="run"] {
   border-color: var(--teal);
@@ -3391,11 +3819,14 @@ button.lane-step:hover,
 .lane-list {
   margin: 8px -16px 0;
 }
+/* On the row its buttons are on, which is always there */
 .lane-found {
-  margin: 10px 0 0;
+  flex: 1 1 0;
+  min-width: 120px;
+  margin: 0;
+  line-height: 34px;
   font-size: 13.5px;
   color: var(--body);
-  overflow-wrap: anywhere;
 }
 .lane-row {
   overflow-x: auto;
@@ -3410,16 +3841,24 @@ button.lane-step:hover,
 .lane-row .marker::after {
   display: none;
 }
+/* Keeps its place with no button in it, so one coming or going moves nothing */
 .lane-acts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  min-height: 34px;
   margin-top: 12px;
 }
 .lane-picks {
   list-style: none;
   margin: 0;
   padding: 6px;
+}
+.lane-where .icon {
+  width: 13px;
+  height: 13px;
+  margin-right: 5px;
+  vertical-align: -2px;
 }
 .lane-pick {
   display: flex;
@@ -3445,4 +3884,70 @@ button.lane-step:hover,
 .lanes-none {
   margin: 0;
   color: var(--mute);
+}
+
+/* A narrow panel */
+@media (max-width: 560px) {
+  /* A lane with no Open leaves its place to the button beside it */
+  .lane-head > span:empty {
+    display: none;
+  }
+  .lane-head > span:empty + .btn {
+    grid-column: 1 / 3;
+  }
+  /* Each fact's name sits over its words, which get the whole width, with its time across from it */
+  .lane-facts {
+    gap: 12px;
+  }
+  .fact {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  /* As tall as two lines with one line in it, so the card stays put when a win comes in */
+  .fact-win {
+    height: 40px;
+  }
+  .win-track {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .fact-words {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .fact-job:not(.is-main) {
+    height: auto;
+  }
+  .fact-job:not(.is-main) .fact-words {
+    -webkit-line-clamp: 1;
+  }
+  .fact-side {
+    position: absolute;
+    top: 0;
+    right: 0;
+    flex-direction: row-reverse;
+  }
+  .fact-ago {
+    min-width: 0;
+  }
+  .fact-side .link-btn {
+    min-height: 24px;
+    margin: -2px 0;
+  }
+  .told {
+    flex-direction: column;
+  }
+  .sift {
+    flex-direction: row;
+    width: auto;
+  }
+  .earlier {
+    flex: none;
+    height: 240px;
+  }
 }

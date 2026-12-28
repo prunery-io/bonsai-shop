@@ -11,9 +11,10 @@ import { fileURLToPath } from 'node:url'
 
 import * as rules from '../hub/board.mjs'
 import { blankLine, makeStep, stepsView, workView } from '../hooks/line.mjs'
-import { wordFrom } from '../hooks/words.mjs'
+import { titleFrom, wordFrom, winAsk, winFrom } from '../hooks/words.mjs'
+import { actIn, allDoing, doingOf, noteDoing, restoreDoing, startDoing, stopDoing, updatesOf, winIn, noteShipped } from '../hooks/doing.mjs'
 import { barLanes, barPress } from '../hooks/pergola-bar.mjs'
-import { needing } from '../ui/assets/lane-status.js'
+import { doingIn, needing, statusOf } from '../ui/assets/lane-status.js'
 import { noteRoom, pergolaView } from '../ui/assets/page-pergola.js'
 
 const info = (id, more = {}) => ({ id, title: id, folder: 'repo', desktopId: `local_${id}`, ...more })
@@ -256,7 +257,7 @@ test('The third strike hands the job to a fresh session once, and it keeps the n
   assert.equal((await call('expected', { id: 'bbbbbbbb-1' })).isExpected, false)
   assert.equal((await call('look', { id: 'p', lane: 'x' })).lanes[0].isStarting, true)
   const joined = await call('join', info(fresh, { title: 'You are a lane', desktopId: null, root: '/code/x' }))
-  assert.deepEqual([joined.role, joined.takeover], ['lane', { title: 'Lane x' }])
+  assert.deepEqual([joined.role, joined.takeover], ['lane', { title: 'Lane x', win: 'It ships' }])
   const { lanes } = await call('look', { id: 'p' })
   assert.deepEqual(lanes.map(l => [l.id === fresh, l.title, l.win, l.strikes, l.isFresh])[0], [true, 'Lane x', 'It ships', 0, true])
 
@@ -326,7 +327,7 @@ const lineOf = (over = {}, summary = { stage: 'Check 1 of 1', note: '', tone: 'i
   return { busy: false, notice: null, due: [], kits: [kit], summary, line: { ...line, max: 12, piecesMax: 4, key: 'k', current: null, work: workView(line), steps: stepsView(line) } }
 }
 const lane = (id, more = {}) => ({ id, title: `Lane ${id}`, folder: 'repo', away: false, desktopId: 'local_1', status: 'idle', waitingFor: '', line: lineOf(), ...more })
-const ui = (over = {}) => ({ at: null, ins: null, rowOpen: null, fillEdit: null, textEdit: null, piece: null, notNow: [], workLanes: [], ...over })
+const ui = (over = {}) => ({ sift: 'checkpoint snag good', at: null, ins: null, rowOpen: null, fillEdit: null, textEdit: null, piece: null, notNow: [], workLanes: [], ...over })
 const draw = (pergola, over) => pergolaView({ pergola: { max: 4, open: [], ...pergola } }, { ui: ui(over), drafts: {} })
 
 test('What is open in one lane stays closed in the others', () => {
@@ -384,6 +385,8 @@ test('The step that picks reviews wears a spark, done or waiting, and no other s
 test('An open session says which app it is in', () => {
   const html = draw({ lanes: [], open: [{ id: 'x', title: 'Plan', folder: 'orchard', where: 'terminal' }, { id: 'y', title: 'Old', folder: 'orchard' }] })
   assert.match(html, /Add Plan, orchard · Terminal"/)
+  // Where it runs is an icon to look at, and still a word to hear
+  assert.match(html, /title="Terminal"><svg[^]*?Terminal, <\/span><\/span>orchard</)
   assert.match(html, /<span class="lane-folder">orchard<\/span>/)
 })
 
@@ -391,7 +394,7 @@ test('A lane waiting on Desktop offers Open and nothing that competes with it', 
   const html = draw({ lanes: [lane('a', { status: 'waiting', waitingFor: 'permission prompt', line: lineOf({ waiting: 'you' }, { stage: 'Paused', tone: 'warning', pageAction: 'continue', pageLabel: 'Continue' }) })] })
   assert.match(html, /Needs your approval/)
   assert.match(html, /btn-primary" data-act="laneOpen"/)
-  assert.ok(!html.includes('lane-acts'))
+  assert.match(html, /<div class="lane-acts"><\/div>/)
 })
 
 test('A closed lane keeps its place without its presses', () => {
@@ -416,7 +419,7 @@ test('A lane that found something counts as needing you', () => {
 test('A lane shows its win and its last word, and one waiting on an answer needs you', () => {
   const asks = lane('a', { win: 'Ships <b>', said: { note: 'Which one?', needs: true } })
   const html = draw({ lanes: [asks] })
-  assert.match(html, /<b>Win<\/b> Ships &lt;b&gt;/)
+  assert.match(html, /<dt>Win<\/dt><dd>[^]*>Ships &lt;b&gt;</)
   assert.match(html, /Has a question/)
   assert.match(html, />Answer<\/button>/)
   assert.equal(needing({ lanes: [asks, lane('b', { said: { note: 'Done', needs: false } })] }).length, 1)
@@ -466,4 +469,350 @@ test('A note says how close it is to the most it can hold, counted the way it is
   const at = n => noteRoom('x'.repeat(n), 600)
   assert.deepEqual([519, 520, 599, 600, 612].map(n => at(n).words), ['', '80 left', '1 left', 'At the limit', '12 over the limit'])
   assert.equal(noteRoom(`${'x'.repeat(600)}\n\n  `, 600).level, 'full')
+})
+
+test('Only a reply that reads as a title becomes one', () => {
+  assert.equal(titleFrom(' “Sleep timer fix.” '), 'Sleep timer fix')
+  for (const reply of ['', null, 'Sure!\nSleep timer', '<work>Sleep</work>', 'I would be happy to help you fix the sleep timer, but first I need to see it']) assert.equal(titleFrom(reply), null)
+})
+
+test('What an agent is running reads as plain words, and an unknown tool says nothing', () => {
+  const act = uses => actIn(uses)?.act
+  assert.equal(act([{ name: 'Read', input: {} }, { name: 'Edit', input: { file_path: '/a/b/Cart.swift' } }]), 'Editing Cart.swift')
+  assert.equal(act([{ name: 'Bash', input: { command: 'secret', description: 'Run the tests' } }, { name: 'Read', input: { file_path: 'm.png' } }]), 'Run the tests')
+  assert.equal(act([{ name: 'Bash', input: { command: 'deploy --token s3cret' } }]), 'Running deploy')
+  const long = 'Check sign-out, then run every gate, the repo lints and the release build'
+  assert.equal(act([{ name: 'Bash', input: { description: long } }]), long)
+  assert.equal(act([{ name: 'mcp__x__send_mail', input: null }]), 'Using send mail')
+  assert.equal(act([{ name: 'mcp__trellis__done', input: {} }]), undefined)
+})
+
+test('A row keeps the last thing worth saying, and comes back after a reload', () => {
+  const look = { answer: 'Long story.', toolUses: [{ name: 'Read', input: { file_path: 'm.png' } }] }
+  const shown = id => doingOf({ pieces: [{ id: 'p', agentId: id }] }).p
+  assert.equal(noteDoing('quiet', { answer: '', toolUses: [] }, 1), false)
+  noteDoing('talks', { answer: "I've got the **full** picture.\n\n- `Keep` the base", toolUses: [] }, 1)
+  assert.deepEqual(updatesOf({ pieces: [{ agentId: 'talks', label: 'Talks' }] })[0], { mood: '', status: "I've got the full picture", points: ['Keep the base'], at: 1, piece: 'Talks' })
+  noteDoing('ag', look, 1)
+  assert.deepEqual(shown('ag'), { act: 'Reading m.png', at: 1 })
+  noteDoing('ag', { toolUses: [{ name: 'Bash', input: { description: 'Fix the play order' } }] }, 2)
+  noteDoing('ag', look, 3)
+  noteDoing('ag', { answer: 'Thinking', toolUses: [] }, 4)
+  assert.deepEqual(shown('ag'), { act: 'Fix the play order', at: 4 })
+  // Nothing but looks for a while, and the row moves on
+  noteDoing('ag', { toolUses: look.toolUses }, 70_000)
+  assert.equal(shown('ag').act, 'Reading m.png')
+  noteDoing('ag', { toolUses: [{ name: 'Bash', input: { description: 'Fix the play order' } }] }, 70_001)
+  const saved = JSON.parse(JSON.stringify(allDoing()))
+  restoreDoing({ ag: { act: 'Older', at: 0 }, other: saved.ag })
+  assert.deepEqual([shown('ag').act, shown('other').act], ['Fix the play order', 'Fix the play order'])
+})
+
+test('Every update is kept in order, a piece by its name, and an agent of its own left out', () => {
+  noteDoing('', { answer: 'The base stays.', toolUses: [] }, 100_000)
+  noteDoing('piece', { answer: 'The reader streams.', toolUses: [] }, 100_001)
+  noteDoing('helper', { answer: 'Only for my parent', toolUses: [] }, 100_002)
+  const line = { pieces: [{ id: 'p', agentId: 'piece', label: 'CSV' }] }
+  assert.deepEqual(updatesOf(line).slice(0, 2), [{ mood: '', status: 'The reader streams', points: [], at: 100_001, piece: 'CSV' }, { mood: '', status: 'The base stays', points: [], at: 100_000, piece: '' }])
+  for (let i = 0; i < 40; i++) noteDoing('', { answer: `Update ${i}`, toolUses: [] }, 200_000 + i)
+  assert.equal(updatesOf(line).length, 30)
+  assert.equal(updatesOf(line)[0].status, 'Update 39')
+})
+
+test('A card says where the lane stands in one line, and More opens a few points on each update', () => {
+  const says = (...updates) => ({ lanes: [lane('a', { line: { ...lineOf(), updates: updates.map((status, i) => ({ status, points: [`Point <${i}>`], at: 9 - i, piece: '' })) } })] })
+  const shut = draw(says('Still testing <b>', 'Before'))
+  assert.match(shut, /<dt>Now<\/dt><dd>.*Still testing &lt;b&gt;.*data-ui="earlier"[^>]*aria-expanded="false"[^>]*>More</s)
+  assert.doesNotMatch(shut, /Before|Point/)
+  assert.match(draw(says('Now', 'Before'), { earlier: 'a', sift: 'step' }), /<ol class="earlier".*<p>Now<\/p>.*Point &lt;0&gt;.*<p>Before<\/p>.*Point &lt;1&gt;/s)
+  assert.doesNotMatch(draw(says()), /data-ui="earlier"/)
+  // From a session still on an older Trellis
+  assert.doesNotMatch(draw({ lanes: [lane('a', { line: { ...lineOf(), updates: [{ text: 'A wall', at: 1, piece: '' }] } })] }, { earlier: 'a' }), /data-ui="earlier"|A wall/)
+})
+
+test('Every card names the same facts in the same order, and says the work once', () => {
+  const work = { label: 'Port the client', state: 'run' }
+  const html = draw({ lanes: [lane('a', { title: 'Client', win: 'Matches the Mac', line: { ...lineOf({ work }), busy: true } }), lane('b')] })
+  assert.deepEqual([...html.matchAll(/<dt>(\w+)<\/dt>/g)].map(m => m[1]), ['Win', 'Now', 'Win', 'Now'])
+  assert.doesNotMatch(html.replace(/title="[^"]*"/g, ''), /Port the client/)
+})
+
+test('A lane Claude is working on has nothing to start or mark done, wide or slim, and gets Done once its turn is over', () => {
+  const steps = [makeStep({ text: '/code-review', label: 'Review' })]
+  const summary = { stage: 'Work', note: '', tone: 'neutral', action: 'done', pageAction: null, actionLabel: 'Done', pageLabel: null }
+  const at = (busy, line = {}) => ({ lanes: [lane('a', { line: { ...lineOf({ phase: 'work', work: { text: 'Port it' }, steps, ...line }, summary), busy } })] })
+  for (const slim of [false, true]) {
+    assert.doesNotMatch(draw(at(true), { slim }), /Start now|>Done<|Done, run the line|Mark done/)
+    assert.match(draw(at(false), { slim }), />Done<\/button>|Done, run the line/)
+    const running = { phase: 'checks', steps: [{ ...steps[0], state: 'run' }] }
+    assert.doesNotMatch(draw(at(true, running), { slim, at: 'a', rowOpen: steps[0].id }), /Mark done/)
+  }
+})
+
+test('A headline with a list under it is a checkpoint, and a wall of sentences is not', () => {
+  const said = answer => { noteDoing('', { answer, toolUses: [] }, 750_000); return updatesOf({ pieces: [] })[0].mood }
+  assert.equal(said('**Guests can check out now**\n\n- One cart, both sides\n- The empty cart fix is in\n- Nothing is committed'), 'checkpoint')
+  assert.equal(said('Guests can check out now\n\n- One cart, both sides\n- The empty cart fix is in\n- Nothing is committed'), 'checkpoint')
+  assert.equal(said('Guests can check out now. One cart, both sides. The empty cart fix is in. Nothing is committed.'), '')
+  assert.equal(said('Snag: Checkout lost the cart\n- One\n- Two\n- Three'), 'snag')
+})
+
+test('A push is a checkpoint in the words of its commit, and Claude saying so after it is not another', () => {
+  const subject = 'Refunds land the same day, and nobody has to chase one ever again'
+  noteShipped({ subject, points: ['The job runs hourly'] }, 760_000)
+  noteDoing('', { answer: "Pushed as 1a2b3c4d, and the zip's up.", toolUses: [] }, 760_500)
+  const [echo, ship] = updatesOf({ pieces: [] })
+  assert.deepEqual(ship, { mood: 'checkpoint', status: `Shipped: ${subject}`, points: ['The job runs hourly'], at: 760_000, piece: '' })
+  assert.equal(echo.mood, 'good')
+  noteDoing('', { answer: 'Pushed as 5e6f7a8b.', toolUses: [] }, 760_000 + 3_600_000)
+  assert.equal(updatesOf({ pieces: [] })[0].mood, 'checkpoint')
+})
+
+test('A full list lets go of work steps before anything that mattered', () => {
+  noteDoing('', { answer: 'Snag: the first one', toolUses: [] }, 700_000)
+  for (let i = 0; i < 60; i++) noteDoing('', { answer: `Reading part ${i}`, toolUses: [] }, 700_001 + i)
+  const all = updatesOf({ pieces: [] })
+  assert.equal(all.length, 30)
+  assert.ok(all.some(u => u.status === 'the first one'))
+  assert.equal(all[0].status, 'Reading part 59')
+})
+
+test('Each update wears its mark in a column of its own, and a snag shows on the card too', () => {
+  noteDoing('', { answer: 'Snag: the build is stuck. Restarting it.', toolUses: [] }, 800_000)
+  const [u] = updatesOf({ pieces: [] })
+  assert.deepEqual([u.mood, u.status], ['snag', 'the build is stuck. Restarting it'])
+  const told = [u, { mood: 'good', status: 'Tests pass', points: [], at: 2, piece: '' }, { mood: '', status: 'On it', points: [], at: 1, piece: '' }]
+  const html = draw({ lanes: [lane('a', { line: { ...lineOf(), updates: told } })] }, { earlier: 'a', sift: 'snag good step' })
+  assert.deepEqual([...html.matchAll(/<li data-mood="(\w*)">/g)].map(m => m[1]), ['snag', 'good', ''])
+  // Work steps are hidden until they're asked for, and every kind says how many there are
+  const at = sift => draw({ lanes: [lane('a', { line: { ...lineOf(), updates: told } })] }, { earlier: 'a', sift })
+  assert.doesNotMatch(at('snag good'), /On it/)
+  assert.deepEqual([...at('good').matchAll(/<li data-mood="(\w*)">/g)].map(m => m[1]), ['good'])
+  assert.match(at('checkpoint'), /Nothing of that kind yet/)
+  assert.deepEqual([...at('').matchAll(/<li data-mood="(\w*)">/g)].map(m => m[1]), ['snag', 'good', ''])
+  assert.deepEqual([...at('').matchAll(/aria-label="([^"]*, \d)"/g)].map(m => m[1]), ['Checkpoints, 0', 'Snags, 1', 'Went well, 1', 'Work steps, 1'])
+  assert.match(html, /Snag: <\/span>.*Went well: <\/span>/s)
+  assert.match(html, /class="fact-job is-main"[^>]*data-mood="snag"/)
+})
+
+test('Only a short line and five small points ever leave a session, however much Claude wrote', () => {
+  const wall = `That one isn't mine, it belongs to another session that has been searching every folder there is for a while now. ${'More of it here. '.repeat(80)}`
+  noteDoing('', { answer: wall, toolUses: [] }, 900_000)
+  const [u] = updatesOf({ pieces: [] })
+  assert.equal(u.status, '')
+  assert.equal(u.points.length, 5)
+  assert.ok(u.points.every(p => p.length <= 121))
+  assert.ok(JSON.stringify(u).length < 500)
+  noteDoing('', { answer: 'Win: It ports\n\n**Where it is**\n\nBuilding both apps. Going well.\n\n- Server done. Tests pass.\n- Uses v1.2 of `x`\n- Screens next', toolUses: [] }, 900_001)
+  const { status, points } = updatesOf({ pieces: [] })[0]
+  assert.deepEqual([status, points], ['Building both apps. Going well', ['Server done', 'Tests pass', 'Uses v1.2 of x', 'Screens next']])
+  noteDoing('', { answer: 'Starting with the reader. The repo has one file that loads everything at once, and no tests.', toolUses: [] }, 900_001)
+  assert.deepEqual([updatesOf({ pieces: [] })[0].status, updatesOf({ pieces: [] })[0].points.length], ['Starting with the reader', 1])
+  noteDoing('', { answer: "worktree's up. reading how the pages reach images today, e.g. the cache, and how the list is put together.", toolUses: [] }, 900_001)
+  assert.deepEqual(updatesOf({ pieces: [] })[0], { mood: 'good', status: "worktree's up", points: ['reading how the pages reach images today, e.g. the cache, and how the list is put together'], at: 900_001, piece: '' })
+  noteDoing('', { answer: 'Win: It ports', toolUses: [] }, 900_002)
+  assert.equal(updatesOf({ pieces: [] })[0].at, 900_001)
+})
+
+test('The card and the bar say the same few words: what Claude said this turn, else what it is running', () => {
+  const at = (saidAt, act = 'Run the tests') => lane('a', { status: 'working', line: { ...lineOf(), busy: true, doing: { main: { act, at: 60, since: 50 } }, updates: [{ status: 'Half way through', points: [], at: saidAt, piece: '' }] } })
+  assert.deepEqual([doingIn(at(55))[0].act, barLanes([at(55)])[0].note], ['Half way through', 'Half way through'])
+  assert.deepEqual([doingIn(at(40))[0].act, barLanes([at(40)])[0].note], ['Run the tests', 'Run the tests'])
+  assert.equal(doingIn(at(55, 'Stopped: Run the tests'))[0].act, 'Stopped: Run the tests')
+})
+
+test('A lane that stopped or closed still says where it got to', () => {
+  const doing = { main: { act: 'Run the tests', at: Date.now() - 720_000 } }
+  const idle = lane('a', { line: { ...lineOf(), doing } })
+  for (const l of [idle, { ...idle, away: true }]) assert.match(draw({ lanes: [l] }), /class="fact-job is-main" data-state="next".*Run the tests.*12m ago/s)
+  assert.match(draw({ lanes: [out(['run'])] }), /Starting/)
+})
+
+const out = (states, doing = {}) => {
+  const line = lineOf({ phase: 'work', work: null, forking: true }, { stage: 'Pieces', note: '', tone: 'info' })
+  line.line.work = null
+  line.line.pieces = states.map((state, i) => ({ id: `p${i}`, label: `Job ${i}`, state, status: 'Running', report: '', error: '' }))
+  return lane('a', { line: { ...line, doing } })
+}
+
+test('A lane with a piece out says it is working and on what, in one row', () => {
+  const at = out(['run'], { p0: { act: 'Build <x64>', at: Date.now() } })
+  const html = draw({ lanes: [at] })
+  assert.equal(statusOf(at), 'Working')
+  assert.match(html, /data-working="true"/)
+  assert.match(html, /class="fact-job".*Job 0.*data-more="Build &lt;x64&gt;"[^>]*>Build &lt;x64&gt;<.*just now/s)
+  assert.match(html, /<span class="lane-step" data-state="run"[^>]*>.*?<span>Work<\/span>/s)
+  assert.deepEqual(barLanes([at]).map(l => [l.tone, l.status, l.note]), [['info', 'Working', 'Build <x64>']])
+  assert.equal(statusOf(out(['failed', 'run'])), 'A piece failed')
+  assert.equal(statusOf(out(['held'])), 'Waiting on you')
+  assert.match(draw({ lanes: [out(['run', 'done'])] }), /Work · 1 of 2 pieces/)
+})
+
+test('Only a question from a lane shows on its card', () => {
+  assert.doesNotMatch(draw({ lanes: [lane('a', { said: { note: 'Going well', needs: false } })] }), /Going well/)
+  assert.match(draw({ lanes: [lane('a', { said: { note: 'Which one?', needs: true } })] }), /Which one\?/)
+})
+
+test('Pressing a finished step says how it went, and never shows its prompt', () => {
+  const steps = [{ ...makeStep({ text: 'Create a worktree, long words', label: 'New worktree', kind: 'move' }), state: 'skipped', verdict: { found: false, note: 'You skipped it', anyway: false } }, makeStep({ text: 'Commit, long words', label: 'Commit', kind: 'move' })]
+  const html = id => draw({ lanes: [lane('a', { line: lineOf({ steps }) })] }, { at: 'a', rowOpen: id })
+  assert.match(html(steps[0].id), /class="lane-result"[^>]*><b>New worktree<\/b> Skipped: You skipped it/)
+  for (const s of steps) assert.doesNotMatch(html(s.id), /long words/)
+})
+
+test('A finished move says what it did when hovered, and a skipped step says why', () => {
+  const step = (text, state, note) => ({ ...makeStep({ text, kind: 'move' }), before: true, state, verdict: { found: false, note, anyway: false } })
+  const lanes = [lane('a', { line: lineOf({ steps: [step('Worktree', 'done', 'Used <cart>, already there'), step('Sync', 'skipped', 'You skipped it')] }) })]
+  const html = draw({ lanes })
+  assert.match(html, /data-state="done"[^>]*data-more="Used &lt;cart&gt;, already there"/)
+  assert.match(html, /data-state="skipped"[^>]*data-more="Skipped: You skipped it"/)
+  const slim = draw({ lanes }, { slim: true })
+  assert.match(slim, /Used &lt;cart&gt;, already there/)
+  assert.match(slim, /You skipped it/)
+})
+
+test('A lane that handed off or is starting fresh keeps the row that says where it got to', () => {
+  const at = lane('a', { line: { ...lineOf(), doing: { main: { act: 'Run the tests', at: Date.now() } } } })
+  for (const more of [{ handoff: '/h.md' }, { isStarting: true }]) assert.match(draw({ lanes: [{ ...at, ...more }] }), /class="fact-job is-main" data-state="next".*Run the tests/s)
+  const piece = out(['run'], { p0: { act: 'Build x64', at: Date.now() } })
+  assert.match(draw({ lanes: [{ ...piece, handoff: '/h.md' }] }), /class="fact-job" data-state="next".*Build x64/s)
+})
+
+test('A name or status cut short shows whole on hover', () => {
+  const long = 'Long words '.repeat(9).trim()
+  const html = draw({ lanes: [lane('a', { title: long, line: lineOf({ waiting: 'you' }, { stage: 'Paused', note: `Paused before ${long}`, tone: 'warning' }) })] })
+  for (const words of [long, `Paused before ${long}`]) assert.ok(html.includes(`data-more="${words}" `), words)
+  assert.ok(html.includes('data-if-cut'))
+})
+
+test('A session raised again never hears that it was let go before', () => {
+  const b = rules.blankBoard()
+  rules.raise(b, info('a'))
+  rules.raise(b, info('b'))
+  rules.sendLater(b, 'a', { type: 'released' })
+  rules.raise(b, info('a'))
+  assert.equal(rules.nextFor(b, 'a'), null)
+})
+
+// Everything a person can press, on the real hub, while lanes come, go and get replaced
+test('A press only ever reaches the lane it was made on', async () => {
+  const heard = []
+  const on = new Set()
+  const listen = async id => {
+    while (on.has(id)) {
+      const got = await call('poll', { id, acks: true, got: last[id] })
+      if (got.n) last[id] = got.n
+      if (got.type === 'act') heard.push([got.act.id, id])
+      if (got.type === 'bye') return
+    }
+  }
+  const same = id => ({ id, title: 'Same name', folder: 'same', root: '/same' })
+  const join = async id => {
+    await call('join', same(id))
+    on.add(id)
+    void listen(id)
+  }
+  await call('join', info('boss'))
+  await call('raise', { id: 'boss' })
+  for (const { id } of (await call('look', { id: 'boss' })).lanes) await call('drop', { id: 'boss', lane: id })
+  const ids = ['aaaaaaa1', 'aaaaaaa2', 'aaaaaaa3']
+  for (const id of ids) await join(id)
+  for (const lane of ids) await call('add', { id: 'boss', lane })
+  const press = lane => call('press', { id: 'boss', lane, act: { type: 'hold', id: lane } }).then(r => r.status)
+  assert.deepEqual(await Promise.all(ids.map(press)), [200, 200, 200])
+  // One is replaced by a fresh session, and a press on the old one is refused instead of passed on
+  await call('starting', { id: 'boss', lane: ids[0] })
+  await call('expect', { id: 'boss', lane: ids[0], session: 'bbbbbbb1' })
+  await Promise.all([join('bbbbbbb1'), ...ids.map(press)])
+  assert.equal(await press(ids[0]), 404)
+  assert.equal(await press('bbbbbbb1'), 200)
+  // One resumes under its own id, and one is taken off
+  await call('leave', { id: ids[1] })
+  assert.equal(await press(ids[1]), 409)
+  await join(ids[1])
+  await call('drop', { id: 'boss', lane: ids[2] })
+  assert.deepEqual([await press(ids[1]), await press(ids[2])], [200, 404])
+  await new Promise(resolve => setTimeout(resolve, 100))
+  assert.ok(heard.length >= 6)
+  assert.deepEqual(heard.filter(([made, by]) => made !== by), [])
+  for (const id of on) await call('leave', { id })
+  on.clear()
+})
+
+test('A new turn never wears the last one\'s label, and one that stops says so', () => {
+  const main = () => doingOf({ pieces: [] }).main
+  noteDoing('', { toolUses: [{ name: 'Write', input: { file_path: '/a/notes.txt' } }] }, 10)
+  startDoing(20)
+  const at = more => lane('a', { ...more, line: { ...lineOf(), busy: !!more.status, doing: { main: main() }, updates: [{ status: 'All finished', points: [], at: 11, piece: '' }] } })
+  assert.equal(doingIn(at({ status: 'working' }))[0].act, 'Starting')
+  assert.equal(doingIn(at({}))[0].act, 'All finished')
+  // The bar says what's running
+  noteDoing('', { toolUses: [{ name: 'Bash', input: { description: 'Run every test' } }] }, 21)
+  assert.equal(barLanes([at({ status: 'working' })])[0].note, 'Run every test')
+  assert.equal(barLanes([at({})])[0].note, '')
+  stopDoing(22)
+  assert.equal(doingIn(at({}))[0].act, 'Stopped: Run every test')
+})
+
+test('A name given to a lane outlasts what its session calls itself, and an empty one hands it back', async () => {
+  const at = await import('../hub/board.mjs')
+  const board = { ...at.blankBoard(), lanes: [{ ...at.about({ id: 'a', title: 'Long session title' }) }] }
+  at.rename(board, 'a', '  Photo   album ')
+  at.refresh(board, { id: 'a', title: 'Another title' })
+  assert.equal(board.lanes[0].title, 'Photo album')
+  at.rename(board, 'a', '', 'Another title')
+  assert.equal(board.lanes[0].title, 'Another title')
+  at.refresh(board, { id: 'a', title: 'A third' })
+  assert.equal(board.lanes[0].title, 'A third')
+  assert.throws(() => at.rename(board, 'gone', 'x'))
+})
+
+test('A line that ended with a problem still open is not a clean Done', () => {
+  const step = { ...makeStep({ text: '/tidy', label: 'Security' }), state: 'done', verdict: { found: true, note: 'Token in the log', anyway: false } }
+  const ended = over => lane('a', { line: lineOf({ phase: 'done', steps: [{ ...step, verdict: { ...step.verdict, ...over } }] }, { stage: 'Done', note: '', tone: 'success' }) })
+  assert.equal(statusOf(ended({})), 'Done, with a problem found')
+  assert.equal(barLanes([ended({})])[0].tone, 'warning')
+  assert.equal(statusOf(ended({ anyway: true })), 'Done')
+})
+
+test('A lane that is closed and resumed gets back what its card said', async () => {
+  await call('join', info('chief'))
+  await call('raise', { id: 'chief' })
+  for (const { id } of (await call('look', { id: 'chief' })).lanes) await call('drop', { id: 'chief', lane: id })
+  await call('join', info('gone'))
+  await call('add', { id: 'chief', lane: 'gone' })
+  await poll('gone')
+  const line = { summary: {}, line: { phase: 'work' }, doing: { main: { act: 'Run the tests', at: 5 } }, updates: [{ text: 'Nearly there', at: 4, piece: '' }] }
+  await call('news', { id: 'gone', line })
+  await call('leave', { id: 'gone' })
+  assert.deepEqual((await call('join', info('gone'))).card, { doing: line.doing.main, updates: line.updates })
+  assert.equal((await call('join', info('new'))).card, null)
+})
+
+test('A win said in the reply is read, and talk of winning is not', () => {
+  assert.equal(winIn("Win: a `shop-a` worktree with a docstring.\n\nFirst I'll look."), 'a shop-a worktree with a docstring.')
+  assert.equal(winIn('**Win:** Refunds land the same day'), 'Refunds land the same day')
+  for (const text of ['We win when this ships', 'A quick win: done', '', undefined]) assert.equal(winIn(text), '')
+})
+
+test('The bar says a few words for each lane, never a sentence', () => {
+  const at = act => lane('a', { status: 'working', line: { ...lineOf(), busy: true, doing: { main: { act, at: 1 } } } })
+  assert.equal(barLanes([at('Kill the old server, then rerun the photo pick sheet')])[0].note, 'Kill the old server, then rerun the photo pick…')
+  const held = lane('b', { line: lineOf({ phase: 'checks', waiting: 'hold' }, { stage: 'Commit', note: 'Waiting for you', tone: 'warning' }) })
+  assert.deepEqual(barLanes([held]).map(l => [l.status, l.note]), [['Waiting for you', 'Commit']])
+})
+
+test('A win comes from the person\'s words, and never from the sample or from Trellis itself', () => {
+  const says = (role, text) => ({ role, text })
+  const ask = winAsk([says('user', 'stop retaking screenshots'), says('assistant', 'Looking'), says('assistant', 'Here is a plan'), says('user', 'Sam will not remember that'), says('user', 'The trellis plugin sent a message: call done'), says('user', '<task-notification>x</task-notification>')], 'Fewer retakes')
+  assert.equal(ask.latest, 'Sam will not remember that')
+  assert.equal(ask.isFirst, false)
+  assert.match(ask.prompt, /<win>Fewer retakes<\/win>/)
+  assert.doesNotMatch(ask.prompt, /Looking|trellis plugin|task-notification/)
+  assert.equal(winAsk([says('assistant', 'Hi')]), null)
+  const reply = win => `WHO: Sam\nWIN: ${win}\nTRACK: on\nWHY: Saves itself.`
+  assert.deepEqual(winFrom(reply('Screens save themselves.'), ask.prompt), { win: 'Screens save themselves', state: 'on', why: 'Saves itself' })
+  assert.equal(winFrom(reply('Refunds land the same day'), ask.prompt), null)
+  assert.ok(winFrom(reply('Refunds land the same day'), 'our refunds take a week'))
+  for (const bad of ['', 'WIN: Only this', reply('x'.repeat(200)), reply('<b>Hi</b>')]) assert.equal(winFrom(bad, ''), null)
 })

@@ -56,6 +56,21 @@ test('The checks page names every control after the check it acts on', () => {
   assert.match(html, /data-act="pause" data-args='\{&quot;lineKey&quot;:&quot;checks::::s1:s2&quot;\}'/)
 })
 
+test('Add defaults lines up the first toolkit that has a starter set, or the one picked', () => {
+  const own = { ...kit, id: 'a-own', label: 'A own', checks: [] }
+  assert.match(checksView(state({ kits: [own, kit] }), ctx()), /Add the defaults from Code"/)
+  assert.match(checksView(state({ kits: [kit, { ...kit, id: 'docs', label: 'Docs' }] }), ctx({ kit: 'docs' })), /Add the defaults from Docs"/)
+  assert.doesNotMatch(checksView(state({ kits: [own] }), ctx()), /data-act="lineUp"/)
+  assert.doesNotMatch(checksView(state({ kits: [own, kit] }), ctx({ kit: 'a-own' })), /data-act="lineUp"/)
+})
+
+test('The work waits behind the moves lined up before it, and says nothing with none', () => {
+  const drawn = steps => checksView(state({ line: { ...state().line, phase: 'work', work: { label: 'The work', state: 'next' }, steps } }), ctx())
+  assert.match(drawn([step({ before: true })]), /After 1 move</)
+  assert.match(drawn([step({ before: true, state: 'run' })]), /After 1 move</)
+  assert.doesNotMatch(drawn([step()]), /After 0 moves/)
+})
+
 test('Every spot between rows opens an add row there, and nothing in it is ever disabled for having run', () => {
   const html = checksView(state(), ctx())
   // The spot between rows is for the pointer: out of the tab order and hidden from readers
@@ -186,6 +201,21 @@ test('A toolkit names its own icon for a step, and every step Trellis ships has 
   assert.equal(stepIcon({ id: 'security', icon: 'star' }), iconNamed('star'))
   const kits = [{ ...kit, moves: [{ ...made[1], id: 'mine' }] }]
   assert.match(checksView(state({ kits, line: { ...state().line, steps: [step({ text: 'Do it' })] } }), ctx()), /class="marker grip"[^>]*><span class="icon-own" aria-hidden="true">🧪<\/span>/)
+})
+
+test('Two steps a toolkit file gives one id each get their own, so a press never lands on the wrong one', () => {
+  const made = kitFromJson({ id: 'k', moves: [{ id: 'a', run: 'One' }, { id: 'a', run: 'Two' }, { run: 'Three' }], checks: ['a'] }, 'mine', null)
+  assert.deepEqual(made.moves.map(m => m.id), ['a', 'a-2', 'move-3'])
+  assert.deepEqual(made.checks, ['a'])
+})
+
+test('The library can be run from and never changed', () => {
+  const library = { ...kit, id: 'library', label: 'Library', source: 'library', sourceLabel: 'Library', file: null, checks: [] }
+  const html = toolkitsView(state({ kits: [kit, library] }), ctx({ kit: 'library' }))
+  assert.match(html, /data-act="runMove"/)
+  for (const gone of ['kitDefault', 'kitDrop', 'shareKit', 'tag']) assert.doesNotMatch(html, new RegExp(`data-act="${gone}"`))
+  assert.doesNotMatch(html, /data-form="kitAdd"|View file/)
+  assert.match(html, /adds it to Code\./)
 })
 
 test('Nothing in the add sheet shows an empty marker, whatever the toolkit holds', () => {
@@ -335,7 +365,7 @@ test('In a narrow panel a piece folds its checks away, and shots of this branch 
   assert.match(shut, /aria-label="Retry Piece B"/)
   assert.match(shut, /Agent stopped/)
   assert.doesNotMatch(shut, /id="work-draft"/)
-  assert.match(checksView(state({ line: { ...line, forking: false } }), ctx({ slim: true, rowOpen: null })), />Start lanes</)
+  assert.match(checksView(state({ line: { ...line, forking: false, pieces: pieces.map(p => ({ ...p, state: 'next', status: 'Lined up' })) } }), ctx({ slim: true, rowOpen: null })), />Start lanes</)
   assert.match(checksView(state({ line }), ctx({ slim: true, rowOpen: 'pa' })), /Types/)
 
   const frames = [{ id: 'f1', kind: 'shot', caption: 'Lands', ok: true, image: '/api/shot/a/01.jpg', cover: [] }, { id: 'f2', kind: 'commit', caption: 'abc', ok: true, image: null }]
@@ -571,7 +601,7 @@ test('The Work box comes first, with its lanes as pressed-or-not chips for the n
   assert.doesNotMatch(html, /Outside the lanes|Claimed/)
   const lined = checksView(state({ lanes, line: { ...work, pieces: [{ id: 'A', letter: 'A', label: 'Cart', text: 'Cart', lanes: 'Frontend', state: 'next', status: 'Lined up', hold: false, report: '', error: '' }] } }), ctx())
   assert.match(lined, /1 lane lined up/)
-  assert.match(lined, /Start lanes<\/button>/)
+  assert.match(lined, /<\/svg>Start<\/button>/)
 })
 
 test('The lanes stay folded until Lanes opens them', () => {
@@ -706,4 +736,14 @@ test('A step names each lane given to a skill of theirs, and offers a fitting sk
   assert.match(html, /<span class="chip">Backend<\/span><span class="mono">\/api-review<\/span>/)
   assert.match(html, /aria-label="Run the security step as usual for Backend work">Use the step</)
   assert.match(html, /aria-label="Run the security step with your \/paul-blart for Infra work">Use your \/paul-blart for Infra</)
+})
+
+test('A running piece says what its agent is doing in one line, with the Work box below it', () => {
+  const piece = (id, state) => ({ id, letter: id.toUpperCase(), label: `Job ${id}`, text: `Job ${id}`, lanes: '', state, status: state === 'run' ? 'Running' : 'Done', hold: false, report: '', error: '' })
+  const line = { ...state().line, phase: 'work', forking: true, current: null, pieces: [piece('a', 'run'), piece('b', 'done')], steps: [] }
+  const doing = { a: { act: 'Run the <tests>', at: Date.now() - 180_000 }, b: { act: 'Old news', at: 1 } }
+  const html = checksView(state({ line, doing }), ctx())
+  assert.match(html, /Job a.*class="piece-now"[^>]*><span>Run the &lt;tests&gt;<\/span><span data-ago="[^"]+">3m ago/s)
+  assert.doesNotMatch(html, /Old news/)
+  assert.ok(html.indexOf('piece-now') < html.indexOf('data-form="work"'))
 })
