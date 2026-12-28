@@ -27,7 +27,7 @@ import shutil
 from html import escape
 
 from build import fill, make_tours, page_html, product_key, write_page
-from files import SpecError, asset, locked, read_json, read_text, script_json, slug, speak_utf8, write_json, write_text
+from files import ASSETS, SpecError, asset, locked, read_json, read_text, script_json, slug, speak_utf8, write_json, write_text
 from media import MEGABYTE
 from notes import PLATFORMS, write_outlets
 
@@ -176,11 +176,16 @@ class Feed:
             with contextlib.suppress(FileNotFoundError):
                 os.remove(self.day_page(day))
 
+    def is_stale(self, day):
+        """True when a day's page is missing, or older than the styles and scripts every page carries."""
+        page = self.day_page(day)
+        return not os.path.exists(page) or os.path.getmtime(page) < max(entry.stat().st_mtime for entry in os.scandir(ASSETS))
+
     def render_index(self):
         """Write the page that holds the days, and return a fingerprint for every linked file."""
         days, icons, themes, brand = [], {}, set(), None
         for day in self.linked_days():
-            if not os.path.exists(self.day_page(day)):
+            if self.is_stale(day):
                 self.render_day(day)
             tours = self.tours(day)
             brand = brand or next((tour["brand"] for tour in tours if tour["brand"]), None)

@@ -22,7 +22,13 @@ VIDEO_FPS = 30
 KEYFRAME_EVERY = 15  # half a second, so a walkthrough can jump around in it
 FIT = f"scale='min({LONGEST_SIDE},iw)':'min({LONGEST_SIDE},ih)':force_original_aspect_ratio=decrease"
 MEDIA_META = ("og:video:secure_url", "og:video:url", "og:video", "og:image")
+MEDIA = "media:"  # a file in a pack, which a page loads from wherever the pack was put
 EXTRA_TYPES = {".webp": "image/webp", ".woff2": "font/woff2"}
+
+PNG_NOTES = {b"tEXt", b"zTXt", b"iTXt", b"eXIf", b"tIME"}
+JPEG_NOTES = {0xE1, 0xED, 0xFE}  # Exif and XMP, Photoshop, comments
+WEBP_NOTES = {b"EXIF", b"XMP "}
+WEBP_NOTE_FLAGS = 0b1100
 
 
 def run(*command):
@@ -62,9 +68,62 @@ def data_uri(path):
     return f"data:{media_type(path)};base64,{base64.b64encode(read_bytes(path)).decode()}"
 
 
+def is_packed(path):
+    return path.startswith((MEDIA, "data:"))
+
+
+def address(path):
+    """What a page puts in src: the file itself, or its name in a pack."""
+    return path if is_packed(path) else data_uri(path)
+
+
 def content_key(path):
     """A short name for a file's content, usable as an id."""
-    return "m" + hashlib.sha256(read_bytes(path)).hexdigest()[:10]
+    return "m" + hashlib.sha256(path.encode() if is_packed(path) else read_bytes(path)).hexdigest()[:10]
+
+
+def clean(data):
+    """A picture without the notes cameras and editors leave in it, like where it was taken."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return data[:8] + b"".join(chunk for kind, chunk in png_chunks(data) if kind not in PNG_NOTES)
+    if data.startswith(b"\xff\xd8"):
+        return clean_jpeg(data)
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return clean_webp(data)
+    return data
+
+
+def png_chunks(data):
+    at = 8
+    while at < len(data):
+        end = at + 12 + int.from_bytes(data[at:at + 4], "big")
+        yield data[at + 4:at + 8], data[at:end]
+        at = end
+
+
+def clean_jpeg(data):
+    kept, at = [data[:2]], 2
+    while at < len(data) - 4 and data[at] == 0xFF and data[at + 1] != 0xDA:
+        end = at + 2 + int.from_bytes(data[at + 2:at + 4], "big")
+        if data[at + 1] not in JPEG_NOTES:
+            kept.append(data[at:end])
+        at = end
+    return b"".join([*kept, data[at:]])
+
+
+def clean_webp(data):
+    kept, at = [], 12
+    while at < len(data):
+        kind, size = data[at:at + 4], int.from_bytes(data[at + 4:at + 8], "little")
+        end = at + 8 + size + size % 2
+        chunk = data[at:end]
+        if kind == b"VP8X":
+            chunk = chunk[:8] + bytes([chunk[8] & ~WEBP_NOTE_FLAGS]) + chunk[9:]
+        if kind not in WEBP_NOTES:
+            kept.append(chunk)
+        at = end
+    body = b"WEBP" + b"".join(kept)
+    return b"RIFF" + len(body).to_bytes(4, "little") + body
 
 
 def webp_size(data):
@@ -169,6 +228,8 @@ class Workspace:
 
     def shrink(self, path):
         """A smaller copy of a big picture, when ffmpeg is installed and it helps."""
+        if is_packed(path):
+            return path
         if os.path.getsize(path) < SHRINK_ABOVE_BYTES or path.endswith((".gif", ".svg")) or not shutil.which("ffmpeg"):
             return path
         smaller = self.new_file(".png" if self._is_see_through(path) else ".jpg")

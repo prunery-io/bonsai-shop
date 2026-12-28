@@ -216,6 +216,22 @@ class GardenTour(unittest.TestCase):
         self.run_it("feed.py", "published", "me", after["url"], after["receipt"])
         self.assertEqual(json.loads(self.run_it("feed.py", "files", "me").stdout)["files"], [])
 
+    def test_feed_rebuilds_a_day_older_than_the_page_code(self):
+        self.run_it("feed.py", "add", "me", self.spec(blocks=[{"shots": [PHONE]}]))
+        pages = f"{self.dir}/home/me/site/days"
+        page = os.path.join(pages, os.listdir(pages)[0])
+        with open(page, "w") as file:
+            file.write("old")
+        os.utime(page, (0, 0))
+        self.run_it("feed.py", "files", "me")
+        with open(page) as file:
+            self.assertIn("data-picture", file.read())
+
+    def test_pictures_stay_hidden_until_they_have_a_source(self):
+        _, page = self.build(blocks=[{"shots": [PHONE]}])
+        self.assertIn("img[data-picture]:not([src]) { opacity: 0; }", page)
+        self.assertIn("root.dataset.ready = ''", page)
+
     def test_feed_drops_old_days_and_keeps_pins(self):
         self.run_it("feed.py", "add", "me", self.spec(blocks=[{"shots": [PHONE]}]))
         days = f"{self.dir}/home/me/days"
@@ -275,6 +291,82 @@ class GardenTour(unittest.TestCase):
         self.assertEqual(len(days), 9)
         self.assertEqual(days[0]["tours"][0]["version"], "2.4")
         self.assertNotIn("Traceback", self.run_it("feed.py", "set", "kiln", "--keep", "none").stderr)
+
+    def packed(self, spec):
+        done = self.run_it("build.py", "--pack", spec, f"{self.dir}/pack")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(f"{self.dir}/pack/pack.json") as f:
+            return json.load(f)
+
+    def rendered(self, pack):
+        with open(f"{self.dir}/changed.json", "w") as f:
+            json.dump(pack, f)
+        done = self.run_it("build.py", "--render", f"{self.dir}/changed.json", f"{self.dir}/out.json", "--media", "/m/", "--title", "Day")
+        if done.returncode:
+            return done.stderr
+        with open(f"{self.dir}/out.json") as f:
+            return json.load(f)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_a_packed_page_says_and_points_at_the_same_things(self):
+        out = self.rendered(self.packed(f"{HERE}/example/spec.json"))
+        self.assertLessEqual(set(out["media"]), set(os.listdir(f"{self.dir}/pack/media")))
+        self.run_it("build.py", f"{HERE}/example/spec.json", f"{self.dir}/direct.html")
+        with open(f"{self.dir}/direct.html") as f:
+            direct = f.read()
+        steps = r'<script type="application/json">(.*?)</script>'
+        self.assertEqual(re.findall(steps, out["page"]), re.findall(steps, direct))
+        self.assertNotIn("media:", out["page"])
+        self.assertNotRegex(out["page"], r"data:(image/(png|webp|jpeg)|video|audio|font)")
+
+    def test_words_change_after_packing(self):
+        pack = self.packed(self.spec(brand=f"{HERE}/example", app="kiln", blocks=[{"shots": [PHONE]}, {"lines": [{"tag": "New", "text": "Old words."}]}]))
+        pack["tours"][0]["spec"]["blocks"][1]["lines"][0]["text"] = "Better <b>words</b>."
+        out = self.rendered(pack)
+        self.assertNotIn("Old words", json.dumps(out))
+        self.assertNotIn("<b>words", out["page"])
+        self.assertIn("Better <b>words</b>.", [entry["text"] for entry in out["tours"][0]["search"]])
+        pack["tours"][0]["spec"]["title"] = "One two three four five six seven eight nine"
+        self.assertIn("8 at most", self.rendered(pack))
+
+    def test_a_pack_cannot_reach_past_itself(self):
+        pack = self.packed(self.spec(brand=f"{HERE}/example", app="kiln", blocks=[{"shots": [PHONE]}]))
+        self.assertIn("page", self.rendered(pack))
+        def with_change(change):
+            changed = json.loads(json.dumps(pack))
+            change(changed["tours"][0])
+            return self.rendered(changed)
+        secret = f"{self.dir}/changed.json"
+        bad = [
+            lambda tour: tour["brand"]["themes"][0]["art"].update(light=secret),
+            lambda tour: tour["brand"]["font"].update(files={"400": secret}),
+            lambda tour: tour["brand"]["icons"]["kiln"]["clay"].update(light=secret),
+            lambda tour: tour["brand"]["themes"][0]["colors"]["light"].update(ink="#fff</style><script>"),
+            lambda tour: tour["brand"]["themes"][0]["colors"]["light"].update(ink="url(//x.example)"),
+            lambda tour: tour["brand"]["themes"][0].update(id="x]{}"),
+            lambda tour: tour["spec"].update(app='x" onload="'),
+            lambda tour: tour["spec"]["blocks"][0]["shots"].__setitem__(0, {"img": secret, "alt": "x", "name": "x"}),
+            lambda tour: tour["spec"]["blocks"].append({"sounds": [{"name": "x", "audio": secret}]}),
+            lambda tour: tour.update(id="another"),
+        ]
+        for change in bad:
+            said = with_change(change)
+            self.assertIsInstance(said, str)
+            self.assertNotIn("Traceback", said)
+        pack["tours"].append(pack["tours"][0])
+        self.assertIn("not its own", self.rendered(pack))
+
+    def test_packed_pictures_lose_their_notes(self):
+        sys.path.insert(0, HERE)
+        from media import clean
+        note = b"\x00\x00\x00\x04tEXtHome\x00\x00\x00\x00"
+        end = b"\x00\x00\x00\x00IEND\xaeB`\x82"
+        self.assertEqual(clean(b"\x89PNG\r\n\x1a\n" + note + end), b"\x89PNG\r\n\x1a\n" + end)
+        with open(PHONE["img"], "rb") as f:
+            picture = f.read()
+        exif = b"EXIF\x04\x00\x00\x00Home"
+        size = int.from_bytes(picture[4:8], "little") + len(exif)
+        self.assertNotIn(b"Home", clean(picture[:4] + size.to_bytes(4, "little") + picture[8:] + exif))
 
     @unittest.skipIf(os.name == "nt", "this stands in for Windows")
     def test_the_windows_lock_holds(self):

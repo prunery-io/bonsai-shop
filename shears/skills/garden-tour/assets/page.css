@@ -18,6 +18,13 @@ body {
   overflow-x: clip;
 }
 button { font: inherit; color: inherit; }
+
+/* The pictures come after the page, so each one stays hidden until it has a source. Without this a browser draws
+   a broken picture and its alt text. Its frame pulses, and nothing can be clicked before the script runs. */
+img[data-picture] { transition: opacity .3s ease-out; }
+img[data-picture]:not([src]) { opacity: 0; }
+:root:not([data-ready]) button { pointer-events: none; }
+:root:not([data-ready]) :is(.screen, .icon, .small-icon, .tile) { background: var(--gt-raised); }
 header, section {
   padding: clamp(32px, 5vw, 72px) var(--gt-gutter);
   background: var(--gt-bg);
@@ -456,7 +463,7 @@ figcaption { margin-top: 8px; font-size: 15px; }
 .spot[hidden] { display: block !important; }
 
 /* The top of the page. */
-.bar { display: flex; align-items: center; padding: 10px var(--gt-gutter); }
+.bar { display: flex; align-items: center; min-height: 64px; padding: 10px var(--gt-gutter); }
 .bar:not(:has(.brand, .theme-button:not([hidden]))) { display: none; }
 .bar .theme-button { margin-left: auto; }
 .brand {
@@ -466,7 +473,8 @@ figcaption { margin-top: 8px; font-size: 15px; }
   font-weight: 700;
   font-size: 20px;
 }
-.brand img { height: 36px; width: auto; }
+.brand img { display: block; height: 36px; width: auto; }
+.brand img:not([src]) { width: 36px; }
 .bar + article header { padding-top: clamp(22px, 3vw, 44px); }
 .products {
   position: sticky;
@@ -743,4 +751,6 @@ figcaption { margin-top: 8px; font-size: 15px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .row { scroll-behavior: smooth; }
+  :root:not([data-ready]) .screen { animation: waiting 1.6s ease-in-out infinite alternate; }
+  @keyframes waiting { to { background: var(--gt-desk); } }
 }
