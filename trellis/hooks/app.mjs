@@ -29,7 +29,7 @@ const DONE_TOOL = {
     properties: {
       note: { type: 'string', description: 'What happened, or what is still wrong, in ten words or fewer' },
       step: { type: 'string', description: 'The step id Trellis gave you, only for a move before the work' },
-      verdict: { type: 'string', enum: ['pass', 'found', 'skipped'], description: 'A check: pass when clean or fixed, found when something is still wrong. A move: found when it did not happen, which stops the line, skipped when it was already done' },
+      verdict: { type: 'string', enum: ['pass', 'found', 'skipped'], description: 'A check: pass when clean or fixed, found only for what you cannot settle without the person. A move: found when it did not happen, which stops the line, skipped when it was already done' },
       piece: { type: 'string', description: 'Your piece id, only when you run a Trellis piece' },
     },
   },
@@ -132,6 +132,7 @@ async function handle($, a) {
     case 'move':
     case 'drop':
     case 'hold':
+    case 'pick':
     case 'fill':
     case 'clear':
     case 'feature':

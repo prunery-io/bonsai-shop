@@ -13,7 +13,7 @@
     "ux": {
       "label": "UX",
       "about": "Design tokens, styles, copy, icons and other assets",
-      "suggests": ["accessibility", "acceptance", "montage"],
+      "suggests": ["accessibility", "acceptance"],
       "names": ["*.tokens.json"],
       "places": [
         "i18n", "locales", "locale", "*.xcassets", "res/drawable*", "res/mipmap*", "fonts", "lottie", "design-tokens"
@@ -33,7 +33,7 @@
     "frontend": {
       "label": "Frontend",
       "about": "Components, pages, routing and client-side code",
-      "suggests": ["security", "accessibility", "acceptance", "montage"],
+      "suggests": ["security", "accessibility", "acceptance"],
       "names": [
         "+page.ts", "+layout.ts", "manifest.webmanifest", "service-worker.js", "AndroidManifest.xml",
         "PrivacyInfo.xcprivacy", "project.godot", "angular.json", "next.config.*", "vite.config.*", "webpack.config.*",
@@ -61,7 +61,7 @@
     "backend": {
       "label": "Backend",
       "about": "Services, APIs, jobs and server-side logic",
-      "suggests": ["security", "durability", "gates"],
+      "suggests": ["security", "durability"],
       "names": [
         "+page.server.ts", "+page.server.js", "+layout.server.ts", "+server.ts", "+server.js", "hooks.server.ts",
         "route.ts", "application.properties", "application.yml", "application.yaml", "appsettings.json",
@@ -148,7 +148,7 @@
     "tests": {
       "label": "Tests/QA",
       "about": "Unit, integration and end-to-end tests, QA plans and their fixtures",
-      "suggests": ["gates"],
+      "suggests": [],
       "names": [
         "*.test.*", "*.tests.*", "*.spec.*", "*.cy.*", "*.e2e.*", "*.e2e-spec.*", "*_test.go", "test_*.py", "*_test.py",
         "*_spec.rb", "*_test.rb", "*_test.exs", "*_test.dart", "*_test.cpp", "*_test.cc", "*_spec.lua", "*Tests.java",
@@ -171,7 +171,7 @@
     "docs": {
       "label": "Docs",
       "about": "READMEs, guides and reference docs",
-      "suggests": ["tone"],
+      "suggests": [],
       "names": [
         "LICENSE", "LICENSE.*", "NOTICE", "AUTHORS", "CONTRIBUTORS", "MAINTAINERS", "README", "README.*",
         "CONTRIBUTING.*", "CODE_OF_CONDUCT.*", "SECURITY.md", "SUPPORT.md", "mkdocs.yml", "docusaurus.config.*"

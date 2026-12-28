@@ -151,6 +151,8 @@ const VERBS = {
     if (body.mode) s.mode = rules.about({ id, mode: body.mode }).mode
     if (lane && body.mode) lane.mode = s.mode
     if (lane && body.workRoot) lane.workRoot = rules.about({ id, root: body.workRoot }).root
+    if (lane && Array.isArray(body.read)) rules.readTends(lane, body.read, Date.now())
+    if (lane && Array.isArray(body.answered)) rules.answeredTends(lane, body.answered.filter(a => a && typeof a === 'object'), Date.now())
     if (lane && 'handoff' in body) handedOff(lane, body.handoff)
     if (body.home) rules.sat(board, id, body.home)
     changed()
@@ -212,7 +214,9 @@ const VERBS = {
     const title = lane.title || 'That session'
     if (!live.has(lane.id)) throw new Refused(`${title} has closed. Start it fresh to carry on`, 409)
     const { strikes, isLast } = rules.tend(lane, String(body.kind), !!body.later)
-    speak(lane.id, { type: 'note', kind: String(body.kind), note: words(body.note), later: !!body.later, isLast })
+    speak(lane.id, { type: 'note', kind: String(body.kind), note: words(body.note), later: !!body.later, isLast, ...(body.isPerson === true ? { isPerson: true } : {}) })
+    // The number it just went out under
+    rules.sentTend(lane, { n: board.seq, kind: String(body.kind), note: words(body.note), isPerson: !!body.isPerson }, Date.now())
     changed()
     return { title, strikes, isLast, canStart: !lane.isFresh }
   },
@@ -236,6 +240,7 @@ const VERBS = {
       } else {
         lane.said = { note, needs: !!body.needs, at: Date.now() }
         isAway = !speak(board.pergola.id, { ...word, isAnswer: !!lane.isAsked, isDisputed: lane.leaving === 'strikes' })
+        if (lane.isAsked) rules.answeredAsk(lane, note, Date.now())
         lane.isAsked = false
       }
     }

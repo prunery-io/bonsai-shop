@@ -32,7 +32,12 @@ const SAY = {
 export const KINDS = Object.keys(SAY).filter(k => k !== 'last')
 // These say enough by themselves
 export const NOTELESS = new Set(['ask', 'clear', 'handoff'])
-export const noteFor = (kind, note, isLast = false) => `From the pergola: ${SAY[isLast ? 'last' : kind](sentence(note))}`
+// The person's own words carry their say, and the pergola's Claude's don't
+export const noteFor = (kind, note, isLast = false, isPerson = false) => `${isPerson ? 'From the person, typed on the pergola' : 'From the pergola'}: ${SAY[isLast ? 'last' : kind](sentence(note))}`
+
+// Goes with a note, so the person who sent it hears that it landed. A question already says how to answer
+const REPLY = 'Open your next update with one line that answers this, like `Got it: refunds go in the docs too`.'
+export const withReply = (kind, text) => (kind === 'ask' ? text : `${text} ${REPLY}`)
 
 // A session's name from the first line of its work, cut between words
 export function nameFrom(text) {

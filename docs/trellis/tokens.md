@@ -52,7 +52,7 @@ Haiku is the only model Trellis calls by itself. Turn off **Follow each lane's w
 
 A check runs as a turn in your session, on your model. It costs what it would if you typed it yourself, and a security review of a big change is real work. This is the part that adds up, and you're the one who picks it.
 
-- **See them first** Press **Show me the list first** on Pick reviews, and it stops before anything runs.
+- **See them first** Pick reviews lists the reviewers before any of them runs. Untick the ones you don't need.
 - **Drop what you don't need** Any waiting step comes off with the trash can.
 - **Stay inside your limit** With [Quota](../quota/index.md#with-trellis) installed, the line pauses before a step that would run past it.
 

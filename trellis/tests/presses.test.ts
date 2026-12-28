@@ -162,6 +162,9 @@ test('Work sent from the Work box hears what is lined up after it, as typed work
   expect(s.prompts[0].text).toContain('call mcp__trellis__done')
   expect(s.last().line.work.label).toBe('Fix the total')
   await s.claudeDone()
+  // Nothing goes on Claude's word alone
+  expect(s.sent).toEqual(['Fix the total'])
+  await s.press({ type: 'act', action: 'these' })
   expect(s.sent).toEqual(['Fix the total', 'Look'])
 })
 

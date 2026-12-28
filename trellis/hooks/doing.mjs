@@ -89,6 +89,11 @@ export function saidIn(text) {
 // The win a lane says in its own words, as a line that opens with it
 export const winIn = text => String(text ?? '').slice(0, HEARD_MAX).match(/^[ \t>*_-]*win[*_]*[ \t]*:[*_]*[ \t]*(\S.*)$/im)?.[1].replace(/\*\*|`/g, '').replace(/[*_]+$/, '').trim() ?? ''
 
+// The lines that answer a note from the pergola, and the update without them
+const GOT = /^[ \t>*_-]*got it[*_]*[ \t]*:[*_]*[ \t]*(\S.*)$/gim
+export const gotIn = text => [...String(text ?? '').slice(0, HEARD_MAX).matchAll(GOT)].map(m => m[1].replace(/\*\*|`/g, '').replace(/[*_]+$/, '').trim()).map(l => l[0].toUpperCase() + l.slice(1))
+export const withoutGot = text => String(text ?? '').replace(GOT, '')
+
 // By loop: a piece's agent id, or '' for the session itself. { act, isLook, at, brief }, where `at` is the
 // last sign of life, `last` what the turn before was on, and `actAt`, `briefAt` and `turnAt` when each of those came
 const heard = new Map()
@@ -98,12 +103,31 @@ let told = []
 // Where the updates are kept among the loops, which are agent ids
 const TOLD = '*told'
 
-function keep(loop, text, at) {
-  told.unshift({ loop, text, at })
+function keep(loop, text, at, more = {}) {
+  told.unshift({ loop, text, at, ...more })
   // Work steps go first when it's full, so a snag from this morning is still there after an afternoon of them
   if (told.length > TOLD_MAX) {
-    const chatter = told.findLastIndex(t => !saidIn(t.text).mood)
+    const chatter = told.findLastIndex(t => !t.run && !saidIn(t.text).mood)
     told.splice(chatter > 0 ? chatter : told.length - 1, 1)
+  }
+}
+
+// What each check came to, once for each time it ran, so an earlier round is still there after a later one. Read off
+// the line's own steps, which also brings in the ones that ended before a reload
+const FINDING_POINTS_MAX = 12
+const FINDING_POINT_MAX = 200
+const SAME_LETTERS = 120
+const lettersOf = text => text.replace(/[^\p{L}\p{N}]+/gu, '').slice(0, SAME_LETTERS)
+export function noteFindings(line) {
+  for (const s of line.steps) {
+    if (s.kind !== 'check' || s.state !== 'done' || !s.verdict || !s.sentAt) continue
+    const run = `${s.id} ${s.sentAt}`
+    if (told.some(t => t.run === run)) continue
+    // Claude's own reply was an update too, and once is enough
+    const report = lettersOf(plain(s.verdict.report))
+    if (report) told = told.filter(t => t.run || t.loop || lettersOf(t.text) !== report)
+    const points = plain(s.verdict.report).split('\n').filter(Boolean).slice(0, FINDING_POINTS_MAX).map(p => cut(p, FINDING_POINT_MAX))
+    keep('', `${s.label}: ${s.verdict.note || 'Done'}`, s.endedAt || s.sentAt, { run, points })
   }
 }
 
@@ -143,7 +167,7 @@ export function stopDoing(at) {
 export function adoptDoing({ doing, updates = [] } = {}) {
   restoreDoing({
     ...(doing ? { '': { act: doing.act || doing.last || '', isLook: true, brief: '', at: doing.at } } : {}),
-    [TOLD]: updates.filter(u => !u.piece).map(({ status = '', points = [], mood, at }) => ({ loop: '', text: [mood === 'snag' && status ? `Snag: ${status}` : status, ...points].filter(Boolean).join('\n'), at })).filter(u => u.text),
+    [TOLD]: updates.filter(u => !u.piece && u.mood !== 'finding').map(({ status = '', points = [], mood, at }) => ({ loop: '', text: [mood === 'snag' && status ? `Snag: ${status}` : status, ...points].filter(Boolean).join('\n'), at })).filter(u => u.text),
   })
 }
 
@@ -220,7 +244,8 @@ const ECHO_MS = 10 * 60_000
 const isEcho = ({ text, at }) => /^(?:pushed|committed|shipped)\b(?!\s*:)/i.test(text) && told.some(t => SHIPPED.test(t.text) && at >= t.at && at - t.at < ECHO_MS)
 
 // The updates to show, each with the piece it came from. An agent that isn't a piece talks to its own session
-export const updatesOf = line => told.flatMap(({ loop, text, at }) => {
+export const updatesOf = line => told.flatMap(({ loop, text, at, run, points }) => {
+  if (run) return [{ mood: 'finding', status: text, points, at, piece: '' }]
   const piece = loop && line.pieces.find(p => p.agentId === loop)
   const said = saidIn(text)
   if (said.mood === 'checkpoint' && isEcho({ text, at })) said.mood = 'good'

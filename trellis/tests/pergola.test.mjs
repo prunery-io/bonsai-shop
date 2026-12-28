@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import * as rules from '../hub/board.mjs'
 import { blankLine, makeStep, stepsView, workView } from '../hooks/line.mjs'
 import { titleFrom, wordFrom, winAsk, winFrom } from '../hooks/words.mjs'
-import { actIn, allDoing, doingOf, noteDoing, restoreDoing, startDoing, stopDoing, updatesOf, winIn, noteShipped } from '../hooks/doing.mjs'
+import { actIn, allDoing, doingOf, gotIn, noteDoing, noteFindings, withoutGot, restoreDoing, startDoing, stopDoing, updatesOf, winIn, noteShipped } from '../hooks/doing.mjs'
 import { barLanes, barPress } from '../hooks/pergola-bar.mjs'
 import { doingIn, needing, statusOf } from '../ui/assets/lane-status.js'
 import { noteRoom, pergolaView } from '../ui/assets/page-pergola.js'
@@ -175,6 +175,28 @@ test('A note reaches the lane it names, and only the pergola sees the strikes', 
   assert.deepEqual(await poll('x'), { status: 200, type: 'note', kind: 'strike', note: 'It pushed.', later: false, isLast: false })
   assert.equal((await call('look', { id: 'p' })).lanes[0].strikes, 1)
   assert.ok(!JSON.stringify(await poll('p', { after: 0 })).includes('strikes'))
+})
+
+test('A note says when it was sent, when Claude read it and what it said back', async () => {
+  const sent = async () => (await call('poll', { id: 'p', acks: true, after: -1, got: last.p })).board.lanes.find(l => l.id === 'y').tends
+  assert.equal((await poll('y')).type, 'on')
+  await call('tend', { id: 'p', lane: 'y', kind: 'encourage', note: 'Put it in the docs too', isPerson: true })
+  const { n } = await call('poll', { id: 'y', acks: true, got: last.y })
+  last.y = n
+  const [first] = await sent()
+  assert.deepEqual([first.n, first.note, first.isPerson, first.readAt, first.answer], [n, 'Put it in the docs too', true, 0, ''])
+  await call('news', { id: 'y', read: [n] })
+  assert.ok((await sent())[0].readAt > 0)
+  await call('news', { id: 'y', answered: [{ n, text: 'It goes in with the fix' }, null, { n: 999, text: 'Nobody asked' }] })
+  // An answer stands, whatever is said after it
+  await call('news', { id: 'y', answered: [{ n, text: 'Something else' }] })
+  assert.equal((await sent())[0].answer, 'It goes in with the fix')
+  // A question is answered with a word to the pergola
+  await call('tend', { id: 'p', lane: 'y', kind: 'ask' })
+  last.y = (await call('poll', { id: 'y', acks: true, got: last.y })).n
+  await call('tell', { id: 'y', note: 'I skipped a test.' })
+  assert.equal((await poll('p')).note, 'I skipped a test.')
+  assert.deepEqual((await sent()).map(t => t.answer), ['I skipped a test.', 'It goes in with the fix'])
 })
 
 test('A wrong strike comes back off, even the last one', async () => {
@@ -549,6 +571,40 @@ test('A lane Claude is working on has nothing to start or mark done, wide or sli
   }
 })
 
+test('A lane that said it is not finished offers no Done, wide or slim, and its card says so', () => {
+  const steps = [makeStep({ text: '/code-review', label: 'Review' })]
+  const summary = { stage: 'Work', note: '', tone: 'neutral', action: 'done', pageAction: null, actionLabel: 'Done', pageLabel: null }
+  const at = isUnfinished => { const l = lane('a', { line: lineOf({ phase: 'work', work: { text: 'Port it' }, steps }, summary) }); l.line.line.isUnfinished = isUnfinished; return { lanes: [l] } }
+  for (const slim of [false, true]) {
+    assert.doesNotMatch(draw(at(true), { slim }), />Done<\/button>|Done, run the line|Your turn/)
+    assert.match(draw(at(true), { slim }), /Not finished/)
+    assert.match(draw(at(false), { slim }), />Done<\/button>|Done, run the line/)
+  }
+})
+
+test('The notes a lane was sent are in its list, with where each one got to, and the newest is on the card', () => {
+  const tend = more => ({ n: 1, kind: 'encourage', note: 'Docs <too>', isPerson: true, at: 10, readAt: 0, answer: '', answeredAt: 0, ...more })
+  const at = (tends, over) => draw({ lanes: [lane('a', { tends, line: { ...lineOf(), updates: [{ mood: 'good', status: 'Tests pass', points: [], at: 11, piece: '' }] } })] }, { sift: 'tend good', ...over })
+  const open = { earlier: 'a' }
+  assert.match(at([tend()], open), /You<\/span> Docs &lt;too&gt;[^]*Sent, not read yet/)
+  assert.match(at([tend({ readAt: 12 })], open), /Read, no answer yet/)
+  const answered = at([tend({ readAt: 12, answer: 'In with the fix', answeredAt: 13 })], open)
+  assert.match(answered, /data-state="answered"[^]*In with the fix/)
+  assert.deepEqual([...answered.matchAll(/<li data-mood="(\w*)">/g)].map(m => m[1]), ['good', 'tend'])
+  assert.match(at([tend({ isPerson: false, kind: 'ask', note: '' })], open), /Pergola<\/span> Do you know what went wrong\?/)
+  // The card says it until the lane says something newer
+  assert.match(at([tend({ readAt: 12 })]), /Your note: read, no answer yet/)
+  assert.match(at([tend({ readAt: 12, answer: 'In with the fix', answeredAt: 13 })]), /In with the fix/)
+  assert.doesNotMatch(at([tend()]), /Your note/)
+})
+
+test('The line that answers a note is taken out of the update it came in', () => {
+  const said = '**Got it:** the rule goes in `docs` too\nBuilding both apps'
+  assert.deepEqual(gotIn(said), ['The rule goes in docs too'])
+  assert.equal(withoutGot(said).trim(), 'Building both apps')
+  assert.deepEqual(gotIn('I got it: no'), [])
+})
+
 test('A headline with a list under it is a checkpoint, and a wall of sentences is not', () => {
   const said = answer => { noteDoing('', { answer, toolUses: [] }, 750_000); return updatesOf({ pieces: [] })[0].mood }
   assert.equal(said('**Guests can check out now**\n\n- One cart, both sides\n- The empty cart fix is in\n- Nothing is committed'), 'checkpoint')
@@ -577,7 +633,7 @@ test('A full list lets go of work steps before anything that mattered', () => {
   assert.equal(all[0].status, 'Reading part 59')
 })
 
-test('Each update wears its mark in a column of its own, and a snag shows on the card too', () => {
+test('Each update wears its mark in a column of its own', () => {
   noteDoing('', { answer: 'Snag: the build is stuck. Restarting it.', toolUses: [] }, 800_000)
   const [u] = updatesOf({ pieces: [] })
   assert.deepEqual([u.mood, u.status], ['snag', 'the build is stuck. Restarting it'])
@@ -590,9 +646,10 @@ test('Each update wears its mark in a column of its own, and a snag shows on the
   assert.deepEqual([...at('good').matchAll(/<li data-mood="(\w*)">/g)].map(m => m[1]), ['good'])
   assert.match(at('checkpoint'), /Nothing of that kind yet/)
   assert.deepEqual([...at('').matchAll(/<li data-mood="(\w*)">/g)].map(m => m[1]), ['snag', 'good', ''])
-  assert.deepEqual([...at('').matchAll(/aria-label="([^"]*, \d)"/g)].map(m => m[1]), ['Checkpoints, 0', 'Snags, 1', 'Went well, 1', 'Work steps, 1'])
+  assert.deepEqual([...at('').matchAll(/aria-label="([^"]*, \d)"/g)].map(m => m[1]), ['Notes to it, 0', 'Checkpoints, 0', 'Findings, 0', 'Snags, 1', 'Went well, 1', 'Work steps, 1'])
   assert.match(html, /Snag: <\/span>.*Went well: <\/span>/s)
-  assert.match(html, /class="fact-job is-main"[^>]*data-mood="snag"/)
+  // The lane is on it, so the card itself says nothing of it
+  assert.doesNotMatch(html, /class="fact-job[^>]*snag/)
 })
 
 test('Only a short line and five small points ever leave a session, however much Claude wrote', () => {
@@ -815,4 +872,37 @@ test('A win comes from the person\'s words, and never from the sample or from Tr
   assert.equal(winFrom(reply('Refunds land the same day'), ask.prompt), null)
   assert.ok(winFrom(reply('Refunds land the same day'), 'our refunds take a week'))
   for (const bad of ['', 'WIN: Only this', reply('x'.repeat(200)), reply('<b>Hi</b>')]) assert.equal(winFrom(bad, ''), null)
+})
+
+test('A question a check left is asked where a lane asks, with nothing piled under its line, and a step that did not go through says why there', () => {
+  const found = label => ({ ...makeStep({ text: '/tidy', label }), state: 'done', verdict: { found: true, note: `${label} in <log>?`, anyway: false } })
+  const at = steps => draw({ lanes: [lane('a', { line: lineOf({ waiting: 'found', steps }, { stage: 'x', note: '', tone: 'warning' }) })] })
+  assert.match(at([found('Token')]), /Needs your call[^]*<dt>Asks<\/dt>[^]*Token in &lt;log&gt;\?</)
+  assert.match(at([found('Token'), found('Key')]), /Token in &lt;log&gt;\?, and 1 more under Findings/)
+  assert.equal(at([found('Token')]).match(/Token in &lt;log&gt;/g).length, 1 + (at([found('Token')]).match(/data-more[^>]*Token in &lt;log&gt;/g) ?? []).length)
+  const fix = { ...makeStep({ text: 'Fix it', label: 'Fix', kind: 'move' }), state: 'failed', verdict: { found: false, note: 'Which key is live?', anyway: false } }
+  assert.match(draw({ lanes: [lane('a', { line: lineOf({ waiting: 'failed', steps: [fix] }) })] }), /<dt>Now<\/dt>[^]*Which key is live\?/)
+})
+
+test('Every time a check runs, what it came to is in the timeline once, in place of the reply it came from', () => {
+  const step = { ...makeStep({ text: '/paul', label: 'Security' }), id: 'sec', state: 'done', sentAt: 1_000, endedAt: 2_000, verdict: { found: false, note: 'Fixed 2', report: 'Fixed two:\n- the token in log.js\n- the key in the test' } }
+  noteDoing('', { answer: '**Fixed two:**\n- the token in `log.js`\n- the key in the test', toolUses: [] }, 1_999)
+  noteFindings({ steps: [step] })
+  noteFindings({ steps: [step] })
+  noteFindings({ steps: [{ ...step, sentAt: 3_000, endedAt: 4_000, verdict: { found: false, note: '' } }] })
+  const mine = updatesOf({ pieces: [] }).filter(u => u.mood === 'finding' || /Fixed two/.test(u.status))
+  assert.deepEqual(mine.map(u => [u.status, u.points.length, u.at]), [['Security: Done', 0, 4_000], ['Security: Fixed 2', 3, 2_000]])
+  const html = draw({ lanes: [lane('a', { line: { ...lineOf(), updates: mine } })] }, { earlier: 'a', sift: 'finding' })
+  assert.equal(html.match(/<li data-mood="finding">/g).length, 2)
+})
+
+test('A lane being picked for lists each review once, ticked, and not as a step too', () => {
+  const pick = { ...makeStep({ text: '/trellis suggested' }), state: 'done', left: [] }
+  const review = { ...makeStep({ text: '/paul', label: 'Security pass' }), from: pick.id, isReview: true, why: 'Frontend changed' }
+  for (const slim of [false, true]) {
+    const html = draw({ lanes: [lane('a', { line: lineOf({ waiting: 'pick', steps: [pick, review] }) })] }, { slim })
+    assert.equal(html.match(/role="checkbox"[^>]*aria-checked="true"/g).length, 1)
+    assert.doesNotMatch(html, new RegExp(`data-step="${review.id}"`))
+    assert.equal(html.match(/>Security pass</g).length, 1)
+  }
 })

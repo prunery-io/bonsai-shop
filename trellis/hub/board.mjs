@@ -10,7 +10,7 @@ const PLACES = new Set(['desktop', 'terminal', 'background'])
 // The presses the pergola can make on a lane. They're the ones a person has on that lane's own Work
 // page, minus starting work, which belongs in the lane's own conversation
 export const PRESSES = new Set([
-  'act', 'pause', 'skip', 'add', 'insert', 'retext', 'remove', 'move', 'drop', 'hold', 'feature', 'fill',
+  'act', 'pause', 'skip', 'add', 'insert', 'retext', 'remove', 'move', 'drop', 'hold', 'pick', 'feature', 'fill',
   'addMove', 'lineUp', 'pieceRemove', 'pieceHold', 'pieceGo',
 ])
 
@@ -176,6 +176,29 @@ export function tend(lane, kind, later = false) {
   return { strikes: lane.strikes ?? 0, isLast }
 }
 
+// What a lane was sent, newest first, so the person can see each note land: sent, then in front of its Claude, then
+// what it said back. `n` is the number the note went out under, which the lane hands back
+const TENDS_MAX = 20
+export function sentTend(lane, { n, kind, note, isPerson }, now) {
+  lane.tends = [{ n, kind, note, isPerson, at: now, readAt: 0, answer: '', answeredAt: 0 }, ...(lane.tends ?? [])].slice(0, TENDS_MAX)
+}
+export function readTends(lane, numbers, now) {
+  for (const t of lane.tends ?? []) if (numbers.includes(t.n) && !t.readAt) t.readAt = now
+}
+export function answeredTends(lane, answers, now) {
+  for (const { n, text } of answers) {
+    const t = (lane.tends ?? []).find(x => x.n === n && !x.answer)
+    const answer = clip(text, ANSWER_MAX)
+    if (t && answer) Object.assign(t, { readAt: t.readAt || now, answer, answeredAt: now })
+  }
+}
+const ANSWER_MAX = 300
+// Its Claude answers a question or a strike with a word to the pergola
+export function answeredAsk(lane, text, now) {
+  const t = (lane.tends ?? []).find(x => (x.kind === 'ask' || x.kind === 'strike') && !x.answer)
+  if (t) answeredTends(lane, [{ n: t.n, text }], now)
+}
+
 // The job a lane was on is done, and its strikes go with it
 export function finished(lane) {
   Object.assign(lane, { strikes: 0, leaving: null, isFresh: false, isFreshAsked: false })
@@ -262,7 +285,7 @@ export function viewOf(board, live) {
     lanes: board.lanes.map(l => ({
       id: l.id, title: l.title || UNNAMED, folder: l.folder, where: l.where ?? '', away: !live.has(l.id), desktopId: l.desktopId,
       status: live.get(l.id)?.status ?? 'idle', waitingFor: live.get(l.id)?.waitingFor ?? '', line: l.line,
-      win: l.win ?? '', track: l.track ?? null, said: l.said ?? null, isLeaving: !!l.leaving && !l.handoff, handoff: l.handoff ?? null, attach: l.attach ?? null,
+      win: l.win ?? '', track: l.track ?? null, said: l.said ?? null, tends: l.tends ?? [], isLeaving: !!l.leaving && !l.handoff, handoff: l.handoff ?? null, attach: l.attach ?? null,
       isStarting: isComing(board, l.id, Date.now()),
     })),
     open: [...live.values()].filter(s => !taken.has(s.id)).map(s => ({ id: s.id, title: s.title || UNNAMED, folder: s.folder, where: s.where ?? '' })),

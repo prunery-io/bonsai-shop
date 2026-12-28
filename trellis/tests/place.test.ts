@@ -7,7 +7,10 @@ const ORCHARD = '/code/orchard'
 const ON = { options: { alwaysOn: true } }
 
 // Checkouts on a pretend disk: each root's commit and changed files, which a test changes as the work would
-function world(on, { root = SHOP, repo = SHOP } = {}) {
+const KIT = JSON.stringify({ id: 'code', label: 'Code', about: 'x', moves: [{ id: 'push', label: 'Push', kind: 'move', run: 'Push this branch.' }], checks: [] })
+function world(on, { root = SHOP, repo = SHOP, hasKit = false } = {}) {
+  const isShelf = path => hasKit && String(path).endsWith('/toolkits') && !String(path).includes('/.claude/')
+  const isKit = path => hasKit && String(path).endsWith('/toolkits/code.json') && !String(path).includes('/.claude/')
   const sent = []
   const ran = []
   const contexts = []
@@ -27,7 +30,12 @@ function world(on, { root = SHOP, repo = SHOP } = {}) {
   on('ui.log', () => ({ value: undefined }))
   on('ui.status', () => ({ value: undefined }))
   on('command.list', () => ({ value: ['shears:helen-keller', 'code-review'].map(name => ({ name, description: '', source: 'plugin', isFullscreen: false })) }))
-  on('fs.exists', () => ({ value: false }))
+  on('fs.exists', (_, e) => ({ value: isShelf(e.path) || isKit(e.path) }))
+  on('fs.list', (_, e) => ({ value: isShelf(e.path) ? [{ name: 'code.json', kind: 'file', size: 1, mtimeMs: 0, isLink: false }] : [] }))
+  on('fs.read', (_, e) => {
+    if (!isKit(e.path)) throw new Error('ENOENT')
+    return { value: KIT }
+  })
   on('fs.stat', (_, e) => {
     const owner = ownerOf(e.path)
     const file = owner && git[owner].files[e.path.slice(owner.length + 1)]
@@ -46,6 +54,7 @@ function world(on, { root = SHOP, repo = SHOP } = {}) {
       if (!g || g.isBroken) return answer('', 128)
       return answer([`# branch.oid ${g.head}`, ...Object.keys(g.files).map(f => `? ${f}`), ''].join('\0'))
     }
+    if (e.argv.includes('log') && String(e.argv.at(-1)).includes('@{upstream}')) return answer((String(e.argv.at(-1)).startsWith('@') ? git[SHOP].ahead : git[SHOP].behind) ?? '')
     if (e.argv.includes('--porcelain')) return answer(Object.keys(git[e.init?.cwd ?? e.cwd]?.files ?? {}).map(f => `?? ${f}\0`).join(''))
     return answer('main\n')
   })
@@ -271,4 +280,66 @@ test('Claude is asked once whether changed work is finished, and never about an 
   expect(asks()).toBe(2)
   w.app.close()
   await settled(w.clock)
+})
+
+test('A folder other sessions are busy in is never taken for the work, and edits made by a script count', ON, async ($, on) => {
+  const w = await opened($, on)
+  // Lots ran where the session opened, and somebody else changed files there meanwhile
+  for (let n = 0; n < 5; n++) await $.tool.call({ tool: 'Bash', command: `python3 look${n}.py` })
+  w.git[SHOP].files['someone-else.ts'] = 9
+  w.doing(() => (w.git[PEAR].files['web/cart.ts'] = Date.now()))
+  await $.tool.call({ tool: 'Bash', command: `cd ${PEAR} && python3 - <<'E'\nopen('web/cart.ts', 'w').write('x')\nE` })
+  await finish($, w.clock)
+  expect(w.ran[0]).toContain(PEAR)
+  w.app.close()
+  await settled(w.clock)
+})
+
+test('A folder that was only a guess gives way to where the work is, once', ON, async ($, on) => {
+  const w = await opened($, on)
+  for (let n = 0; n < 5; n++) await $.tool.call({ tool: 'Bash', command: `python3 look${n}.py` })
+  w.git[SHOP].files['someone-else.ts'] = 9
+  w.doing(() => (w.git[PEAR].files['cart.ts'] = 5))
+  await $.tool.call({ tool: 'Bash', command: `cd ${PEAR} && sh build.sh` })
+  await finish($, w.clock)
+  expect(w.ran).toEqual(['/shears:helen-keller'])
+  expect((await $.tool.call({ tool: 'Bash', command: `cd ${PEAR} && git diff` })).deny).toBe(undefined)
+  w.app.send({ type: 'refresh' })
+  await settled(w.clock)
+  expect(w.app.last().place.away).toEqual({ name: 'pear', root: PEAR })
+  expect((await $.tool.call({ tool: 'Bash', command: `cd ${SHOP} && git diff` })).deny).toContain(PEAR)
+  w.app.close()
+  await settled(w.clock)
+})
+
+test('A push that failed and then went through some other way is done, with nothing left on screen about it', ON, async ($, on) => {
+  const w = world(on, { hasKit: true })
+  const clock = mock.clock(on)
+  const app = pages(on)
+  await $.session.start({ cwd: SHOP, surface: 'desktop', isInteractive: true })
+  await $.command.run({ command: 'trellis', args: 'on' })
+  app.send({ type: 'addMove', kit: 'code', move: 'push', piece: null })
+  await settled(clock)
+  await edit($, w, SHOP, 'a.ts')
+  await finish($, clock)
+  if (app.last().line.waiting) await $.command.run({ command: 'trellis', args: 'run' })
+  await settled(clock)
+  const push = () => app.last().line.steps.find(s => /^Push/.test(s.text))
+  w.git[SHOP].ahead = '17 Fix the cart\n'
+  w.git[SHOP].behind = '12 Somebody else\n'
+  await $.turn.start({ turnId: 't1', text: w.sent.at(-1) })
+  await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'found', note: 'Rejected' })
+  await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
+  await settled(clock)
+  expect(push().state).toBe('failed')
+
+  // The same commit, on top of newer ones
+  w.git[SHOP].behind = '17 Fix the cart\n12 Somebody else\n'
+  await $.turn.start({ turnId: 't2', text: 'is it up?' })
+  await $.turn.complete({ turnId: 't2', reason: 'answer', text: '', answer: 'Yep.', durationMs: 1, isAborted: false })
+  await settled(clock)
+  expect(push()).toMatchObject({ state: 'done', verdict: { note: 'Pushed' } })
+  expect(app.last().summary.stage).not.toMatch(/failed/)
+  app.close()
+  await settled(clock)
 })

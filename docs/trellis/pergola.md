@@ -79,16 +79,18 @@ Reading the win takes one small Haiku call for each message you send a lane, and
 
 Press **More** on a card for what happened while you were away. Each update is a headline with a few short bullets, and the mark in front says what kind it is.
 
-![A lane opened with More: a checkpoint, a snag, a fix and something shipped, with the filters down the left side](../assets/trellis/pergola-more@2x.png)
+![A lane opened with More: a checkpoint, your own note with the lane's answer, and something shipped, with the filters down the left side](../assets/trellis/pergola-more@2x.png)
 
 | Mark | What it means |
 |---|---|
 | **Star** | A checkpoint. Claude stopped to say how things stand, or something shipped |
+| **Magnifying glass** | What a check came to. Each time one runs it adds its own, so you can look back at an earlier round |
 | **Flag** | It hit a snag |
 | **Check** | Something went well |
 | **Dot** | A work step |
+| **Speech bubble** | A note it was sent, from you or the pergola |
 
-The buttons beside the list pick which kinds it shows, with a count on each. Work steps start out hidden. Turn every button off and you see it all.
+The buttons beside the list pick which kinds it shows, with a count on each. Snags and work steps start out hidden, since the lane is already on them. Turn every button off and you see it all.
 
 A push shows up in the words of its commit message, whichever host the repo is on.
 
@@ -106,7 +108,7 @@ The bar above the pergola's prompt has a row for each lane, with its name and a 
 
 A lane does better work for somebody who leads it well. [Why It Works This Way](why.md#why-you-tend-a-lane) says why most of these aren't corrections.
 
-Tell the pergola's Claude what's going on in your own words and it picks what to do. Or press **Tend** and pick for yourself. A note holds 600 characters, and the box counts down once you're close.
+Tell the pergola's Claude what's going on in your own words and it picks what to do. Or press **Tend** and pick for yourself. A note holds 600 characters, and the box counts down once you're close. What you type there counts as you saying it in the lane, so a yes is a yes. A note from the pergola's Claude can't approve anything for you.
 
 ![A lane with a question and its tray open on Answer](../assets/trellis/pergola-answer@2x.png)
 
@@ -119,6 +121,8 @@ Tell the pergola's Claude what's going on in your own words and it picks what to
 | **Strike** | The rule it knew and broke. The third one hands the job to a fresh lane |
 | **Side quest** | A job near what it already knows. It sends a Sonnet and keeps going |
 | **Hand off** | It writes the work up and stops |
+
+Every note stays under **More**, where you can watch it land. It says **Sent** until the lane's Claude has it, then **Read**, then what the lane said back. The card shows the same thing until the lane has something newer to say.
 
 Lanes tell the pergola's Claude when they're blocked, done, changing the plan or touching another lane's work. Everything else they say is under **More**, on its card.
 

@@ -27,7 +27,9 @@ var RETRY_MS = 1500
 var REFOCUS_WAIT_MS = 3000
 var TONE_PICK_KEY = 'trellis-tone'
 var NOT_NOW_KEY = 'trellis-not-now'
-var SIFT_KEY = 'trellis-updates'
+var SIFT_KEY = 'trellis-kinds'
+// What was picked before findings had a mark of their own
+var OLD_SIFT_KEY = 'trellis-marks'
 var NOT_NOW_MAX = 40
 var TONE_STITCH_KEY = 'trellis-tone-stitch'
 
@@ -57,7 +59,7 @@ var ui = {
   // The lane whose name is being typed
   naming: null,
   // Which kinds of update the pergola's lists show
-  sift: stored(SIFT_KEY) ?? SIFT_START,
+  sift: stored(SIFT_KEY) ?? (stored(OLD_SIFT_KEY) ? 'finding ' + stored(OLD_SIFT_KEY) : SIFT_START),
   // The lane the open sheet, row or edit belongs to, on the pergola's page
   at: null,
 }
@@ -723,7 +725,7 @@ document.addEventListener('keydown', function (event) {
 // A finger can't hover, so a tap on words that are cut short opens them
 document.addEventListener('click', function (event) {
   if (event.pointerType !== 'touch' || explainCard.contains(event.target)) return
-  var el = event.target.closest && event.target.closest('.fact-words, .lane-name h2, .lane-status, .lane-folder, .lane-found') && cardAt(event.target)
+  var el = event.target.closest && event.target.closest('.fact-words, .lane-name h2, .lane-status, .lane-folder') && cardAt(event.target)
   if (!el) return
   explainAt = el
   explainKey = keyOfCard(el)

@@ -1,5 +1,5 @@
 export type StepState = 'next' | 'run' | 'done' | 'failed' | 'skipped'
-export type Wait = 'hold' | 'you' | 'failed' | 'stopped' | 'fill' | 'open' | 'found' | 'limit' | 'place'
+export type Wait = 'hold' | 'you' | 'failed' | 'stopped' | 'fill' | 'open' | 'found' | 'limit' | 'place' | 'pick'
 export type Phase = 'work' | 'checks' | 'done'
 
 export type Step = {
@@ -17,6 +17,9 @@ export type Step = {
   turnId: string | null
   ended: boolean
   sentAt: number
+  // Its turn ended with something of its own still running, which its notice brings it back for
+  isParked?: boolean
+  endedAt?: number
   // The Pick reviews that made this one, when one did
   from: string | null
   // A move changes something; a check looks and ends with a verdict
@@ -34,7 +37,7 @@ export type Step = {
   // What the code looked like when it finished
   mark: string | null
   // What a check said when it ended: found something or not, and whether it was waved through
-  verdict: { found: boolean; note: string; anyway: boolean; isDone?: boolean } | null
+  verdict: { found: boolean; note: string; anyway: boolean; isDone?: boolean; report?: string } | null
   // A finding a fix has taken over
   fixed: boolean
   // Words the person wrote, which can still be changed while the step waits
@@ -43,6 +46,10 @@ export type Step = {
   endedBy: 'claude' | 'you' | null
   // Why Pick reviews chose it, and on Pick reviews itself what it left out
   why?: string
+  // One of the reviewers Pick reviews chose, as opposed to the housekeeping after them
+  isReview?: boolean
+  // The reviews that go in together as this one step
+  round?: { label: string; why: string }[]
   left?: { label: string; why: string }[]
 }
 
@@ -87,6 +94,13 @@ export type Line = {
   work: { text: string } | null
   // Claude was asked whether the work is finished since the person last said something
   wasAsked?: boolean
+  // Claude says the work is done, and the person hasn't yet
+  isUnconfirmed?: boolean
+  // When Claude started on the problems the checks left open, 0 when it isn't on them
+  fixingAt?: number
+  isFixAsked?: boolean
+  // What says what to build, which acceptance is judged against
+  goal?: string
   // Work started from the Work box, waiting for the moves lined up before it
   pendingWork: string | null
   // What the code looked like when this round of checks began, and at the last look
@@ -226,20 +240,24 @@ export type View = {
   motion: 'gif' | 'video' | 'none' | null
   attachPublic: string | null
   isLined: boolean
+  jobs?: Record<string, number>
 }
 
 // A checkout the work has been in. `mark` is how it looked before, or null when the work made it, and `runs` how
 // many commands ran there
-export type Checkout = { main: string; mark: string | null; head: string; ran: boolean; runs?: number; edited: string[] }
+export type Checkout = { main: string; mark: string | null; head: string; ran: boolean; runs?: number; edited: string[]; edits?: number }
 
-export type Place = { seen: Record<string, Checkout>; root: string | null; isSettled: boolean; others?: string[] }
+export type Place = { seen: Record<string, Checkout>; root: string | null; isSettled: boolean; others?: string[]; hasMoved?: boolean }
 
 // A lane as the pergola's bar draws it
 export type BarLane = { id: string; title: string; status: string; tone: Notice['tone']; note: string; askedAt: number | null; isWaiting: boolean }
 
 // What a job is doing, and what one said. Each is by the loop it came from
 export type Doing = { act: string; isLook: boolean; at: number; brief: string; last?: string; actAt?: number; briefAt?: number; turnAt?: number }
-export type Told = { loop: string; text: string; at: number }
+// Words on their way to Claude. A note the hub numbered carries its number, so what came of it can be said back
+export type Words = string | { text: string; n: number }
+// `run` is the check and when it ran, on what a check came to, and `points` what it wrote
+export type Told = { loop: string; text: string; at: number; run?: string; points?: string[] }
 
 export type Work = {
   touched: string[]
@@ -267,7 +285,7 @@ declare module 'claude-code' {
       lanes: Shaped<BarLane[] | null>
       // By agent id, '' for the session itself, and '*told' for what they've said lately
       doing: Shaped<Record<string, Doing | Told[]>>
-      words: Shaped<{ told: string | null; held: string[]; soon: string[]; owed: string | null; win: string; isWinRead?: boolean }>
+      words: Shaped<{ told: string | null; held: Words[]; soon: Words[]; owed: string | null; win: string; isWinRead?: boolean; asked?: { text: string; numbers: number[] }[]; unanswered?: number[] }>
     }
   }
 }

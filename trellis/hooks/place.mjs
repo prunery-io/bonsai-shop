@@ -7,7 +7,7 @@
 
 import { byWork, isInside, isSame, isTrial, resolvePath, shellPaths, shortNames, statusOf } from './folders.mjs'
 import { homeOf } from './kit-files.mjs'
-import { current, isPipeline, passedByIn, pause } from './line.mjs'
+import { current, isPipeline, openProblems, passedByIn, startFixing } from './line.mjs'
 import { checkoutOf, forgetCheckouts, homeOfSession, rootOf } from './repo.mjs'
 import { BLANK_PLACE, readLine, readPlace, updateLine, updatePlace } from './state.mjs'
 
@@ -19,6 +19,8 @@ const MAKES = /\bworktree\s+add\b|\bclone\b/
 const REMAKES = /\bworktree\b|\bclone\b|\bgit\s+init\b/
 // The most changed files whose times are read
 const FILES_MAX = 300
+// The line waits on these looks, so a git that hangs can't hold it
+const STATUS_MS = 15_000
 // How far back a checkout's own history is read, and the entries in it that made a commit. The rest only moved to
 // one that was already there, as a pull or a switch of branch does
 const MOVES_MAX = 200
@@ -36,10 +38,14 @@ function hash(text) {
   return `${(h >>> 0).toString(36)}-${text.length.toString(36)}`
 }
 
+async function statusIn($, root) {
+  return $.process.run(['git', '--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all'], { cwd: root, timeoutMs: STATUS_MS })
+}
+
 // The commit, and a mark for the changed files and when each last changed. Staging one doesn't change it. Null when git can't say
 async function look($, root) {
   try {
-    const out = await $.process.run(['git', '--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all'], { cwd: root })
+    const out = await statusIn($, root)
     if (out.exitCode !== 0) return null
     const { head, files } = statusOf(out.stdout)
     const times = await Promise.all(files.slice(0, FILES_MAX).map(f => $.fs.stat(`${root}/${f}`).then(s => `${s.mtimeMs}:${s.size}`, () => 'gone')))
@@ -47,6 +53,18 @@ async function look($, root) {
   } catch {
     return null
   }
+}
+
+// Whether everything committed here is on the remote. A commit put on top of newer ones is a new commit there, and
+// keeps its author's time and its subject
+export async function isPushed($) {
+  const { root } = await rootOf($)
+  const commits = async range => {
+    const out = await $.process.run(['git', '--no-optional-locks', 'log', '-n', String(MOVES_MAX), '--format=%at %s', range], { cwd: root, timeoutMs: STATUS_MS }).catch(() => null)
+    return out?.exitCode === 0 ? out.stdout.split('\n').filter(Boolean) : null
+  }
+  const [here, there] = [await commits('@{upstream}..HEAD'), await commits('HEAD..@{upstream}')]
+  return !!here && !!there && here.every(c => there.includes(c))
 }
 
 // How the code in the work's checkout looks right now, or null when git can't say
@@ -96,15 +114,49 @@ async function checkoutsOf($, paths) {
   return [...found.values()]
 }
 
+// A command can edit files too, through a script or a heredoc. One it names that changed while it ran is this
+// session's edit, which other sessions changing the same checkout can't be mistaken for. Looked at after the
+// command, so nothing waits on git but the settling
+const NAME_MIN = 4
+const SLACK_MS = 1000
+let looking = Promise.resolve()
+function lookForEdits($, roots, { command, from, to }, onEdit) {
+  looking = looking.then(async () => {
+    for (const root of roots) {
+      const out = await statusIn($, root)
+      const named = out.exitCode === 0 ? statusOf(out.stdout).files.filter(f => f.split('/').pop().length >= NAME_MIN && command.includes(f.split('/').pop())).slice(0, FILES_MAX) : []
+      const times = await Promise.all(named.map(f => $.fs.stat(`${root}/${f}`).then(s => s.mtimeMs, () => 0)))
+      if (times.some(t => t >= from - SLACK_MS && t <= to + SLACK_MS)) await onEdit(root)
+    }
+  }).catch(() => undefined)
+}
+const editedBy = (s, loop) => ({ edited: [...new Set([...s.edited, loop])], edits: (s.edits ?? s.edited.length) + 1 })
+
+// The checks left problems open, and Claude has begun changing code between them
+async function watchFixes($, e, next) {
+  const from = Date.now()
+  const out = await next(e)
+  if (!out || out.deny !== undefined || out.isError || out.isReadOnly || !openProblems(await readLine($)).length) return out
+  const start = () => updateLine($, l => startFixing(l, from))
+  if (!SHELLS.includes(e.tool)) await start()
+  else {
+    const { dirs, paths } = shellPaths(e.command, await $.session.cwd().catch(() => ''), await homeOf($))
+    lookForEdits($, (await checkoutsOf($, [...dirs, ...paths])).map(at => at.root), { command: String(e.command), from, to: Date.now() }, start)
+  }
+  return out
+}
+
 // Runs a tool call, and notes the checkouts it was in and whether it could have changed them
 export async function watchPlace($, e, next) {
-  if (!isOpen(await readLine($))) return next(e)
+  const line = await readLine($)
+  if (!isOpen(line)) return openProblems(line).length ? watchFixes($, e, next) : next(e)
   const cwd = await $.session.cwd().catch(() => '')
   const isShell = SHELLS.includes(e.tool)
   const said = isShell ? shellPaths(e.command, cwd, await homeOf($)) : null
   const paths = isShell ? [...said.dirs, ...said.paths] : [resolvePath(cwd, fileOf(e) ?? '')]
   const before = await checkoutsOf($, paths)
   for (const at of before) await note($, at)
+  const from = Date.now()
   const out = await next(e)
   if (!out || out.deny !== undefined) return out
   if (isShell && REMAKES.test(e.command)) forgetCheckouts()
@@ -116,7 +168,8 @@ export async function watchPlace($, e, next) {
   }
   if (isShell && out.isReadOnly) return out
   const loop = e.agentId ?? ''
-  for (const at of before) await mark($, at.root, s => (isShell ? { ran: true, runs: (s.runs ?? 0) + 1 } : out.isError ? {} : { edited: [...new Set([...s.edited, loop])] }))
+  for (const at of before) await mark($, at.root, s => (isShell ? { ran: true, runs: (s.runs ?? 0) + 1 } : out.isError ? {} : editedBy(s, loop)))
+  if (isShell) lookForEdits($, before.map(at => at.root), { command: String(e.command), from, to: Date.now() }, root => mark($, root, s => editedBy(s, loop)))
   return out
 }
 
@@ -149,6 +202,7 @@ export async function startPlace($) {
 
 // Settles where the checks run
 export async function settlePlace($) {
+  await looking
   const place = await readPlace($)
   if (place.isSettled) return
   const home = await homeOfSession($)
@@ -180,6 +234,19 @@ export async function pieceWords($, agentId) {
   return isSame(root, (await homeOfSession($)).root) ? '' : wordsFor(root)
 }
 
+// The checks were settled on the folder the session opened in with none of its edits to go by, and Claude is now
+// working in another checkout this session changed. The guess was wrong, so the line follows the work, once
+async function followWork($, place, root, home) {
+  const chosen = place.seen[place.root]
+  const there = place.seen[root]
+  if (place.hasMoved || !isSame(place.root, home.root) || chosen?.edits || chosen?.edited.length || !there || isTrial(root, home)) return false
+  if (!(await changed($)).some(r => isSame(r, root))) return false
+  await updatePlace($, p => ({ ...p, root, hasMoved: true }))
+  // What the code looked like was read in the wrong folder
+  await updateLine($, l => ({ ...l, base: null, seen: null }))
+  return true
+}
+
 // Why a tool call can't go ahead while a check runs, or nothing when it can. `turnId` is the turn under way, or
 // null just after a reload. The person's own turns between checks go where they like
 export async function refusal($, e, turnId) {
@@ -206,12 +273,14 @@ export async function refusal($, e, turnId) {
   const cwd = await $.session.cwd().catch(() => home.root)
   if (!SHELLS.includes(e.tool)) {
     const file = resolvePath(cwd, fileOf(e) ?? '')
-    if (!(await elsewhere(file))) return ''
+    const wrong = await elsewhere(file)
+    if (!wrong || (await followWork($, place, wrong, home))) return ''
     return `Not edited. ${isGone ? gone : `${step.label} is for the work in ${place.root}, and ${file} is in another checkout. Leave that one alone.`}`
   }
   const { dirs, writes } = shellPaths(e.command, cwd, await homeOf($))
   for (const dir of dirs) {
     const wrong = await elsewhere(dir)
+    if (wrong && (await followWork($, place, wrong, home))) return ''
     if (wrong) return `Not run. ${isGone ? gone : `${step.label} is for the work in ${place.root}, and this would run in ${wrong}. Start the command with cd ${quoted(place.root)}.`}`
   }
   for (const file of writes) {

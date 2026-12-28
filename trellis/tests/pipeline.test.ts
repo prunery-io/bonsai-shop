@@ -104,6 +104,9 @@ test('the Pipeline check waits in code, sends Claude nothing, and passes', async
   it.at.runs = [check(null, 'in_progress')]
   await $.tool.run({ tool: 'mcp__trellis__done' })
   await it.settle()
+  // The person's yes
+  await $.command.run({ command: 'trellis', args: 'run' })
+  await it.settle()
   await it.pass(60_000)
   expect(it.at.sent).toEqual([])
   expect(it.at.asked > 2).toBe(true)
@@ -122,6 +125,9 @@ test('a failed pipeline stops the line, even before a slash command, and Claude 
   it.at.runs = [check('failure')]
   await $.tool.run({ tool: 'mcp__trellis__done' })
   await it.settle()
+  // The person's yes
+  await $.command.run({ command: 'trellis', args: 'run' })
+  await it.settle()
   expect([it.line().waiting, it.line().steps.map(s => s.state)]).toEqual(['failed', ['failed', 'next']])
   expect(it.at.sent.length).toBe(1)
   expect(it.at.sent[0]).toMatch(/"e2e" didn't pass[\s\S]*Don't push/)
@@ -131,6 +137,9 @@ test('Retry looks at the commit checked out by then', async ($, on) => {
   const it = await open($, on, { line: ['/trellis pipeline'] })
   it.at.runs = [check('failure')]
   await $.tool.run({ tool: 'mcp__trellis__done' })
+  await it.settle()
+  // The person's yes
+  await $.command.run({ command: 'trellis', args: 'run' })
   await it.settle()
   it.at.head = 'fff9999aaa'
   it.at.runs = [check('success')]
@@ -146,6 +155,9 @@ test("Claude's done never passes a pipeline that is still running", async ($, on
   it.at.runs = [check(null, 'in_progress')]
   await $.tool.run({ tool: 'mcp__trellis__done' })
   await it.settle()
+  // The person's yes
+  await $.command.run({ command: 'trellis', args: 'run' })
+  await it.settle()
   expect((await $.tool.run({ tool: 'mcp__trellis__done', verdict: 'pass' })).result).toMatch(/still running/)
   await it.settle()
   expect(it.line().steps[0].state).toBe('run')
@@ -156,6 +168,9 @@ test('git failing stops the line instead of locking it', async ($, on) => {
   const it = await open($, on, { line: ['/trellis pipeline'] })
   it.at.noGit = true
   await $.tool.run({ tool: 'mcp__trellis__done' })
+  await it.settle()
+  // The person's yes
+  await $.command.run({ command: 'trellis', args: 'run' })
   await it.settle()
   expect(it.line().waiting).toBe('failed')
   it.at.noGit = false
@@ -170,6 +185,9 @@ test('a commit nothing ran for ends the wait without a turn', async ($, on) => {
   const it = await open($, on, { line: ['/trellis pipeline', 'release'] })
   await $.tool.run({ tool: 'mcp__trellis__done' })
   await it.settle()
+  // The person's yes
+  await $.command.run({ command: 'trellis', args: 'run' })
+  await it.settle()
   for (let i = 0; i < 14; i++) await it.pass(20_000)
   expect([it.line().waiting, it.line().steps[0].state]).toEqual(['failed', 'failed'])
   expect(it.at.sent).toEqual([])
@@ -179,6 +197,9 @@ test('skipping it stops the asking', async ($, on) => {
   const it = await open($, on, { line: ['/trellis pipeline'] })
   it.at.broken = true
   await $.tool.run({ tool: 'mcp__trellis__done' })
+  await it.settle()
+  // The person's yes
+  await $.command.run({ command: 'trellis', args: 'run' })
   await it.settle()
   await $.command.run({ command: 'trellis', args: 'done' })
   await it.settle()

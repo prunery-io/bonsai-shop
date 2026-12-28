@@ -635,3 +635,47 @@ test('a note for a busy lane rides on its next tool result, and one that comes t
   await at.settle()
   expect(at.prompts.map(p => p.text)).toEqual(['From the pergola: Bonk. One more thing.'])
 })
+
+test('a lane says a note was read once Claude has it, and hands back the line that answers it', async ($, on) => {
+  const at = engine(on, { role: 'lane', words: () => 'Got it: the rule goes in too\nBuilding both apps' })
+  on('tool.call', { tool: 'Read' }, () => ({ result: 'text' }))
+  await begin($, at)
+  await $.turn.start({ turnId: 't1', text: 'go' })
+  at.send({ type: 'note', n: 7, kind: 'encourage', note: 'Docs too', later: false, isLast: false })
+  await at.settle()
+  expect(at.posted('news').some(n => n.read)).toBe(false)
+  const read = await $.tool.call({ tool: 'Read', file_path: '/a' })
+  await at.settle()
+  expect(read.context.at(-1)).toMatch(/^From the pergola: Docs too\. .*Got it:/)
+  expect(at.posted('news').filter(n => n.read).map(n => n.read)).toEqual([[7]])
+  await step($, 1)
+  await at.pass(2000)
+  expect(at.posted('news').find(n => n.answered).answered).toEqual([{ n: 7, text: 'The rule goes in too' }])
+  expect(at.posted('news').filter(n => n.line).at(-1).line.updates[0].status).toBe('Building both apps')
+})
+
+test('a note that gives an idle lane a turn is read when that turn starts', async ($, on) => {
+  const at = engine(on, { role: 'lane' })
+  await begin($, at)
+  at.send({ type: 'note', n: 8, kind: 'bonk', note: 'Wrong folder', later: false, isLast: false })
+  await at.settle()
+  expect(at.posted('news').some(n => n.read)).toBe(false)
+  await $.turn.start({ turnId: 't1', text: at.prompts[0].text })
+  await at.settle()
+  expect(at.posted('news').filter(n => n.read).map(n => n.read)).toEqual([[8]])
+})
+
+test('a note the person typed says so, and the pergola\'s Claude can never pass its own off as theirs', async ($, on) => {
+  const at = engine(on, { role: 'lane' })
+  await begin($, at)
+  at.send({ type: 'note', n: 9, kind: 'answer', note: 'Yes, push it', later: false, isLast: false, isPerson: true })
+  await at.settle()
+  expect(at.prompts[0].text).toMatch(/^From the person, typed on the pergola: Yes, push it\./)
+})
+
+test('a tend from the pergola\'s Claude is never marked as the person\'s', async ($, on) => {
+  const at = engine(on, { role: 'pergola' })
+  await begin($, at)
+  await $.tool.run({ tool: 'mcp__trellis__tend', kind: 'answer', lane: 'Sleep timer', note: 'Push it', isPerson: true })
+  expect(at.posted('tend').at(-1).isPerson).toBe(false)
+})

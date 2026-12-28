@@ -196,15 +196,15 @@ test('A check that comes back found holds the move after it, and Fix and recheck
   await settled(clock)
   app.send({ type: 'act', action: 'done', lineKey: app.last().line.key })
   await settled(clock)
-  expect(sent[0]).toContain('verdict')
+  expect(sent[0]).toContain('Verdict "pass"')
 
   await $.tool.call({ tool: 'mcp__trellis__done', verdict: 'found', note: 'Token in the log' })
   await $.turn.complete({ turnId: 't1', reason: 'answer', text: '', answer: '', durationMs: 1, isAborted: false })
   await settled(clock)
   let view = app.last()
-  expect(view.summary.stage).toBe('Look for secrets in the diff found a problem')
+  expect(view.summary.stage).toBe('Look for secrets in the diff needs you')
   expect(view.summary.pageLabel).toBe('Fix and recheck')
-  expect(view.summary.alsoLabel).toBe('Run anyway')
+  expect(view.summary.alsoLabel).toBe('Move on anyway')
   expect(view.line.steps.find(s => s.label === 'Commit').status).toBe('Blocked')
   expect(view.line.steps[0].verdict.note).toBe('Token in the log')
   expect(sent.length).toBe(1)
@@ -411,7 +411,12 @@ test('A split runs its pieces as agents, a lane shared waits its turn, and the m
     await settled(clock)
   }
 
-  // Every piece is in: the main line's check goes out, carrying what the pieces said
+  // Every piece is in, and nothing goes out until the person says so
+  expect(f.sent.length).toBe(0)
+  expect(app.last().summary.pageLabel).toBe('Run these')
+  await $.command.run({ command: 'trellis', args: 'run' })
+  await settled(clock)
+  // The main line's check goes out, carrying what the pieces said
   expect(f.sent.length).toBe(1)
   expect(f.sent[0]).toContain('Trellis: every piece is in.')
   expect(f.sent[0]).toContain('api/Retry.cs retries twice')
@@ -1803,49 +1808,56 @@ function modal(on, { files = {}, dirty = [], commands = [], git = { exitCode: 0 
   return { sent, ran, asked, disk }
 }
 
-test('Pick reviews turns into the checks the touched lanes suggest, waits before them in review, and suggests again next round', { options: { alwaysOn: true } }, async ($, on) => {
-  const m = modal(on, { dirty: ['web/Cart.tsx'] })
+// Everything a lane could want, of which only the reviewers may come up
+const REVIEWS = {
+  LANES: JSON.stringify({ lanes: { frontend: { label: 'Frontend', about: 'Client code', suggests: ['durability', 'tone', 'montage', 'gates', 'security', 'acceptance'], types: ['.tsx'] } } }),
+  LIBRARY: JSON.stringify({ skills: [['simon-cowell', 'acceptance'], ['paul-blart', 'security'], ['gordon-ramsay', 'durability'], ['housekeeping', 'housekeeping'], ['tone', 'tone']].map(([name, id]) => ({ name: `shears:${name}`, id, kind: 'skill', what: `a ${id} pass`, pass: true })) }),
+}
+const REVIEWERS = ['simon-cowell', 'paul-blart', 'gordon-ramsay', 'housekeeping', 'tone'].map(n => `shears:${n}`)
+
+test('Only reviewers come up in Pick reviews, the ones picked go in as one round, and housekeeping always follows', { options: { alwaysOn: true } }, async ($, on) => {
+  const m = modal(on, { dirty: ['web/Cart.tsx'], commands: REVIEWERS, files: REVIEWS })
   const clock = mock.clock(on)
   const app = child(on)
   await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
-  await settled(clock)
-
-  await $.command.run({ command: 'trellis', args: 'add Run lint, the tests, and the production build.' })
   await $.command.run({ command: 'trellis', args: 'suggested' })
   await settled(clock)
-  const suggested = app.last().line.steps[1]
-  expect(suggested).toMatchObject({ label: 'Pick reviews', feature: { id: 'review', value: 'run' } })
-  app.send({ type: 'feature', id: suggested.id })
-  await settled(clock)
-  expect(app.last().line.steps[1].feature).toMatchObject({ value: 'review', label: 'Review first' })
+  expect(app.last().line.steps[0]).toMatchObject({ label: 'Pick reviews', feature: { id: 'review', value: 'review', label: 'You pick' } })
 
-  await $.command.run({ command: 'trellis', args: 'done' })
-  await settled(clock)
-  // The gates were already lined up, so only the review is suggested for the Frontend file
+  await $.prompt.submit({ text: 'the cart is wrong', origin: { kind: 'composer' } })
   await $.command.run({ command: 'trellis', args: 'done' })
   await settled(clock)
   let line = app.last().line
-  expect(line.steps.map(x => [x.label, x.state, x.suggested])).toEqual([
-    ['Run lint, the tests, and the production build.', 'done', false],
-    ['Pick reviews', 'done', false],
-    ['Review my diff', 'next', true],
-  ])
-  expect(line.waiting).toBe('hold')
-  expect(m.ran).not.toContain('/code-review')
+  expect(line.waiting).toBe('pick')
+  expect(line.steps.map(x => [x.label, x.pick?.isOn ?? null])).toEqual([['Pick reviews', null], ['Security pass', true], ['Durability pass', true], ['Housekeeping pass', null]])
+  expect(line.steps[0].picks.list.at(-1)).toContain('Acceptance pass: left out')
+  expect([...m.sent, ...m.ran].join(' ')).not.toContain('shears')
 
-  await $.command.run({ command: 'trellis', args: 'run' })
+  app.send({ type: 'act', action: 'these', lineKey: line.key })
   await settled(clock)
-  expect(m.ran).toContain('/code-review')
+  line = app.last().line
+  expect(line.steps.map(x => [x.label, x.state])).toEqual([['Pick reviews', 'done'], ['Security, durability', 'run'], ['Housekeeping pass', 'next']])
+  expect(m.sent.at(-1)).toContain('/shears:paul-blart, /shears:gordon-ramsay')
+  expect(line.steps[0].picks.short).toBe('2 picked, 0 done, 1 left out')
+  await $.command.run({ command: 'trellis', args: 'done' })
+  await settled(clock)
+  expect(m.ran.at(-1)).toContain('/shears:housekeeping')
   await $.command.run({ command: 'trellis', args: 'done' })
   await settled(clock)
   expect(app.last().line.phase).toBe('done')
 
-  // A new round drops what the last one suggested and asks the lanes again
-  await $.prompt.submit({ text: 'one more change', origin: { kind: 'composer' } })
-  app.send({ type: 'refresh' })
+  // A new round drops what the last one suggested. A ticket brings acceptance in, and an unticked review stays out
+  await $.prompt.submit({ text: 'now SHOP-42, the totals', origin: { kind: 'composer' } })
+  await $.command.run({ command: 'trellis', args: 'done' })
   await settled(clock)
   line = app.last().line
-  expect(line.steps.map(x => x.label)).toEqual(['Run lint, the tests, and the production build.', 'Pick reviews'])
+  expect(line.steps.filter(x => x.pick).map(x => x.label)).toContain('Acceptance pass')
+  for (const x of line.steps.filter(x => x.pick && x.label !== 'Acceptance pass')) app.send({ type: 'pick', id: x.id })
+  await settled(clock)
+  app.send({ type: 'act', action: 'these', lineKey: app.last().line.key })
+  await settled(clock)
+  expect(app.last().line.steps.map(x => x.label)).toEqual(['Pick reviews', 'Acceptance', 'Housekeeping pass'])
+  expect(m.sent.at(-1)).toContain('judged against SHOP-42')
   app.close()
 })
 
@@ -1906,9 +1918,9 @@ test('Pick reviews goes by what git says changed, so a reload never loses a revi
   await $.command.run({ command: 'trellis', args: 'done' })
   await settled(clock)
   const steps = app.last().line.steps
-  expect(steps.map(x => x.label)).toEqual(['Pick reviews', 'Accessibility pass', 'Review my diff'])
-  expect(steps[0].picks.short).toBe('2 picked, 0 done, 1 left out')
-  expect(steps[0].picks.list).toEqual(['Accessibility pass: running (Frontend changed)', 'Review my diff: waiting (Frontend changed)', 'Housekeeping pass: left out, already run since the last change'])
+  expect(steps.map(x => x.label)).toEqual(['Pick reviews', 'Accessibility pass', 'Housekeeping pass'])
+  expect(steps[0].picks.short).toBe('1 picked, 0 done')
+  expect(steps[0].picks.list).toEqual(['Accessibility pass: waiting (Frontend changed)'])
 })
 
 test('Pick reviews and the bar take the passes from the same list, so one already run stays off', { options: { alwaysOn: true } }, async ($, on) => {
@@ -1936,7 +1948,7 @@ test('Pick reviews and the bar take the passes from the same list, so one alread
   await $.command.run({ command: 'trellis', args: 'suggested' })
   await $.command.run({ command: 'trellis', args: 'done' })
   await settled(clock)
-  expect(app.last().line.steps.map(x => x.label)).toEqual(['Pick reviews', 'Accessibility pass', 'Review my diff'])
+  expect(app.last().line.steps.map(x => x.label)).toEqual(['Pick reviews', 'Accessibility pass', 'Housekeeping pass'])
   expect(m.sent.join('\n')).not.toContain('/shears:housekeeping on')
 
   // Once the last pass runs, the bar has none to offer
@@ -2324,7 +2336,7 @@ test("A message typed while a check runs is its own turn, and its end never pass
 })
 
 test('A line with no room for every check due stops at Pick reviews and says so', { options: { alwaysOn: true } }, async ($, on) => {
-  const m = modal(on, { dirty: ['web/Cart.tsx'] })
+  const m = modal(on, { dirty: ['web/Cart.tsx'], commands: REVIEWERS, files: REVIEWS })
   const clock = mock.clock(on)
   const app = child(on)
   await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true })
@@ -2689,13 +2701,18 @@ async function journey($, on, kept = null) {
     app.send(a)
     await settled(clock)
   }
+  // The person's yes, once the work is done. A test about that stop turns it off
+  const confirm = async () => {
+    if (at.isConfirming && app.last().line.waiting === 'pick') await press({ type: 'act', action: 'these', lineKey: app.last().line.key })
+  }
+  const at = { isConfirming: true }
   const done = async said => {
     const answer = await $.tool.call({ tool: 'mcp__trellis__done', ...said })
     await settled(clock)
     return JSON.stringify(answer)
   }
   return {
-    f, agents, press, start,
+    f, agents, press, start, at, confirm,
     page: () => app.last(),
     wait: async ms => {
       await clock.advance(ms)
@@ -2715,6 +2732,7 @@ async function journey($, on, kept = null) {
       const answer = said && (await done(said))
       await $.turn.complete({ turnId, reason, text: '', answer: words, durationMs: 1, isAborted: reason === 'aborted' })
       await settled(clock)
+      await confirm()
       return answer
     },
     open: async text => {
@@ -2725,6 +2743,7 @@ async function journey($, on, kept = null) {
     end: async n => {
       await $.turn.complete(agentDone(`ag-${n}`, `a${n}`, `report ${n}`))
       await settled(clock)
+      await confirm()
     },
     lanes: async (...texts) => {
       for (const text of texts) await press({ type: 'work', how: 'lane', text, lanes: [] })
@@ -2914,6 +2933,7 @@ test('Pieces changed while others are out carry on by themselves', LIVE, async (
     await m.end(n)
   }
   await m.press({ type: 'pieceRemove', id: c })
+  await m.confirm()
   expect(m.f.sent.at(-1)).toContain('Commit this work')
   await m.close()
 })
@@ -3041,5 +3061,173 @@ test("A resumed session has its line back, stopped where it was cut off, and one
   expect(m.states()).toEqual(['next', 'next'])
   expect(m.line().waiting).toBe('stopped')
   expect(m.page().summary.pageLabel).toBe('Continue')
+  await m.close()
+})
+
+const FOUND = { verdict: 'found', note: 'Token in the log' }
+
+test('When Claude says the work is done nothing runs until the person says so, and saying something else keeps the work open', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  m.at.isConfirming = false
+  await m.press({ type: 'add', text: 'Look for secrets' })
+  await m.go('the cart total')
+  const sent = m.f.sent.length
+  await m.turn()
+  expect(m.page().summary).toMatchObject({ stage: 'Pick what runs next', note: "Claude says it's done", pageLabel: 'Run these' })
+  expect(m.f.sent.length).toBe(sent)
+
+  await m.say('the tax is still wrong')
+  await m.turn(null, { text: 'the tax is still wrong', answer: 'Fixed the tax.' })
+  expect(m.line().phase).toBe('work')
+  await m.turn()
+  expect(m.line().waiting).toBe('pick')
+  await m.act()
+  expect(m.f.sent.at(-1)).toContain('Look for secrets')
+  await m.close()
+})
+
+test('A check that leaves a problem open stops the line there, the last one too, and nothing after it runs', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press({ type: 'add', text: 'Look for secrets' })
+  await m.press({ type: 'add', text: 'Look for typos' })
+  await m.go('the cart total')
+  await m.turn()
+  const sent = m.f.sent.length
+  await m.turn(FOUND, { answer: '**Two** left:\n- the token in `log.js`\n- the key in the test' })
+  expect(m.line().waiting).toBe('found')
+  expect(m.page().updates.find(u => u.mood === 'finding')).toMatchObject({ status: 'Look for secrets: Token in the log', points: ['Two left:', 'the token in log.js', 'the key in the test'] })
+  expect(m.f.sent.length).toBe(sent)
+  expect(m.states()).toEqual(['done', 'next'])
+
+  await m.act('fix')
+  expect(m.f.sent.at(-1)).toContain('Fix this: Token in the log.')
+  await m.turn()
+  await m.turn({ verdict: 'pass' })
+  expect(m.f.sent.at(-1)).toContain('Look for typos')
+  await m.turn(FOUND)
+  expect(m.line()).toMatchObject({ phase: 'checks', waiting: 'found' })
+  await m.act('anyway')
+  expect(m.line().phase).toBe('done')
+  expect(m.line().steps.at(-1).status).toBe('Moved on')
+  await m.close()
+})
+
+test('A step whose turn ends with its own background command still out is not over until that comes back', LIVE, async ($, on) => {
+  on('tool.call', { tool: 'Bash' }, () => ({ result: { stdout: '', backgroundTaskId: 'b7' } }))
+  const m = await journey($, on)
+  await m.press({ type: 'add', text: '/lint' })
+  await m.press({ type: 'add', text: 'Look for typos' })
+  await m.go('the cart total')
+  await m.turn()
+  await m.open('/lint')
+  await $.tool.call({ tool: 'Bash', command: 'npm test', run_in_background: true })
+  const over = async turnId => {
+    await $.turn.complete({ turnId, reason: 'answer', text: '', answer: 'Tests are running.', durationMs: 1, isAborted: false })
+    await m.wait(1)
+  }
+  await over('t2')
+  expect(m.states()).toEqual(['run', 'next'])
+  const text = '<task-notification><task-id>b7</task-id></task-notification>'
+  await $.prompt.submit({ text, origin: { kind: 'task-notification' } })
+  await m.open(text)
+  await over('t3')
+  expect(m.states()).toEqual(['done', 'run'])
+  await m.close()
+})
+
+test('A Fix that needs the person says why, and they can go on without it', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  await m.press({ type: 'add', text: 'Look for secrets' })
+  await m.press({ type: 'add', text: 'Look for typos' })
+  await m.go('the cart total')
+  await m.turn()
+  await m.turn(FOUND)
+  await m.act('fix')
+  await m.turn({ verdict: 'found', note: 'Which key is live?' })
+  expect(m.page().summary).toMatchObject({ pageLabel: 'Retry', alsoLabel: 'Move on anyway' })
+  await m.act('anyway')
+  expect(m.line().steps.map(s => [s.label, s.state, s.status])).toEqual([['Look for secrets', 'done', 'Moved on'], ['Fix', 'skipped', ''], ['Look for typos', 'run', '']])
+  expect(m.f.sent.at(-1)).toContain('Look for typos')
+  await m.close()
+})
+
+test('What a step left running outlasts a reload, and coming back during the person\'s turn still brings the step back', LIVE, async ($, on) => {
+  on('tool.call', { tool: 'Agent' }, () => ({ result: { status: 'async_launched', agentId: 'a9' } }))
+  const m = await journey($, on)
+  await m.press({ type: 'add', text: '/lint' })
+  await m.press({ type: 'add', text: 'Look for typos' })
+  await m.go('the cart total')
+  await m.turn()
+  await m.open('/lint')
+  await $.tool.call({ tool: 'Agent', prompt: 'Look', description: 'Look' })
+  const over = async turnId => {
+    await $.turn.complete({ turnId, reason: 'answer', text: '', answer: 'On it.', durationMs: 1, isAborted: false })
+    await m.wait(1)
+  }
+  await over('t2')
+  await m.start()
+  expect(m.line().waiting).toBe(null)
+  expect(m.states()).toEqual(['run', 'next'])
+
+  await m.say('how is it going?')
+  await $.turn.start({ turnId: 'mine', text: 'how is it going?' })
+  await $.prompt.submit({ text: '<task-notification><task-id>a9</task-id></task-notification>', origin: { kind: 'task-notification' } })
+  await over('mine')
+  expect(m.f.sent.at(-1)).toContain('What you left running for /lint is back')
+  expect(m.states()).toEqual(['run', 'next'])
+  await m.open(m.f.sent.at(-1))
+  await over('t3')
+  expect(m.states()).toEqual(['done', 'run'])
+  await m.close()
+})
+
+test('Skip and Pause never start what the person is still picking', LIVE, async ($, on) => {
+  const m = await journey($, on)
+  m.at.isConfirming = false
+  await m.press({ type: 'add', text: 'Look for secrets' })
+  await m.press({ type: 'add', text: 'Look for typos' })
+  await m.go('the cart total')
+  const sent = m.f.sent.length
+  await m.turn()
+  await m.press({ type: 'pause', lineKey: m.line().key })
+  await m.press({ type: 'skip', id: m.line().steps[0].id, lineKey: m.line().key })
+  expect(m.line().waiting).toBe('pick')
+  expect(m.states()).toEqual(['skipped', 'next'])
+  expect(m.f.sent.length).toBe(sent)
+  await m.close()
+})
+
+test('Problems the person has Claude fix in their own words read as being fixed, then fixed, and the line still waits', LIVE, async ($, on) => {
+  on('tool.call', { tool: 'Edit' }, () => ({ result: 'ok' }))
+  const m = await journey($, on)
+  await m.press({ type: 'add', text: 'Look for secrets' })
+  await m.press({ type: 'add', text: 'Look for typos' })
+  await m.go('the cart total')
+  await m.turn()
+  await m.turn(FOUND)
+  const status = () => m.line().steps[0].status
+  const mine = async (turnId, text, answer) => {
+    await m.say(text)
+    await $.turn.start({ turnId, text })
+    if (answer === 'edits') await $.tool.call({ tool: 'Edit', file_path: '/repo/a.ts', old_string: 'a', new_string: 'b' })
+    await m.press({ type: 'refresh' })
+    const during = status()
+    await $.turn.complete({ turnId, reason: 'answer', text: '', answer: 'ok', durationMs: 1, isAborted: false })
+    await m.wait(1)
+    return during
+  }
+  // A question changes nothing
+  expect(await mine('q', 'what did it find?')).toBe('Needs you')
+  expect(m.f.sent.at(-1)).not.toContain('left these for the person')
+
+  expect(await mine('f', 'fix them', 'edits')).toBe('Being fixed')
+  expect(m.f.sent.at(-1)).toContain('left these for the person: Look for secrets: Token in the log')
+  const sent = m.f.sent.length
+  await m.turn({ verdict: 'pass' })
+  expect(status()).toBe('Fixed')
+  expect(m.line().waiting).toBe('you')
+  expect(m.f.sent.length).toBe(sent)
+  await m.act('continue')
+  expect(m.f.sent.at(-1)).toContain('Look for typos')
   await m.close()
 })

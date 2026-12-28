@@ -7,7 +7,7 @@
 // added to a piece while it runs still gets run.
 
 import {
-  DONE_TOOL, FINISHED, TOO_LONG, endOf, isSettled, isTooLong, reset, movedOn, PIECES_MAX, STEPS_MAX, filled, findingsOf, isBoundary, isMontage, kindOf, mainSteps, makePiece, makeStep, movesAhead, noteOf, passMovesAhead, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
+  DONE_TOOL, FINISHED, TOO_LONG, endOf, isSettled, isTooLong, reset, movedOn, PIECES_MAX, STEPS_MAX, filled, findingsOf, isMontage, kindOf, mainSteps, makePiece, makeStep, movesAhead, noteOf, passMovesAhead, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
 } from './line.mjs'
 import { passLimit, pauseAtLimit } from './limits.mjs'
 import { readLine, updateLine } from './state.mjs'
@@ -232,9 +232,9 @@ async function nextFor($, id) {
     await updateLine($, l => patchPiece(l, id, { item: null, finished: true }))
     return FINISH
   }
-  // What this piece's checks found holds its next move, as on the main line. Continue on the held
+  // A problem one of its checks left open stops the piece there, as on the main line. Continue on the held
   // piece is the person running it anyway
-  const found = isBoundary(step) ? findingsOf(line, step.id) : []
+  const found = findingsOf(line, step.id)
   if (found.length && !piece.go) {
     const report = `${found[0].label} found ${found[0].verdict.note || 'a problem'}. ${step.label} waits for you.`
     await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', isEnding: true, go: false, report }))
@@ -254,7 +254,7 @@ async function nextFor($, id) {
   const waved = new Set(found.map(f => f.id))
   await updateLine($, l => patchPiece(patchStep({ ...l, steps: l.steps.map(x => (waved.has(x.id) ? { ...x, verdict: { ...x.verdict, anyway: true } } : x)) }, step.id, { state: 'run', sentAt: Date.now() }), id, { item: step.id, go: false }))
   await motionFor($, step)
-  const verdict = kindOf(step) === 'check' ? ', with verdict "pass" when it came back clean or you fixed what it found, or "found" and one line in note on what is still wrong' : ', with verdict "found" and the reason in note if it did not go through,'
+  const verdict = kindOf(step) === 'check' ? ', with verdict "pass" when it came back clean or you fixed what it found, or "found" with the question in note for what you can\'t settle without the person' : ', with verdict "found" and the reason in note if it did not go through,'
   return `Next check for this piece: ${await instructionOf($, step)}\n${await pieceWords($, piece.agentId)}\nCall ${DONE_TOOL} with piece "${id}"${verdict} when it's finished.`
 }
 
