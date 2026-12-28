@@ -1,5 +1,5 @@
 export type StepState = 'next' | 'run' | 'done' | 'failed' | 'skipped'
-export type Wait = 'hold' | 'you' | 'failed' | 'stopped' | 'fill' | 'open' | 'found' | 'limit'
+export type Wait = 'hold' | 'you' | 'failed' | 'stopped' | 'fill' | 'open' | 'found' | 'limit' | 'place'
 export type Phase = 'work' | 'checks' | 'done'
 
 export type Step = {
@@ -29,12 +29,21 @@ export type Step = {
   repairs: string | null
   // The check again after a fix
   recheck: boolean
+  // Lined up again by Trellis, since the code changed after it ran
+  again: boolean
+  // What the code looked like when it finished
+  mark: string | null
   // What a check said when it ended: found something or not, and whether it was waved through
-  verdict: { found: boolean; note: string; anyway: boolean } | null
+  verdict: { found: boolean; note: string; anyway: boolean; isDone?: boolean } | null
   // A finding a fix has taken over
   fixed: boolean
   // Words the person wrote, which can still be changed while the step waits
   own: boolean
+  // Who marked it done
+  endedBy: 'claude' | 'you' | null
+  // Why Pick reviews chose it, and on Pick reviews itself what it left out
+  why?: string
+  left?: { label: string; why: string }[]
 }
 
 // The plan limit a step would run past: why in words, and when it resets, 0 when nobody knows
@@ -53,6 +62,9 @@ export type Piece = {
   agentId: string | null
   item: string | null
   finished: boolean
+  // Held while its agent's turn is still ending, and whether the person pressed Continue meanwhile
+  isEnding?: boolean
+  isResuming?: boolean
   report: string
   error: string
   limit: LimitStop | null
@@ -73,8 +85,16 @@ export type Line = {
   sent: string | null
   // What the work is, for its row
   work: { text: string } | null
+  // Claude was asked whether the work is finished since the person last said something
+  wasAsked?: boolean
   // Work started from the Work box, waiting for the moves lined up before it
   pendingWork: string | null
+  // What the code looked like when this round of checks began, and at the last look
+  base: string | null
+  seen: { mark: string; head: string } | null
+  // What the person typed while the checks run, and the turn that is theirs
+  typed: string[]
+  theirs: string | null
   limit: LimitStop | null
   // The reset time of a limit the person went past, which stops nothing more until then
   passedLimit: number | null
@@ -99,7 +119,7 @@ export type Move = {
   wants: string[]
 }
 
-export type KitSource = 'org' | 'mine' | 'repo'
+export type KitSource = 'org' | 'mine' | 'repo' | 'library'
 
 export type Kit = {
   id: string
@@ -135,6 +155,8 @@ export type Montage = {
   repo: string
   // The checkout it was made in; cleanup only judges its branches from there
   root?: string
+  // The checkout that one was made from, the same for every worktree of a repo
+  main?: string
   branch: string
   at: string
   updatedAt: string
@@ -170,7 +192,6 @@ export type StarterStep = {
 // their file sets, `parent` the resolved tone it inherits the rest from
 export type ToneVoice = Partial<Record<'reader' | 'relationship' | 'posture' | 'uncertainty' | 'vantage' | 'stitching', string>>
 // `allow` names the kinds of writing the scrub leaves alone, `words` the words it keeps as written
-export type BarLane = { id: string; title: string; status: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'critical'; note: string; askedAt: number | null; isWaiting: boolean }
 export type ToneFields = { label: string; about: string; voice: ToneVoice; rules: string[]; stitch: boolean; allow: string[]; words: string[] }
 export type Tone = ToneFields & {
   id: string
@@ -198,13 +219,27 @@ export type Job = {
 
 export type View = {
   active: boolean
-  hidden: boolean
   montage: string | null
   busy: boolean
   notice: Notice | null
-  at: { repo: string; branch: string } | null
+  at: { repo: string; main: string; place: string; branch: string } | null
   motion: 'gif' | 'video' | 'none' | null
+  attachPublic: string | null
+  isLined: boolean
 }
+
+// A checkout the work has been in. `mark` is how it looked before, or null when the work made it, and `runs` how
+// many commands ran there
+export type Checkout = { main: string; mark: string | null; head: string; ran: boolean; runs?: number; edited: string[] }
+
+export type Place = { seen: Record<string, Checkout>; root: string | null; isSettled: boolean; others?: string[] }
+
+// A lane as the pergola's bar draws it
+export type BarLane = { id: string; title: string; status: string; tone: Notice['tone']; note: string; askedAt: number | null; isWaiting: boolean }
+
+// What a job is doing, and what one said. Each is by the loop it came from
+export type Doing = { act: string; isLook: boolean; at: number; brief: string; last?: string; actAt?: number; briefAt?: number; turnAt?: number }
+export type Told = { loop: string; text: string; at: number }
 
 export type Work = {
   touched: string[]
@@ -227,9 +262,12 @@ declare module 'claude-code' {
       tones: Shaped<Tone[]>
       work: Shaped<Work>
       jobs: Shaped<Job[]>
+      place: Shaped<Place>
       door: Shaped<{ port: number; token: string } | null>
       lanes: Shaped<BarLane[] | null>
-      words: Shaped<{ told: 'pergola' | 'lane' | null; held: string[]; owed: string | null }>
+      // By agent id, '' for the session itself, and '*told' for what they've said lately
+      doing: Shaped<Record<string, Doing | Told[]>>
+      words: Shaped<{ told: string | null; held: string[]; soon: string[]; owed: string | null; win: string; isWinRead?: boolean }>
     }
   }
 }

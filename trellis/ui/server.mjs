@@ -13,9 +13,9 @@
 // server swaps the token for an HttpOnly cookie and redirects, so the token never sits in the
 // page's URL, history or script. The mod's own calls carry it as a header.
 
-import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -74,7 +74,10 @@ let askSeq = 0
 
 const say = message => process.stdout.write(`${JSON.stringify(message)}\n`)
 
-const answer = res => send(res, 200, JSON.stringify({ rev, state }), 'application/json; charset=utf-8')
+// Which page files this server started with, so a page left open through an update knows it's an older one
+const build = await readdir(ASSETS).then(names => Promise.all(names.sort().map(async n => `${n}:${(await stat(join(ASSETS, n))).mtimeMs}`))).then(all => createHash('sha1').update(all.join()).digest('hex').slice(0, 12)).catch(() => '')
+
+const answer = res => send(res, 200, JSON.stringify({ rev, build, state }), 'application/json; charset=utf-8')
 
 const broadcast = () => {
   for (const wait of waiting) wait()
@@ -155,7 +158,10 @@ const readBody = (req, max) =>
     req.on('error', reject)
   })
 
-const server = createServer(async (req, res) => {
+// A request nobody could mean, such as one for `//`, is refused. Left alone it would take the server with it
+const server = createServer((req, res) => void respond(req, res).catch(() => (res.headersSent ? res.end() : send(res, 400, 'Bad request'))))
+
+async function respond(req, res) {
   if (!local(req)) return send(res, 421, 'Misdirected')
   const url = new URL(req.url || '/', `http://127.0.0.1:${port}`)
   const path = url.pathname
@@ -285,7 +291,7 @@ const server = createServer(async (req, res) => {
   }
 
   return send(res, 404, 'Not found')
-})
+}
 
 server.on('listening', () => {
   port = server.address().port

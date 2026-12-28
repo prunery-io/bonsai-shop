@@ -2,19 +2,21 @@
 // itself), the Montage page's presses, the PDF, attaching it to the pull request, and the cleanup at
 // session start. Records on disk are montage-files.mjs, scratch images scratch.mjs.
 
+import { isMadeUp } from './kit-files.mjs'
 import { BROWSER_NAMES, checkShot, imageSize, pageUrl, screenshot, scrubUrl } from './capture.mjs'
 import { NoWayIn, SEEN_BY, attach, findRequest } from './attach.mjs'
-import { closeJob, isRunning, openJob, runningJob, stepJob } from './jobs.mjs'
+import { cancelFor, closeJob, isRunning, openJob, runningJob, stepJob } from './jobs.mjs'
 import {
-  FRAMES_MAX, KINDS, addFrames, asMarkdown, changeMontage, dropMontage, flagFrame, gifPath, kindLabel, loadMontages, montageDir,
-  pdfPath, setCover, tidyMontages, videoPath, where,
+  FRAMES_MAX, KINDS, addFrames, asMarkdown, canRebuild, changeMontage, contentOf, dropMontage, dropOutputs, flagFrame, isOf, gifPath, kindLabel, loadMontages, montageDir,
+  pdfPath, setCover, tidyMontages, videoPath,
 } from './montage-files.mjs'
+import { where } from './repo.mjs'
 import { printGif } from './gif.mjs'
 import { scrubImages } from './scrub.mjs'
 import { findBrowser, printPdf, readBytes, reportHtml } from './pdf.mjs'
 import { isWindows, openOutside } from './system.mjs'
 import { cantRecord, encodeRecording, markStep, recording, savedRecording, startRecording, stopAny, stopRecording } from './record.mjs'
-import { isMontage, motionOf } from './line.mjs'
+import { isMontage, motionOf, plural } from './line.mjs'
 import { claim, dropFolder, heartbeat, imageName, scratchRoot, survey, sweep } from './scratch.mjs'
 import { notice, readMontages, readView, updateMontages, updateView } from './state.mjs'
 import { publish } from './app.mjs'
@@ -71,7 +73,7 @@ export async function refreshMontages($) {
 
 export async function refreshWhere($) {
   const at = await where($)
-  await updateView($, v => ({ ...v, at: { repo: at.repo, branch: at.branch } }))
+  await updateView($, v => ({ ...v, at: { repo: at.repo, main: at.main, place: isMadeUp(at.root) ? '' : at.repo, branch: at.branch } }))
   return at
 }
 
@@ -91,7 +93,7 @@ export async function sweepMontages($) {
   } catch {
     // Not a git checkout: nothing is judged gone
   }
-  await tidyMontages($, branches)
+  await tidyMontages($, branches, at)
   await refreshMontages($)
 }
 
@@ -123,25 +125,40 @@ const stepOf = f => ({ kind: f.kind, ref: f.ref, caption: f.caption, ok: f.ok })
 // The QA checklist a montage carries to the PDF
 const QA_MAX = 8000
 
+// The montage a checklist goes with: the one named, else the branch's own when the checklist is all
+// there is. A new one would take the place of the branch's montage and its steps
+async function montageForQa($, input) {
+  const all = await loadMontages($)
+  if (input.montage) {
+    const named = all.find(m => m.key === input.montage)
+    if (!named) throw new Error(`No montage ${input.montage}`)
+    return named
+  }
+  const at = await where($)
+  const own = input.frames?.length ? null : all.find(m => isOf(m, at) && m.branch === at.branch)
+  return own || (await addFrames($, { title: input.title, frames: [] }, at)).montage
+}
+
 export async function montageTool($, input) {
   const raw = input.frames || []
   if (typeof input.qa === 'string' && input.qa.trim()) {
-    const { montage } = input.montage ? { montage: { key: input.montage } } : await addFrames($, { title: input.title, frames: [] })
-    const had = (await loadMontages($)).find(x => x.key === montage.key)
+    const montage = await montageForQa($, input)
     // The PDF is built again with the checklist only while its screenshots are still here to build from
-    const rebuild = Boolean(had?.scratch && (await $.fs.exists(`${await scratchRoot($)}/${had.scratch}`)))
+    const rebuild = await canRebuild($, montage)
     const m = await changeMontage($, montage.key, x => ({ ...x, qa: input.qa.trim().slice(0, QA_MAX), ...(rebuild ? { pdf: null } : {}) }))
     if (!raw.length) {
       await refreshMontages($)
       await updateView($, v => ({ ...v, montage: m.key }))
-      return `${m.key}: QA checklist kept. It goes in the PDF with the montage`
+      return m.pdf
+        ? `${m.key}: QA checklist kept, but not in the PDF. The screenshots it was made from were cleared, so it can't be built again`
+        : `${m.key}: QA checklist kept. It goes in the PDF with the montage`
     }
     input = { ...input, montage: m.key, title: undefined }
   }
   const captures = raw.filter(f => f.kind === 'capture')
   const driven = drivenBy(input)
   if (!captures.length) {
-    const { montage, replaced } = await addFrames($, { montage: input.montage, title: input.title, replace: input.replace, frames: raw.map(stepOf) })
+    const { montage, replaced } = await addFrames($, { montage: input.montage, title: input.title, replace: input.replace, frames: raw.map(stepOf) }, await where($))
     await refreshMontages($)
     await updateView($, v => ({ ...v, montage: montage.key }))
     const rec = await recordFrom($, montage, driven.browser, driven.target)
@@ -150,13 +167,15 @@ export async function montageTool($, input) {
   let key = input.montage
   let replaced = null
   if (!key) {
-    const made = await addFrames($, { title: input.title, frames: [] })
+    const made = await addFrames($, { title: input.title, frames: [] }, await where($))
     key = made.montage.key
     replaced = made.replaced
   }
   let m = (await loadMontages($)).find(x => x.key === key)
   if (!m) throw new Error(`No montage ${key}`)
-  if (captures.length && m.frames.filter(f => f.image).length + captures.length > CAPTURES_MAX) {
+  // A reshoot takes the place of the screenshot it replaces
+  const reshoots = input.replace && raw.length === 1 && m.frames[input.replace - 1]?.image ? 1 : 0
+  if (captures.length && m.frames.filter(f => f.image).length + captures.length - reshoots > CAPTURES_MAX) {
     throw new Error(`A montage holds ${CAPTURES_MAX} screenshots at most`)
   }
 
@@ -189,7 +208,7 @@ export async function montageTool($, input) {
   }
   if (failed && !frames.length) throw failed
 
-  const { montage } = await addFrames($, { montage: key, replace: failed ? undefined : input.replace, frames, scratch: folder.name })
+  const { montage } = await addFrames($, { montage: key, replace: failed ? undefined : input.replace, frames, scratch: folder.name }, await where($))
   if (failed) {
     await refreshMontages($)
     throw new Error(`${montage.key}: kept ${frames.length} step${frames.length === 1 ? '' : 's'}, then: ${failed.message}`)
@@ -221,8 +240,10 @@ async function imagesOf($, m) {
   return images
 }
 
-// What a scrub covers on a step: the boxes a person set by hand, else what the page reported
-const coverOf = f => f.cover || f.spots || []
+// What a scrub covers on a step: the boxes a person set by hand, else what the page reported. When the page
+// couldn't be read nobody knows what's on it, so that's the whole screenshot
+const WHOLE = [{ x: 0, y: 0, w: 1, h: 1 }]
+const coverOf = f => f.cover || f.spots || WHOLE
 
 // The screenshots a build uses: as captured, or with their spots turned to mosaic when it's scrubbed
 async function shotsFor($, m) {
@@ -236,45 +257,73 @@ async function buildGif($, m, images) {
   const shots = m.frames.map(f => images[f.id]).filter(Boolean)
   if (!shots.length) throw new Error('No screenshots to make a GIF from')
   const out = await printGif($, shots, `${await montageDir($)}/${m.key}.gif.html`, await gifPath($, m.key))
-  return changeMontage($, m.key, x => ({ ...x, gif: out }))
+  return changeMontage($, m.key, x => ({ ...x, gif: contentOf(x) === contentOf(m) ? out : null }))
 }
 
+// A step or a flag can land while the PDF prints. It's printed once more then, and only one that holds
+// everything counts as built
+const PDF_TRIES = 2
 async function buildPdf($, key) {
-  let m = (await loadMontages($)).find(x => x.key === key)
+  for (let n = 1; n <= PDF_TRIES; n++) {
+    const m = await printMontage($, key)
+    if (m.pdf) return m
+  }
+  throw new Error('The montage kept changing while its PDF was built. Press the PDF again')
+}
+
+async function printMontage($, key) {
+  const m = (await loadMontages($)).find(x => x.key === key)
   if (!m) throw new Error('That montage is gone')
   const images = await shotsFor($, m)
   // A slideshow GIF comes with the PDF, unless this montage wanted pictures only or has its GIF
   // from the recording
   if (!m.gif && m.motion !== 'none' && m.motion !== 'video' && Object.keys(images).length) {
-    m = await buildGif($, m, images).catch(err => {
-      $.ui.log(`Trellis: GIF: ${err.message}`, { to: 'debug' })
-      return m
-    })
+    await buildGif($, m, images).catch(err => $.ui.log(`Trellis: GIF: ${err.message}`, { to: 'debug' }))
   }
   const dir = await montageDir($)
   const out = await printPdf($, reportHtml(m, images), `${dir}/${m.key}.html`, await pdfPath($, m.key))
   // The scratch stays, so a scrub can build it all again; the sweep clears it after 3 days
-  return changeMontage($, key, x => ({ ...x, pdf: out }))
+  return changeMontage($, key, x => ({ ...x, pdf: contentOf(x) === contentOf(m) ? out : null }))
 }
 
-// Montages with a build under way in this session. A job's record can be cancelled while its work
+// Montages with a build under way in this session, taken before the first wait so two presses at once
+// start one build. A job's record can be cancelled while its work
 // still runs, so a montage stays busy until the work itself returns
 const building = new Set()
 // Montages whose video waits for the build ahead of it
 const videoOwed = new Set()
 
-async function busy($, key) {
-  return building.has(key) || Boolean(await runningJob($, 'montage', key))
+async function take($, key) {
+  if (building.has(key)) return false
+  building.add(key)
+  if (!(await runningJob($, 'montage', key))) return true
+  building.delete(key)
+  return false
+}
+
+// Opens a taken montage's job and answers its id. The montage is let go when the job can't open
+async function begin($, key, label, total = 1) {
+  try {
+    return await openJob($, { kind: 'montage', ref: key, label, total })
+  } catch (err) {
+    building.delete(key)
+    throw err
+  }
 }
 
 // Runs a montage's build, then whatever was waiting on it: a video, or a rebuild for boxes saved
 // while it ran
 async function track($, key, work) {
-  building.add(key)
   try {
     await work()
   } finally {
     building.delete(key)
+    // Deleted while it was being built: what the build wrote after that goes too
+    if (!(await loadMontages($)).some(x => x.key === key)) {
+      videoOwed.delete(key)
+      await dropOutputs($, key)
+      return
+    }
     if (videoOwed.delete(key)) await startVideo($, key)
     else {
       const m = (await loadMontages($)).find(x => x.key === key)
@@ -284,8 +333,8 @@ async function track($, key, work) {
 }
 
 async function startGif($, key, open = false) {
-  if (await busy($, key)) return notice($, 'Already working on that montage')
-  const id = await openJob($, { kind: 'montage', ref: key, label: 'Building the montage GIF', total: 1 })
+  if (!(await take($, key))) return notice($, 'Already working on that montage')
+  const id = await begin($, key, 'Building the montage GIF')
   $.clock.after(0, () => void track($, key, () => runGif($, id, key, open)))
 }
 
@@ -307,21 +356,22 @@ function runGif($, id, key, open) {
     const m = (await loadMontages($)).find(x => x.key === key)
     if (!m) throw new Error('That montage is gone')
     await buildGif($, m, await shotsFor($, m))
+    const wanted = open && (await isRunning($, id))
     await closeJob($, id, { note: 'GIF ready' })
-    if (open) await openOutside($, await gifPath($, key))
+    if (wanted) await openOutside($, await gifPath($, key))
   })
 }
 
 // The recording as an MP4 and a GIF, as a job the page shows. A recording with no frames falls back
 // to the slideshow, so the montage still moves
 async function startVideo($, key) {
-  if (await busy($, key)) {
+  if (!(await take($, key))) {
     // The recording ends now; the video is built once the work ahead of it is done
     await stopRecording(key)
     videoOwed.add(key)
     return undefined
   }
-  const id = await openJob($, { kind: 'montage', ref: key, label: 'Building the montage video', total: 1 })
+  const id = await begin($, key, 'Building the montage video')
   $.clock.after(0, () => void track($, key, () => runVideo($, id, key)))
 }
 
@@ -332,9 +382,10 @@ async function buildVideo($, key) {
   const m = (await loadMontages($)).find(x => x.key === key)
   if (!m) throw new Error('That montage is gone')
   const held = live?.frames.length ? live : m.scratch ? await savedRecording($, `${await scratchRoot($)}/${m.scratch}`) : null
-  if (!held?.frames.length) {
+  const isCovered = !m.scrubbed || held?.frames.some(f => Array.isArray(f.spots))
+  if (!held?.frames.length || !isCovered) {
     await buildGif($, m, await shotsFor($, m))
-    return 'Nothing was recorded, so it got a GIF of the screenshots'
+    return isCovered ? 'Nothing was recorded, so it got a GIF of the screenshots' : "The page couldn't be read while it recorded, so there's a GIF of the scrubbed screenshots instead of the video"
   }
   const browser = await findBrowser($)
   if (!browser) throw new Error('The video needs Chrome or Edge installed')
@@ -347,7 +398,11 @@ async function buildVideo($, key) {
 }
 
 function runVideo($, id, key) {
-  return runJob($, id, async () => closeJob($, id, { note: await buildVideo($, key) }))
+  return runJob($, id, async () => {
+    const note = await buildVideo($, key)
+    await buildPdf($, key)
+    await closeJob($, id, { note })
+  })
 }
 
 // A montage check that failed, stopped or was skipped: its recording ends here instead of running
@@ -372,7 +427,8 @@ export async function afterMontage($, step) {
   await changeMontage($, m.key, x => ({ ...x, motion }))
   if (motion === 'video') return startVideo($, m.key)
   await stopRecording(m.key)
-  if (motion === 'gif' && !m.gif && m.scratch) await startGif($, m.key)
+  // The PDF is what's kept once the screenshots go, and the GIF is built with it
+  if (!m.pdf) await startPdf($, m.key)
   return refreshMontages($)
 }
 
@@ -385,8 +441,8 @@ async function readyPdf($, m) {
 }
 
 async function startPdf($, key, open = false) {
-  if (await busy($, key)) return notice($, 'Already working on that montage')
-  const id = await openJob($, { kind: 'montage', ref: key, label: 'Building the montage PDF', total: 1 })
+  if (!(await take($, key))) return notice($, 'Already working on that montage')
+  const id = await begin($, key, 'Building the montage PDF')
   $.clock.after(0, () => void track($, key, () => runPdf($, id, key, open)))
 }
 
@@ -397,16 +453,17 @@ function runPdf($, id, key, open) {
     const m = (await loadMontages($)).find(x => x.key === key)
     if (!m) throw new Error('That montage is gone')
     const pdf = await readyPdf($, m)
+    const wanted = open && (await isRunning($, id))
     await closeJob($, id, { note: 'PDF ready' })
-    if (open) await openOutside($, pdf)
+    if (wanted) await openOutside($, pdf)
   })
 }
 
 // Attaching: the PDF built if it isn't yet, then posted. A public repo shows the screenshots to anyone,
 // for good. The first press on one stops and says that, and the next goes ahead
 async function startAttach($, key) {
-  if (await busy($, key)) return notice($, 'Already working on that montage')
-  const id = await openJob($, { kind: 'montage', ref: key, label: 'Attaching the montage', total: 3 })
+  if (!(await take($, key))) return notice($, 'Already working on that montage')
+  const id = await begin($, key, 'Attaching the montage', 3)
   $.clock.after(0, () => void track($, key, () => runAttach($, id, key)))
 }
 
@@ -460,7 +517,7 @@ function runAttach($, id, key) {
 // `/trellis attach`: this branch's montage
 export async function attachCurrent($) {
   const at = await where($)
-  const m = (await loadMontages($)).find(x => x.repo === at.repo && x.branch === at.branch)
+  const m = (await loadMontages($)).find(x => isOf(x, at) && x.branch === at.branch)
   if (!m) return 'No montage on this branch yet. Make one first: /trellis:montage'
   await startAttach($, m.key)
   return `Attaching ${m.title}`
@@ -470,23 +527,43 @@ export async function attachCurrent($) {
 // back to the page as it was. The screenshots themselves never change. `flip` false rebuilds a
 // scrubbed montage whose boxes changed
 async function startScrub($, key, flip = true) {
-  const m = (await loadMontages($)).find(x => x.key === key)
-  if (!m) return undefined
-  if (await busy($, key)) {
+  if (!(await take($, key))) {
     // Boxes saved mid-build: marked, and rebuilt once the build ahead finishes
     if (!flip) await changeMontage($, key, x => ({ ...x, rescrub: true }))
     return flip ? notice($, 'Already working on that montage') : undefined
   }
+  let id = null
+  let had
+  try {
+    had = await readyScrub($, key, flip)
+    if (had) id = await begin($, key, had.scrubbed ? 'Scrubbing the montage' : 'Unscrubbing the montage')
+  } finally {
+    if (!id) building.delete(key)
+  }
+  if (id) $.clock.after(0, () => void track($, key, () => runScrub($, id, key, had)))
+}
+
+// Takes the outputs a scrub builds again out of the way and answers which there were, or null when
+// there's nothing it can do, with the reason said
+async function readyScrub($, key, flip) {
+  const m = (await loadMontages($)).find(x => x.key === key)
+  if (!m) return null
   if (!m.scratch || !(await $.fs.exists(`${await scratchRoot($)}/${m.scratch}`))) {
-    return notice($, "The screenshots are gone, so this montage can't be scrubbed. Rebuild it to scrub it", 'critical')
+    await notice($, "The screenshots are gone, so this montage can't be scrubbed. Rebuild it to scrub it", 'critical')
+    return null
   }
   const had = { pdf: Boolean(m.pdf), gif: Boolean(m.gif), video: Boolean(m.video) }
-  if (!flip && !had.pdf && !had.gif && !had.video) return undefined
-  for (const path of [await pdfPath($, key), await gifPath($, key), await videoPath($, key)]) if (await $.fs.exists(path)) await $.fs.remove(path)
+  const hasOutputs = had.pdf || had.gif || had.video
+  if (!flip && !hasOutputs) return null
+  // With nothing to build them with, the outputs there are stay
+  if (hasOutputs && !(await findBrowser($))) {
+    await notice($, 'Scrubbing needs Chrome or Edge installed', 'critical')
+    return null
+  }
+  await dropOutputs($, key)
   const scrubbed = flip ? !m.scrubbed : m.scrubbed
   await changeMontage($, key, x => ({ ...x, scrubbed, rescrub: false, pdf: null, gif: null, video: null }))
-  const id = await openJob($, { kind: 'montage', ref: key, label: scrubbed ? 'Scrubbing the montage' : 'Unscrubbing the montage', total: 1 })
-  $.clock.after(0, () => void track($, key, () => runScrub($, id, key, had)))
+  return { ...had, scrubbed }
 }
 
 function runScrub($, id, key, had) {
@@ -571,14 +648,20 @@ export async function montagePress($, a) {
       return m.scrubbed ? startScrub($, m.key, false) : undefined
     }
     case 'montageDrop': {
+      await cancelFor($, 'montage', String(a.key || ''))
+      await stopRecording(a.key)
       await dropMontage($, a.key)
       await refreshMontages($)
       await updateView($, v => ({ ...v, montage: null }))
       return notice($, 'Montage deleted')
     }
     case 'scratchClear': {
-      for (const f of (await survey($)).filter(x => !x.live)) await dropFolder($, f.name)
-      await refreshMontages($)
+      // Screenshots no PDF holds yet are the only copy, so they stay
+      const needed = new Set((await refreshMontages($)).filter(m => !m.pdf && m.scratch).map(m => m.scratch))
+      const done = (await survey($)).filter(x => !x.live)
+      for (const f of done) if (!needed.has(f.name)) await dropFolder($, f.name)
+      const left = done.filter(f => needed.has(f.name)).length
+      if (left) return notice($, `Kept the captures of ${plural(left, 'montage')} with no PDF yet. Open the PDF to build it, then clear again`, 'info')
       return notice($, 'Cleared finished captures', 'success')
     }
     default: return undefined
@@ -590,13 +673,14 @@ const mb = bytes => `${Math.max(0.1, bytes / (1024 * 1024)).toFixed(1)} MB`
 export async function montageSlice($) {
   const view = await readView($)
   const montages = await readMontages($)
-  const at = view.at || { repo: '', branch: '' }
-  const here = montages.filter(m => !at.repo || m.repo === at.repo)
+  const at = view.at || { repo: '', place: '', branch: '' }
+  const here = montages.filter(m => !at.repo || isOf(m, at))
   const picked = here.find(m => m.key === view.montage) || here.find(m => m.branch === at.branch) || here[0] || null
   const folders = await survey($)
   const held = folders.find(f => f.name === picked?.scratch)
+  const has = f => Boolean(f.image && held?.images.includes(f.image))
   return {
-    at,
+    at: { repo: at.repo, place: at.place, branch: at.branch },
     montage: {
       list: here.map(m => ({ key: m.key, title: m.title, branch: m.branch, updatedAt: m.updatedAt, frames: m.frames.length })),
       storage: folders.length ? `${folders.length} capture${folders.length === 1 ? '' : 's'} · ${mb(folders.reduce((n, f) => n + f.bytes, 0))}` : '',
@@ -611,10 +695,10 @@ export async function montageSlice($) {
         gif: Boolean(picked.gif),
         video: Boolean(picked.video),
         scrubbed: picked.scrubbed === true,
-        canScrub: Boolean(held),
+        canScrub: picked.frames.some(has),
         // Shots the page couldn't be read for, so a scrub has nothing to cover on them
-        unread: picked.frames.filter(f => f.image && !Array.isArray(f.spots)).length,
-        canGif: Boolean(held && picked.frames.some(f => f.image)),
+        unread: picked.frames.filter(f => f.image && !Array.isArray(f.spots) && !f.cover).length,
+        canGif: picked.frames.some(has),
         qa: Boolean(picked.qa),
         attached: picked.attached?.label || null,
         frames: picked.frames.map(f => ({
@@ -629,10 +713,10 @@ export async function montageSlice($) {
           check: f.check || null,
           flag: f.flag || { on: false, note: '' },
           // The page asks the server for it by folder and name; gone once the 3-day sweep clears it
-          image: f.image && held ? `/api/shot/${picked.scratch}/${f.image}` : null,
+          image: has(f) ? `/api/shot/${picked.scratch}/${f.image}` : null,
           size: f.image && f.size ? f.size : null,
           cover: f.image ? coverOf(f) : [],
-          imageGone: Boolean(f.image && !held),
+          imageGone: Boolean(f.image && !has(f)),
         })),
       },
     },

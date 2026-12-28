@@ -4,11 +4,13 @@
 // where the person asks for the trellis passes, and a session with no person at it (a bot,
 // `claude -p`) does none of this work.
 
-import { FOR_THIS_MAX, available, forFile, forPrompt, libraryMoves, mayRunPasses, parseLibrary, passName, passesAsk, passesForLanes, passesIn, ranked, suggestLine } from './library-match.mjs'
-import { policyOf, rootOf, rulesOf } from './repo.mjs'
-import { lanesOf, relPath } from './lanes.mjs'
+import { FOR_THIS_MAX, available, forFile, forPrompt, libraryMoves, mayRunPasses, parseLibrary, passName, passesForLanes, passesIn, ranked, suggestLine } from './library-match.mjs'
+import { checkoutOf, policyOf, rootOf, rulesOf } from './repo.mjs'
+import { lanesOf, relPath, suggestsFor } from './lanes.mjs'
 import { TRELLIS_DIR, homeOf, kitFromJson, switchOf } from './kit-files.mjs'
 import { readWork } from './state.mjs'
+import { readStep, roleOfCommand } from './step-files.mjs'
+import { passesAsk } from './steps.mjs'
 
 const LIBRARY_FILE = 'library/skills.json'
 
@@ -20,6 +22,9 @@ let touched = new Set()
 // The passes the work's edits call for that haven't run since, and whether the person's last prompt
 // ran passes: edits made by a pass never call for passes again, or they would chase each other
 let due = new Set()
+// How the code looked when each pass finished, by the pass's id, or null for one still going. Only these are safe
+// to leave out: `due` starts empty after a reload, so a pass missing from it may never have run at all
+let ran = new Map()
 let inPass = false
 // The status line last shown, so the same picks never show twice in a row
 let shown = ''
@@ -31,6 +36,7 @@ export function startLibrary(e) {
   asked = []
   touched = new Set()
   due = new Set()
+  ran = new Map()
   inPass = false
   shown = ''
 }
@@ -75,7 +81,9 @@ export async function noteFile($, file) {
   if (!person || !file) return false
   let at
   try {
-    at = await rootOf($)
+    // An edit counts for the checkout it was in, wherever the session is
+    const home = await rootOf($)
+    at = { ...home, ...((await checkoutOf($, file)) ?? {}) }
   } catch {
     return false
   }
@@ -84,8 +92,9 @@ export async function noteFile($, file) {
   const list = await tools($)
   const passes = new Set(list.filter(s => s.pass).map(s => s.name))
   const rules = await rulesOf($)
-  const { own } = await policyOf($, at.root)
-  const called = [...new Set([...forFile(list, rel), ...passesForLanes(list, lanesOf(rules, rel, at.project, own).lanes, await suggestsOf($, rules))])]
+  // What the lanes suggest comes from the same checkout as the file
+  const { own, raw } = await policyOf($, at.root)
+  const called = [...new Set([...forFile(list, rel), ...passesForLanes(list, lanesOf(rules, rel, at.project, own).lanes, suggestsFor(rules, raw))])]
   const freshTools = called.filter(n => !passes.has(n) && !touched.has(n))
   const freshPasses = inPass ? [] : called.filter(n => passes.has(n) && !due.has(n))
   for (const n of freshTools) touched.add(n)
@@ -93,15 +102,21 @@ export async function noteFile($, file) {
   return freshTools.length + freshPasses.length > 0
 }
 
-// Each lane's suggests: the repo's, as the app read them, else lanes.json's
-async function suggestsOf($, rules) {
-  const w = await readWork($)
-  return Object.keys(w.suggests || {}).length ? w.suggests : rules.suggests
-}
-
 // The passes due now, in the library's order: what the edits called for and the last prompt asked for
 function dueIn(list) {
   return list.filter(s => s.pass && (due.has(s.name) || asked.includes(s.name)))
+}
+
+// The person's own skills each pass's step is given to, for all work or for a lane
+async function givenTo($, list) {
+  const out = {}
+  for (const { name } of list.filter(s => s.pass)) {
+    const role = roleOfCommand(name)
+    if (!role) continue
+    const step = await readStep($, role.name)
+    out[name] = [step.use, ...Object.values(step.byLane)].filter(Boolean)
+  }
+  return out
 }
 
 // A prompt that runs passes takes them off the line. When the person asks for the trellis passes in
@@ -110,14 +125,15 @@ export async function takePasses($, text, fromPerson) {
   inPass = false
   if (!person || !mayRunPasses(text)) return { context: null, changed: false }
   const list = await tools($)
-  const { phrase, named } = passesIn(list, text)
+  const { phrase, named } = passesIn(list, text, { mine: await givenTo($, list), isPerson: fromPerson })
   inPass = phrase || named.length > 0
   if (!inPass) return { context: null, changed: false }
   const run = named.length ? named : dueIn(list).map(s => s.name)
   for (const n of run) due.delete(n)
+  for (const s of list) if (run.includes(s.name)) ran.set(passName(s), null)
   asked = asked.filter(n => !run.includes(n))
-  if (!phrase || !fromPerson) return { context: null, changed: true }
-  const context = run.length ? `Trellis passes, as the person asked: ${passesAsk(run)}` : 'Trellis passes: none are due for this work. Tell the person so.'
+  if (!phrase) return { context: null, changed: true }
+  const context = run.length ? `Trellis passes, as the person asked: ${await passesAsk($, run)}` : 'Trellis passes: none are due for this work. Tell the person so.'
   return { context, changed: true }
 }
 
@@ -135,13 +151,26 @@ export async function forThis($) {
 }
 
 // The passes due, for the bar and the checks: `due` by their command names, `ids` by the move ids
-// lanes suggest them by, and `all` every pass this session has. Null with no person at the session,
+// lanes suggest them by and `all` every pass this session has. Null with no person at the session,
 // where nothing tracks them
 export async function passesNow($) {
   if (!person) return null
   const { passes, all } = await order($)
-  return { due: passes.map(s => s.name), ids: passes.map(passName), all: new Set(all.map(passName)) }
+  return { due: passes.map(s => s.name), ids: passes.map(passName), all: new Set(all.map(passName)), names: Object.fromEntries(all.map(s => [passName(s), s.name])) }
 }
+
+// The turn is over. Passes it ran to the end are done with the code as it is, and one cut short never ran
+export async function passesEnded(reason, look) {
+  const going = [...ran].filter(([, mark]) => mark === null).map(([id]) => id)
+  if (!going.length) return
+  const mark = reason === 'answer' ? (await look().catch(() => null))?.mark : null
+  for (const id of going) {
+    if (mark) ran.set(id, mark)
+    else ran.delete(id)
+  }
+}
+// The passes that ran with nothing changed since, however it changed
+export const ranSince = mark => new Set([...ran].filter(([, at]) => at && at === mark).map(([id]) => id))
 
 // The passes and tools for the work, as one line for the status line and /trellis. Every pass due
 // shows, since they run together; the other tools stop at FOR_THIS_MAX
@@ -196,7 +225,6 @@ export async function statusFor($) {
 export const forgetStatus = () => {
   shown = ''
 }
-
 
 // A tool as a move the bar can press
 export const moveOf = s => ({ text: libraryMoves([s])[0].run })

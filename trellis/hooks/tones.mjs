@@ -3,7 +3,7 @@
 //   Built in  <shears>/skills/tone/tones/<id>.json
 //   personal  ~/.claude/tones/<id>.json      with a built-in's id, it edits that built-in
 
-import { ADDED, addStep } from './checks.mjs'
+import { addStep, isAdded } from './checks.mjs'
 import { homeOf } from './kit-files.mjs'
 import { notice, readTones, updateTones } from './state.mjs'
 import { CATCHES, ID, JSON_FILE, blockDelete, cleanTone, planSave, resolveTones } from './tone-files.mjs'
@@ -97,11 +97,12 @@ export async function tonesPress($, a) {
 async function applyTone($, a) {
   const text = String(a.text || '').trim()
   if (!text) return undefined
-  if (text.length > TEXT_MAX) return notice($, 'That text is too long. Keep it under 48 KB', 'critical')
+  // A throw puts the text back in its box
+  if (text.length > TEXT_MAX) throw new Error('That text is too long. Keep it under 48 KB')
   const tone = (await readTones($)).find(t => t.id === a.tone)
-  if (!tone) return notice($, 'That tone is gone. Refresh the page', 'critical')
+  if (!tone) throw new Error('That tone is gone. Refresh the page')
   const loaded = (await $.command.list()).some(c => c.name === TONE_COMMAND)
-  if (!loaded) return notice($, 'Install shears to use tones', 'critical')
+  if (!loaded) throw new Error('Install shears to use tones')
   await $.command.run({ command: TONE_COMMAND, args: toneArgs(tone.id, a.stitch, `Rewrite:\n${text}`) })
   return notice($, `Sent to Claude in the ${tone.label} tone`, 'info')
 }
@@ -119,7 +120,7 @@ async function toneCheck($, a) {
   const loaded = (await $.command.list()).some(c => c.name === TONE_COMMAND)
   if (!loaded) return notice($, 'Install shears to use tones', 'critical')
   const said = await addStep($, { text: `/${TONE_COMMAND} ${toneArgs(tone.id, a.stitch, what || PASS_ASK)}`, label: `${tone.label} pass` })
-  return notice($, said, said.endsWith(ADDED) ? 'success' : 'critical')
+  return notice($, said, isAdded(said) ? 'success' : 'critical')
 }
 
 const ASK_MAX = 2000
@@ -130,7 +131,8 @@ async function askTone($, a) {
   const ask = String(a.text || '').trim().slice(0, ASK_MAX)
   if (!ask) return undefined
   const tone = (await readTones($)).find(t => t.id === a.id)
-  if (!tone) return notice($, 'That tone is gone. Refresh the page', 'critical')
+  if (!tone) throw new Error('That tone is gone. Refresh the page')
+  const now = name => JSON.stringify(tone[name] || [])
   const file = `${(await dirs($)).mine}/${tone.id}.json`
   await $.prompt.submit({
     asUser: true,
@@ -138,6 +140,7 @@ async function askTone($, a) {
       `Change the tone "${tone.label}" (id ${tone.id}) this way: ${ask}`,
       `Its file is ${file}. Read it if it's there, else start an empty one${tone.source === 'personal' ? '' : ' (a built-in edited keeps its id)'}.`,
       `Set only what changes. "allow" takes any of ${CATCHES.map(c => c.id).join(', ')}; "words" lists words or phrases to keep as written; "rules" are hard lines the tone never crosses. Leave every other field out so it keeps what it starts from.`,
+      `A list in its file replaces the whole list it starts from, so to add to one, write it out in full. In force now: "rules" ${now('rules')}, "allow" ${now('allow')}, "words" ${now('words')}.`,
       'Then say in one line what changed.',
     ].join('\n'),
   })

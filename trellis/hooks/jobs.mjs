@@ -36,6 +36,18 @@ export async function cancelJob($, id) {
   await update($, jobsAtom, list => list.map(j => (j.id === id && j.state === 'running' ? { ...j, state: 'cancelled', note: 'Cancelled', endedAt: now } : j)))
 }
 
+// Cancels whatever is running for this thing, for when the thing itself goes
+export async function cancelFor($, kind, ref) {
+  for (const j of await read($, jobsAtom)) if (j.state === 'running' && j.kind === kind && j.ref === ref) await cancelJob($, j.id)
+}
+
+// A reload ends the work and keeps the record, so a job still marked running at session start is over
+export async function orphanedJobs($) {
+  if (!(await read($, jobsAtom)).some(j => j.state === 'running')) return
+  const now = await $.clock.now()
+  await update($, jobsAtom, list => list.map(j => (j.state === 'running' ? { ...j, state: 'failed', note: 'Stopped when Trellis reloaded. Press it again', endedAt: now } : j)))
+}
+
 // Whether this job is still on, since a cancel closes it while its work runs
 export async function isRunning($, id) {
   return (await read($, jobsAtom)).some(j => j.id === id && j.state === 'running')

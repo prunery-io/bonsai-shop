@@ -14,7 +14,7 @@ You can also just ask: when you give Claude several things at once, it can split
 <!-- kicker: Setting it up -->
 ## Splitting the Work
 
-In the **Work** box, write the first part, then press **Lanes** to pick which lanes it touches. Press **Add lane** to line it up as a piece, and repeat for each part. When they're all lined up, press **Start lanes**.
+In the **Work** box, write the first part, then press **Lanes** to pick which lanes it touches. Press **Add lane** to line it up as a piece, and repeat for each part. When they're all lined up, press **Start lanes**. With only one lined up, there's nothing to split, so it runs in the conversation like any other work.
 
 ![The Work box with Lanes open and Backend picked](../assets/trellis/lanes@2x.png)
 
@@ -40,13 +40,15 @@ With pieces running, the top card reads **Pieces** and counts what each is doing
 
 A piece's status says why it's in the state it's in:
 
-- **Running** Its agent is working.
+- **Running** Its agent is working. The line under its name says what it's doing now and when it was last heard from, and so does the bar above the prompt.
 - **Waits on A** It starts once A is in because they share a lane.
 - **Waiting on you** It stopped where you told it to, and its report says how far it got. Press **Continue** on the row, or on the top card to continue every held piece at once.
 - **Near your limit** Its next check wouldn't fit in what's left of your plan's limit alongside the other pieces. Press **Continue** to run it anyway, or once the limit resets. Only with [Quota](../quota/index.md#with-trellis) installed.
 - **Failed** Its agent hit an error. Press **Retry**.
 
 The hand button on a piece that hasn't started is **Pause before**, the same as on a step: the piece waits for you before its agent starts. The trash button removes a waiting piece along with its steps.
+
+Steps lined up before the work, like New worktree, run first. The pieces start once those are done, and each one hears what they did. If one doesn't go through, the pieces wait for you.
 
 ![The top card in the Pieces stage, with Continue](../assets/trellis/pieces-standing@2x.png)
 

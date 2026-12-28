@@ -11,7 +11,7 @@ const lineAtom = atom({ plugin: 'trellis', key: 'line' }, blankLine(), { shape: 
 // `motion` is how the montage being made moves (gif, video or none), as its check said, and `attachPublic`
 // the montage whose next attach goes ahead on a public repo. `isLined` says the repo's usual line was lined
 // up already in this session
-const viewAtom = atom({ plugin: 'trellis', key: 'view' }, { active: false, montage: null, busy: false, notice: null, at: null, motion: null, attachPublic: null, isLined: false }, { shape: 'view-10' })
+const viewAtom = atom({ plugin: 'trellis', key: 'view' }, { active: false, montage: null, busy: false, notice: null, at: null, motion: null, attachPublic: null, isLined: false }, { shape: 'view-11' })
 const kitsAtom = atom({ plugin: 'trellis', key: 'kits' }, [], { shape: 'kits-1' })
 // Each skill carries its kind, lanes and role from the skill index (skill-files.mjs)
 const skillsAtom = atom({ plugin: 'trellis', key: 'skills' }, [], { shape: 'skills-2' })
@@ -26,12 +26,36 @@ const workAtom = atom({ plugin: 'trellis', key: 'work' }, BLANK_WORK, { shape: '
 // Where the app's server listens, so one started after a reload answers the page that's already open
 const doorAtom = atom({ plugin: 'trellis', key: 'door' }, null, { shape: 'door-1' })
 
-// The words between the pergola and its lanes: `told` the role Claude has been told it has, and `held`
-// the notes that go in with the next prompt. `owed` is a handoff the hub hasn't heard about yet
-const wordsAtom = atom({ plugin: 'trellis', key: 'words' }, { told: null, held: [], owed: null }, { shape: 'words-2' })
+// The words between the pergola and its lanes: `told` the role Claude has been told it has and which wording
+// of it, and `held` the notes that go in with the next prompt. `soon` is the ones a running turn takes with its
+// next tool result. `owed` is a handoff the hub hasn't heard about yet, `win` the lane's win as it stands, and `isWinRead`
+// whether that came from the person's words
+export const BLANK_WORDS = { told: null, held: [], soon: [], owed: null, win: '' }
+const wordsAtom = atom({ plugin: 'trellis', key: 'words' }, BLANK_WORDS, { shape: 'words-3' })
 
 // The lanes as the pergola's bar draws them. Null in any session that isn't the pergola
 const lanesAtom = atom({ plugin: 'trellis', key: 'lanes' }, null, { shape: 'lanes-1' })
+
+// Where the work is. `seen` holds each checkout the work has been in, by its root: what it looked like before the
+// work first touched it, whether a command `ran` there and how many `runs`, and the loops that `edited` files in it. `root` is the
+// one the checks run in once `isSettled`, and `others` the ones the work also edited, which nothing checks
+export const BLANK_PLACE = { seen: {}, root: null, isSettled: false, others: [] }
+const placeAtom = atom({ plugin: 'trellis', key: 'place' }, BLANK_PLACE, { shape: 'place-1' })
+export async function readPlace($) {
+  return read($, placeAtom)
+}
+export async function updatePlace($, fn) {
+  return update($, placeAtom, fn)
+}
+
+// What each job was last doing, by loop, so a row on the pergola never goes blank over a reload
+const doingAtom = atom({ plugin: 'trellis', key: 'doing' }, {}, { shape: 'doing-1' })
+export async function readDoing($) {
+  return read($, doingAtom)
+}
+export async function saveDoing($, doing) {
+  return update($, doingAtom, () => doing)
+}
 
 export async function readLanes($) {
   return read($, lanesAtom)
@@ -126,6 +150,11 @@ export async function isActive($) {
 export async function isBusy($) {
   return (await readView($)).busy
 }
+// The same, and agents it left running in the background count too. That's what a person sees as working, and
+// Claude Code says it for free. Whether the next step can be sent goes by the turn alone
+export async function isAtWork($) {
+  return (await isBusy($)) || (await $.session.info().catch(() => null))?.state?.status === 'busy'
+}
 
 // Desktop starts a session before it draws one, and lets go of its screen when the person looks at another.
 // So a Desktop session goes by how it was started
@@ -136,4 +165,16 @@ export async function inDesktop($) {
 // The terminal can't click any of it, so the bar and the app only show where a pointer reaches
 export async function clickable($) {
   return (await inDesktop($)) || (await $.session.surfaces()).some(s => s !== 'terminal')
+}
+
+// Waits out the moment after a turn ends. A prompt sent before the session is idle can sit in the queue and never
+// start. A session kept busy by its background agents never gets there, so the wait has an end
+const IDLE_LOOK_MS = 100
+const IDLE_LOOKS = 30
+export async function untilIdle($) {
+  for (let n = 0; n < IDLE_LOOKS; n++) {
+    const state = (await $.session.info().catch(() => null))?.state
+    if (state?.status !== 'busy') return
+    await $.clock.sleep(IDLE_LOOK_MS)
+  }
 }

@@ -231,15 +231,31 @@ export function parseLanes(raw) {
 
 const moveIds = value => strings(value).filter(id => MOVE_ID.test(id))
 
+// A repo's own `suggests`, by lane, and in words anything it asked for that can't be used. `known` is every
+// step a toolkit has
+export function ownSuggests(ids, raw, known = new Set()) {
+  const suggests = {}
+  const problems = []
+  if (raw === undefined || raw === null) return { suggests, problems }
+  if (typeof raw !== 'object' || Array.isArray(raw)) return { suggests, problems: ['"suggests" should list steps under each lane'] }
+  for (const [key, value] of Object.entries(raw)) {
+    const lane = key.toLowerCase()
+    if (!ids.has(lane)) problems.push(`"suggests" names a lane that isn't one: "${key.slice(0, 24)}"`)
+    else if (!Array.isArray(value)) problems.push(`"suggests" for "${lane}" should be a list of steps`)
+    else {
+      suggests[lane] = moveIds(value)
+      const lost = value.filter(id => !suggests[lane].includes(id) || (known.size && !known.has(id)))
+      if (lost.length) problems.push(`no toolkit has ${lost.slice(0, 2).map(id => `"${String(id).slice(0, 32)}"`).join(' or ')}, which "suggests" names`)
+    }
+    if (problems.length >= PROBLEMS_MAX) break
+  }
+  return { suggests, problems }
+}
+
 // The checks each lane suggests: lanes.json's, with a repo's .trellis.json "suggests" in place of
 // any lane it names
 export function suggestsFor(rules, policy) {
-  const out = { ...rules.suggests }
-  const own = policy?.suggests
-  if (own && typeof own === 'object' && !Array.isArray(own)) {
-    for (const [lane, ids] of Object.entries(own)) if (lane in out) out[lane] = moveIds(ids)
-  }
-  return out
+  return { ...rules.suggests, ...ownSuggests(rules.ids, policy?.suggests).suggests }
 }
 
 // The suggested move ids for the lanes the work is in, first lane first, each once
@@ -251,7 +267,7 @@ export function suggested(suggests, lanes) {
 
 // A path with one kind of separator, no empty or `.` parts, and `..` resolved. A leading `..` that
 // climbs past the start is kept, so it can never pass for a path inside
-function cleanPath(path) {
+export function cleanPath(path) {
   const text = String(path || '').replace(/\\/g, '/')
   const lead = text.startsWith('/') ? '/' : ''
   const parts = []

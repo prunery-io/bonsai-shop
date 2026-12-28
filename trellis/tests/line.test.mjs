@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { summary } from '../hooks/summary.mjs'
-import { blankLine, dropStep, removeStep, unstick } from '../hooks/line.mjs'
+import { blankLine, dropStep, movedOn, noted, removeStep, unstick } from '../hooks/line.mjs'
 
 const line = () => ({
   pieces: [{ id: 'A', state: 'run' }, { id: 'B', state: 'done' }],
@@ -59,7 +59,7 @@ test('The built-in Code toolkit pauses before every git step that leaves the mac
 
 // ---------- moves and their checks ----------
 
-import { checksOf, findingsOf, fixAndRecheck, insertStep, makeStep, moveOf, reset, rowView, runAnyway, startChecks } from '../hooks/line.mjs'
+import { stepsView, lineUpAgain, checksOf, findingsOf, fixAndRecheck, insertStep, makeStep, moveOf, reset, rowView, runAnyway, startChecks } from '../hooks/line.mjs'
 
 const mk = (label, kind = 'check', extra = {}) => ({ ...makeStep({ label, text: label, kind }), ...extra })
 const shipLine = () => {
@@ -204,4 +204,85 @@ test('A check dropped before one that started since goes next after it', () => {
   const states = { m1: 'run', m3: 'next' }
   const started = { ...l, steps: l.steps.map(s => ({ ...s, state: states[s.id] || s.state })) }
   assert.equal(order(dropStep(started, 'm3', null, 'm1')), 'a1:A m1:- m3:- m2:-')
+})
+
+test('A move that was already done stays settled into the next round, and one that was passed over runs again', () => {
+  const move = (label, verdict) => ({ ...makeStep({ text: label, label, kind: 'move' }), before: true, state: 'skipped', verdict })
+  const line = { ...blankLine(), phase: 'done', steps: [move('Used', movedOn({ verdict: 'skipped' }, 'Existing worktree used')), move('Passed', noted('You skipped it'))] }
+  assert.deepEqual(reset(line).steps.map(s => [s.state, s.verdict?.note]), [['skipped', 'Existing worktree used'], ['next', undefined]])
+})
+
+test('A commit written in by hand waits for the person, as the toolkit one does', () => {
+  assert.equal(makeStep({ text: '/trellis:commit' }).hold, true)
+  assert.equal(makeStep({ text: '/trellis:open-pr', hold: false }).hold, false)
+  assert.equal(makeStep({ text: '/lint' }).hold, false)
+})
+
+test('Housekeeping and the gates line up again before Commit when a review changed the code, once', () => {
+  const hk = () => makeStep({ text: '/shears:housekeeping', label: 'Housekeeping pass' })
+  const gates = () => makeStep({ text: 'Run lint', label: 'Run the gates' })
+  const made = () => ({ housekeeping: hk(), gates: gates() })
+  const did = (step, mark, more = {}) => ({ ...step, state: 'done', mark, ...more })
+  const commit = makeStep({ text: '/trellis:commit', label: 'Commit' })
+  const push = makeStep({ text: 'Push it', label: 'Push', kind: 'move' })
+  const at = (...steps) => ({ ...blankLine(), phase: 'checks', base: 'a', steps })
+  const now = (mark, head = 'h') => ({ mark, head, isClean: false })
+  const names = (line, mark, isOutside) => lineUpAgain(line, made(), mark && now(mark), isOutside).steps.map(s => s.label)
+  const review = makeStep({ text: '/shears:paul-blart', label: 'Security pass' })
+  // The review edited after housekeeping, and the gates are still to come
+  assert.deepEqual(names(at(did(hk(), 'a'), did(review, 'b'), gates(), commit, push), 'b'), ['Housekeeping pass', 'Security pass', 'Housekeeping again', 'Run the gates', 'Commit', 'Push'])
+  // The gates' own fix is after both
+  assert.deepEqual(names(at(did(hk(), 'a'), did(gates(), 'b'), commit), 'b'), ['Housekeeping pass', 'Run the gates', 'Housekeeping again', 'Commit'])
+  // Nothing changed, or nobody can say
+  for (const mark of ['a', null]) assert.equal(names(at(did(hk(), 'a'), did(gates(), 'a'), commit), mark).length, 3)
+  // None was on the line, and a check edited
+  assert.deepEqual(names(at(did(review, 'b'), commit), 'b'), ['Security pass', 'Housekeeping pass', 'Commit'])
+  // They don't chase each other
+  const twice = at(did(hk(), 'b', { again: true, label: 'Housekeeping again' }), did(gates(), 'c', { again: true, label: 'Run the gates again' }), commit)
+  assert.equal(names(twice, 'c').length, 3)
+  // A change of the person's own brings them back in place of the last ones, so the line doesn't grow
+  const seen = { ...twice, seen: { mark: 'c', head: 'h' } }
+  assert.deepEqual(names(seen, 'd', true), ['Housekeeping again', 'Run the gates again', 'Commit'])
+  assert.ok(lineUpAgain(seen, made(), now('d'), true).steps.slice(0, 2).every(s => s.state === 'next'))
+  // A question that changed nothing brings nothing back, however the last checks left the code
+  assert.equal(lineUpAgain(seen, made(), now('c'), true).steps.filter(s => s.state === 'next').length, 1)
+  // Neither does committing what passed by hand
+  const byHand = lineUpAgain(seen, made(), { mark: 'e', head: 'h2', isClean: true }, true)
+  assert.deepEqual([byHand.steps.filter(s => s.state === 'next').length, byHand.base], [1, 'e'])
+  // After the commit there's no round of checks left to redo
+  assert.equal(names(at(did(hk(), 'a'), did(commit, 'z'), push), 'q', true).length, 3)
+  // Skipped by the person stays skipped, brought back or not
+  assert.equal(names(at({ ...hk(), state: 'skipped' }, did(review, 'b'), commit), 'b').length, 3)
+  for (const state of ['skipped', 'failed']) assert.equal(names(at(did(hk(), 'a'), { ...hk(), again: true, state }, did(gates(), 'b'), commit), 'b').length, 4)
+  // A full line still has room, and one a repo's toolkit made keeps its pause
+  const full = at(did(hk(), 'a'), ...Array.from({ length: 14 }, (_, i) => did(makeStep({ text: `Look ${i}` }), 'b')), commit)
+  assert.equal(names(full, 'b').length, 17)
+  assert.equal(lineUpAgain(at(did(review, 'b'), commit), { housekeeping: { ...hk(), hold: true } }, now('b')).steps[1].hold, true)
+  assert.equal(reset(lineUpAgain(at(did(hk(), 'a'), did(review, 'b'), commit), made(), now('b'))).steps.length, 3)
+})
+
+test('A line held while Claude is on something else says Working, with nothing to press, until the turn is over', () => {
+  const steps = [makeStep({ text: '/trellis:commit', label: 'Commit' })]
+  for (const waiting of ['hold', 'stopped', 'open', 'you', 'limit']) {
+    const line = { ...blankLine(), phase: 'checks', steps, waiting, limit: { why: 'Close' } }
+    const busy = summary(line, true)
+    assert.deepEqual([busy.stage, busy.tone, busy.action, busy.pageAction], ['Working', 'info', null, null])
+    assert.equal(summary(line).tone, 'warning')
+    assert.ok(summary(line).pageAction)
+  }
+  assert.equal(summary({ ...blankLine(), phase: 'checks', steps, waiting: 'hold' }, true).note, 'Commit waits for you after this')
+  assert.deepEqual([summary({ ...blankLine(), steps }, true).pageAction, summary({ ...blankLine(), steps }).pageAction], [null, 'start'])
+  // What a check found still shows
+  for (const waiting of ['found', 'failed']) assert.ok(summary({ ...blankLine(), phase: 'checks', steps, waiting }, true).pageAction)
+})
+
+test('Pick reviews lists reviews, and never the montage or the gates that came with them', () => {
+  const pick = { ...makeStep({ text: '/trellis suggested' }), state: 'done', left: [] }
+  const from = (text, label, more = {}) => ({ ...makeStep({ text, label }), from: pick.id, state: 'done', verdict: { found: false, note: '' }, ...more })
+  const montage = from('/trellis:montage', 'Create montage')
+  const picks = steps => stepsView({ ...blankLine(), phase: 'checks', steps })[0].picks
+  assert.deepEqual(picks([pick, from('/shears:paul-blart', 'Security pass'), montage, from('Run lint', 'Run the gates', { isReview: false })]), { short: '1 picked, 1 done', list: ['Security pass: passed'] })
+  assert.deepEqual(picks([pick, montage]), { short: 'None picked', list: ['Nothing that changed calls for a review'] })
+  assert.deepEqual(picks([{ ...pick, left: undefined }, montage]).list, ['No review ran here'])
+  assert.equal(stepsView({ ...blankLine(), phase: 'checks', steps: [montage] })[0].status, 'Built')
 })

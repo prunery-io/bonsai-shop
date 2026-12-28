@@ -18,6 +18,7 @@
 <nav aria-label="Docs">
 <div class="lab">Start Here</div>
 <a class="item" href="./">Overview</a>
+<a class="item" href="why">Why It Works This Way</a>
 <div class="lab">Use It</div>
 <a class="item" href="checks">Work, Moves and Checks</a>
 <a class="item" href="adding">Adding Steps</a>
@@ -29,6 +30,7 @@
 <a class="item" href="passes">Passes and Steps</a>
 <a class="item" href="tones">Tones</a>
 <div class="lab">Reference</div>
+<a class="item" href="tokens">What It Costs</a>
 <a class="item" href="reference">Commands and Files</a>
 </nav>
 <div class="looks" hidden><label>Theme<select data-pick-look><option value="prunery" data-modes="light dark">Prunery</option><option value="frost" data-modes="light dark">Frost</option><option value="nocturne" data-modes="dark">Nocturne</option><option value="sunbleach" data-modes="light dark">Sunbleach</option><option value="ember" data-modes="light dark">Ember</option><option value="neon" data-modes="dark">Neon</option><option value="cafe" data-modes="light dark">Latte and Mocha</option><option value="rosewood" data-modes="light dark">Rosewood</option><option value="sunset" data-modes="dark">Sunset</option><option value="tidepool" data-modes="light dark">Tidepool</option><option value="blossom" data-modes="light dark">Blossom</option><option value="maple" data-modes="light dark">Maple</option><option value="citrus" data-modes="light dark">Citrus</option><option value="drizzle" data-modes="light dark">Drizzle</option><option value="basalt" data-modes="light dark">Basalt</option><option value="highContrast" data-modes="dark">High contrast</option></select></label><label>Light or Dark<select data-pick-mode><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
@@ -61,7 +63,7 @@
 <p class="body">Press <b>Add flag</b> under a step, write what needs fixing, and save it. The flag shows as a line you can edit or remove, and the step's thumbnail gets a flag. When you're done reviewing, <b>Fix flagged steps</b> in the menu sends them all to Claude at once.</p>
 <figure class="shot"><img src="../assets/trellis/flag@2x.png" width="704" alt="Step 3 failed, with a flag reading The tab is lost after an expired session" loading="lazy"></figure>
 <h2 class="head" id="scrubbing">Scrubbing</h2>
-<p class="body">When Trellis takes a screenshot, it also records where the sensitive things on the page sit: names, emails, phone numbers, logins, tokens and other secrets. It reads them from the live page, by field type, label and column header, and by spotting what an email or a key looks like. The screenshot itself is kept as it was.</p>
+<p class="body">When Trellis takes a screenshot, it also records where the sensitive things on the page sit: names, emails, phone numbers, logins, tokens and other secrets. It reads them from the live page, by field type, label and column header, and by spotting what an email or a key looks like. The screenshot itself is kept as it was. A name in the middle of a sentence, like "Signed in as Jane", isn't found, so look before you share and cover it with <b>Edit scrub boxes</b>.</p>
 <p class="body">Press the broom and Trellis rebuilds the PDF, the GIF and the video with those spots turned to mosaic, baked into the pixels. A box drawn over an image in a PDF still has the real image underneath, but a baked mosaic doesn't. Each block also gets noise, which prevents a mosaic of known text from being matched back to the text. Press the broom again to put the originals back.</p>
 <p class="body">The PDF's text gets the same care: it leaves out what the image check saw and cuts each address off after the path. Captions, flags and the QA checklist print as written. Read those before you share it.</p>
 <p class="body">Scrubbing needs the screenshots. Once they've been cleared, it asks you to rebuild the montage first.</p>

@@ -135,3 +135,88 @@ test('Data written into a headless page can never close its script', async () =>
   const { inlineJson } = await import('../hooks/headless.mjs')
   assert.equal(inlineJson([{ x: '</script><script>alert(1)</script>' }]), '[{"x":"\\u003c/script>\\u003cscript>alert(1)\\u003c/script>"}]')
 })
+
+// ---------- records on a real disk ----------
+
+const MB4 = 4 * 1024 * 1024
+
+// The engine's files and store over a folder of its own, holding to the write cap
+async function onDisk() {
+  const fs = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { dirname, join } = await import('node:path')
+  const home = fs.mkdtempSync(join(tmpdir(), 'trellis-montage-'))
+  const store = new Map()
+  const $ = {
+    env: { get: async name => (name === 'HOME' ? home : '') },
+    store: { get: async k => store.get(k), set: async (k, v) => void store.set(k, v) },
+    process: { run: async () => ({ exitCode: 0, stdout: '' }) },
+    fs: {
+      exists: async p => fs.existsSync(p),
+      read: async p => fs.readFileSync(p, 'utf8'),
+      write: async (p, d) => {
+        const bytes = typeof d === 'string' ? Buffer.from(d) : Buffer.from(d.base64, 'base64')
+        if (bytes.length > MB4) throw new Error('over 4 MiB')
+        fs.mkdirSync(dirname(p), { recursive: true })
+        fs.writeFileSync(p, bytes)
+      },
+      remove: async p => fs.rmSync(p, { recursive: true }),
+      list: async p => fs.readdirSync(p, { withFileTypes: true }).map(e => ({ name: e.name, kind: e.isDirectory() ? 'dir' : 'file', size: 1, mtimeMs: 0 })),
+    },
+  }
+  return { $, home, done: () => fs.rmSync(home, { recursive: true, force: true }) }
+}
+const HERE = { repo: 'app', root: '/a/app', main: '/a/app', branch: 'main' }
+const note = caption => ({ kind: 'note', caption })
+
+test('Two changes to a montage at once both land', async () => {
+  const { addFrames, flagFrame, loadMontages } = await import('../hooks/montage-files.mjs')
+  const d = await onDisk()
+  await addFrames(d.$, { title: 'T', frames: [note('a'), note('b')] }, HERE)
+  await Promise.all([flagFrame(d.$, 'M-1', 'f1', true, 'x'), flagFrame(d.$, 'M-1', 'f2', true, 'y')])
+  assert.deepEqual((await loadMontages(d.$))[0].frames.map(f => f.flag.note), ['x', 'y'])
+  d.done()
+})
+
+test("A key that's taken is passed over, and another repo with the same name keeps its montage", async () => {
+  const { addFrames, loadMontages } = await import('../hooks/montage-files.mjs')
+  const d = await onDisk()
+  await addFrames(d.$, { title: 'Theirs', frames: [note('a')] }, { ...HERE, root: '/b/app', main: '/b/app' })
+  await d.$.store.set('montage-seq', 0)
+  const { montage, replaced } = await addFrames(d.$, { title: 'Mine', frames: [note('b')] }, HERE)
+  assert.equal(montage.key, 'M-2')
+  assert.equal(replaced, null)
+  assert.equal((await loadMontages(d.$)).length, 2)
+  d.done()
+})
+
+test("A montage made in a worktree goes with its branch, seen from any checkout of the repo", async () => {
+  const { addFrames, loadMontages, tidyMontages } = await import('../hooks/montage-files.mjs')
+  const d = await onDisk()
+  await addFrames(d.$, { title: 'T', frames: [note('a')] }, { ...HERE, root: '/a/app-win', branch: 'win' })
+  await tidyMontages(d.$, ['main', 'win'], HERE)
+  assert.equal((await loadMontages(d.$)).length, 1)
+  await tidyMontages(d.$, ['main'], { ...HERE, main: '/b/app' })
+  assert.equal((await loadMontages(d.$)).length, 1)
+  await tidyMontages(d.$, ['main'], HERE)
+  assert.equal((await loadMontages(d.$)).length, 0)
+  d.done()
+})
+
+test('A scrubbed video covers the boxes drawn on the steps around a frame, and leaves out one the page was not read for', async () => {
+  const { coverFrames } = await import('../hooks/record.mjs')
+  const [seen, one, two] = [0.1, 0.2, 0.3].map(x => ({ x, y: 0, w: 0.1, h: 0.1 }))
+  const frames = [{ at: 1, spots: [seen] }, { at: 3, spots: [] }, { at: 4, spots: null }, { at: 9, spots: [] }]
+  const steps = [{ id: 'f1', cover: [one] }, { id: 'f2', cover: [two] }]
+  assert.deepEqual(coverFrames(frames, [{ at: 2, frame: 'f1' }, { at: 5, frame: 'f2' }], steps), [[seen, one], [one, two], null, [two]])
+})
+
+test('Frames that share their spots write them once, and an index reads back as it was', async () => {
+  const { packSpots, savedRecording } = await import('../hooks/record.mjs')
+  const spots = Array.from({ length: 200 }, (_, i) => ({ x: i / 1000, y: 0.1234, w: 0.1, h: 0.01 }))
+  const frames = [...Array.from({ length: 900 }, (_, i) => ({ name: `r${i}`, at: i, spots })), { name: 'last', at: 901, spots: null }]
+  const packed = JSON.stringify({ ...packSpots(frames), marks: [] })
+  assert.ok(packed.length < 100_000)
+  const back = await savedRecording({ fs: { read: async () => packed } }, '/x')
+  assert.deepEqual(back.frames, frames)
+})

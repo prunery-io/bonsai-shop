@@ -40,7 +40,7 @@ NAV = {
         ]),
     ],
     "trellis": [
-        ("Start Here", [("index", "Overview")]),
+        ("Start Here", [("index", "Overview"), ("why", "Why It Works This Way")]),
         ("Use It", [
             ("checks", "Work, Moves and Checks"),
             ("adding", "Adding Steps"),
@@ -54,6 +54,7 @@ NAV = {
             ("tones", "Tones"),
         ]),
         ("Reference", [
+            ("tokens", "What It Costs"),
             ("reference", "Commands and Files"),
         ]),
     ],

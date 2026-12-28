@@ -8,6 +8,7 @@ Every command, the settings a repo can change, and where Trellis keeps what it m
 | Command | What it does |
 |---|---|
 | `/trellis` | Opens the app, or in a terminal prints where the line stands |
+| `/trellis on` | Turns Trellis on without opening a tab |
 | `/trellis checks`, `montage`, `toolkits`, `steps`, `tones` | Opens that tab. `checks` is the Work tab |
 | `/trellis done` | Finishes the work, or the step that's open |
 | `/trellis run` | Starts the line now, or continues after a pause or a failure |
@@ -16,7 +17,7 @@ Every command, the settings a repo can change, and where Trellis keeps what it m
 | `/trellis pipeline` | Adds the Pipeline check |
 | `/trellis suggest on`, `/trellis suggest off` | Shows or hides due passes in the status line |
 | `/trellis skill <name>: <what it does>` | Drafts a new skill |
-| `/trellis tag <skill> <toolkit>` | Adds a skill to a toolkit |
+| `/trellis tag <skill> <toolkit>` | Adds a skill to a toolkit, and makes the toolkit if there isn't one |
 | `/trellis attach` | Attaches this branch's montage to its pull request |
 | `/trellis:montage [scope]` | Creates a montage, of a flow, ticket or commit range when you name one |
 | `/trellis:commit` | Commits the work in your voice |
@@ -45,7 +46,11 @@ In plain words, `trellis passes` runs every pass that's due, and `trellis passes
 <!-- kicker: Settings -->
 ## Configuration
 
-**On in every session**, in the plugin settings under `/config`, opens the app as each session starts. With the setting off, the app waits for `/trellis`.
+**On in every session**, in the plugin settings under `/config`, turns Trellis on as each session starts, so its bar and tools are there without `/trellis`. With the setting off, it waits for `/trellis`.
+
+**Follow each lane's win**, under `/config`, is on until you turn it off. It has Haiku read whether the win moved, with one small call for each message you send a lane.
+
+**Sum up what lanes are doing**, in the same place, has Haiku write each job's row on the pergola. It makes at most one small call a minute for each job. It's off by default, and then the rows cost nothing.
 
 ### How a Repo Works
 
@@ -62,7 +67,7 @@ Install Trellis once and it works in every repo you open, with nothing added to 
 
 | Setting | What it does | Without it |
 |---|---|---|
-| `line` | The steps lined up when Trellis turns on. Each is a toolkit step's id, `toolkit:id` when two share one, or a slash command. A slash command, or a step from a toolkit in the repo, waits for you before it runs | Nothing is lined up |
+| `line` | The steps lined up when Trellis turns on. Each is a toolkit step's id, `toolkit:id` when two share one, or a slash command. A slash command, or a step from a toolkit in the repo, waits for you before it runs. The first 12 count | Nothing is lined up |
 | `proof` | `pipeline` waits for the pipeline after the last step that pushes | `local` |
 | `merge` | What a merge costs here, told to the pergola and to the lanes in this repo | Nothing is said |
 | `pergola` | Anything else they should know | Nothing is said |
@@ -91,14 +96,14 @@ Your repo can settle the rest in a `.trellis.json` at its root, replacing the us
 | A path, like `server/` or `src/**/*.gen.ts` | Settles every file it matches. When two match, the more specific one wins |
 | A bare type, like `*.js` | Says what that type is in your repo. Tests stay tests, and installed packages stay out of it |
 | `none` | Gives a file no lane |
-| `suggests` | Changes the passes a lane suggests |
+| `suggests` | Changes the steps a lane suggests, by their ids in a toolkit |
 
-The lanes are `define`, `ux`, `frontend`, `backend`, `data`, `infra`, `tests` and `docs`. Globs take `*` and `**`. If something in the file can't be used, Trellis tells you once and uses the rest. An edit counts from the next turn.
+The lanes are `define`, `ux`, `frontend`, `backend`, `data`, `infra`, `tests` and `docs`. Globs take `*` and `**`. If something in the file can't be used, a misspelled setting included, Trellis tells you once and uses the rest. An edit counts from the next turn.
 
 <!-- kicker: On your machine -->
 ## Where Files Live
 
-Everything Trellis keeps is under `~/.claude/trellis/` (`%USERPROFILE%\.claude\trellis\` on Windows), never in your repo. Your own tones are the exception: they live in `~/.claude/tones/`, next to Shears.
+Everything Trellis keeps is under `~/.claude/trellis/` (`%USERPROFILE%\.claude\trellis\` on Windows), never in your repo. There are two exceptions: your own tones live in `~/.claude/tones/`, where Shears reads them, and a toolkit you copy to a repo lives there.
 
 | What | Where | How long |
 |---|---|---|
@@ -107,11 +112,14 @@ Everything Trellis keeps is under `~/.claude/trellis/` (`%USERPROFILE%\.claude\t
 | Screenshots | `scratch/<key>-<session>/` | 3 days, long enough for a scrub to rebuild |
 | Who runs each pass | `steps/<name>/` | Kept |
 | Your toolkits | `toolkits/<id>.json` | Kept |
+| How each skill is sorted | `skill-index.json` | Until the skill's description changes |
+| Handoffs | `handoffs/` | 60 days |
+| Each session's line | `lines/<session>.json` | 30 days after it last changed |
 | Status line setting | `prefs.json` | Kept |
 
 <!-- kicker: How it's built -->
 ## Under the Hood
 
-The app is a small Node server that listens on `127.0.0.1` only and stops when the session ends. The page opens with a one-time token that becomes a cookie before anything loads, and it runs only its own scripts and styles. PDFs, GIFs, video and scrubbing all use the Chrome or Edge you already have.
+The app is a small Node server that listens on `127.0.0.1` only and stops when the session ends. The page opens with the session's token, which becomes a cookie before anything loads, and it runs only its own scripts and styles. PDFs, GIFs, video and scrubbing all use the Chrome or Edge you already have.
 
 The plugin's [ARCHITECTURE.md](https://github.com/prunery-io/bonsai-shop/blob/main/trellis/ARCHITECTURE.md) covers the rest, and its [AGENTS.md](https://github.com/prunery-io/bonsai-shop/blob/main/trellis/AGENTS.md) collects the patterns worth borrowing for your own projects.

@@ -85,12 +85,14 @@ export function mayRunPasses(text) {
 
 // What a prompt runs of the passes: `named` are the ones it names, by command (/shears:paul-blart) or,
 // when it asks for the trellis passes in words, by name or alias. `phrase` is true for the words,
-// which run every pass due when they name none
-export function passesIn(entries, text) {
+// which run every pass due when they name none. `mine` is a pass's name to the person's own skills its
+// step is given to: one of those running is that pass running. Only a person asks in words: Trellis's own
+// prompts say trellis and pass for other reasons
+export function passesIn(entries, text, { mine = {}, isPerson = true } = {}) {
   const t = String(text || '').toLowerCase()
   const passes = entries.filter(s => s.pass)
-  const phrase = TRELLIS_RE.test(t) && PASS_RES.some(re => re.test(t))
-  const named = passes.filter(s => wordRe(`/${s.name}`).test(t) || (phrase && [wordRe(passName(s)), ...s.aliases].some(re => re.test(t))))
+  const phrase = isPerson && TRELLIS_RE.test(t) && PASS_RES.some(re => re.test(t))
+  const named = passes.filter(s => [s.name, ...(mine[s.name] || [])].some(n => wordRe(`/${n}`).test(t)) || (phrase && [wordRe(passName(s)), ...s.aliases].some(re => re.test(t))))
   return { phrase, named: named.map(s => s.name) }
 }
 
@@ -100,12 +102,6 @@ export function passesForLanes(entries, lanes, suggests) {
   const ids = new Set(lanes.flatMap(l => suggests[l] || []))
   return entries.filter(s => s.pass && ids.has(passName(s))).map(s => s.name)
 }
-
-// What Claude is asked to do with these passes, from the prompt that runs them
-const passesWork = names => `${names.map(n => `/${n}`).join(', ')} on the uncommitted work, one after another, and report what each found.`
-export const passesAsk = names => `run ${passesWork(names)}`
-// The same, as a prompt of its own, such as the bar's Run passes press
-export const passesPrompt = names => `Run ${passesWork(names)}`
 
 // The status line: the passes due, then the other tools for the work
 export function suggestLine(passes, others) {

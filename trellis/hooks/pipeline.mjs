@@ -4,6 +4,7 @@
 import { advance } from './checks.mjs'
 import { publish } from './app.mjs'
 import { current, isPipeline, patchStep, pause } from './line.mjs'
+import { rootOf } from './repo.mjs'
 import { readLine, updateLine } from './state.mjs'
 import { FAILED, NONE, PASSED, PENDING, fromGithub, fromGitlab, pipelineNote } from './pipeline-reports.mjs'
 
@@ -88,7 +89,7 @@ export async function resumePipeline($) {
 async function begin($, id, mine) {
   let at
   try {
-    const root = await $.session.root()
+    const { root } = await rootOf($)
     const sha = (await out($, root, ['git', '--no-optional-locks', 'rev-parse', 'HEAD'])).trim()
     const branch = (await out($, root, ['git', '--no-optional-locks', 'branch', '--show-current'])).trim()
     at = { root, sha, branch, host: await hostOf($, root), since: await $.clock.now() }

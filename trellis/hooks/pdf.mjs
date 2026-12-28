@@ -3,6 +3,7 @@
 // on the machine (Chrome or Edge on a Mac, Edge or Chrome on Windows) so there is nothing to
 // install. The text stays text, so a person or a bot can read it.
 
+import { writePage } from './headless.mjs'
 import { kindLabel } from './montage-files.mjs'
 import { isWindows } from './system.mjs'
 
@@ -96,6 +97,7 @@ h1 { font-size: 20px; margin: 0 0 4px }
 .step { break-inside: avoid; page-break-inside: avoid; border-top: 1px solid #ccc; padding-top: 10px; margin-top: 12px }
 .step + .step { break-before: page }
 h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #555; margin: 0 }
+h1, .caption, .detail, .flag { overflow-wrap: anywhere }
 .caption { font-size: 15px; font-weight: 600; margin: 4px 0 }
 .proof span { display: inline-block; border: 1px solid #bbb; border-radius: 10px; padding: 0 8px; margin-right: 6px; font-size: 11px }
 .detail, .check { color: #444; margin: 4px 0 }
@@ -112,7 +114,7 @@ ${steps.join('\n')}${m.qa ? `<section class="step qa"><h2>QA checklist</h2><pre>
 export async function printPdf($, html, htmlPath, pdfPath) {
   const browser = await findBrowser($)
   if (!browser) throw new Error('Building the PDF needs Chrome or Edge installed')
-  await $.fs.write(htmlPath, html)
+  const files = await writePage($, html, htmlPath)
   try {
     const out = await $.process.run(
       [browser, '--headless', '--disable-gpu', '--no-pdf-header-footer', '--no-first-run', `--print-to-pdf=${pdfPath}`, fileUrl(htmlPath)],
@@ -121,6 +123,6 @@ export async function printPdf($, html, htmlPath, pdfPath) {
     if (out.exitCode !== 0 || !(await $.fs.exists(pdfPath))) throw new Error('The browser could not print the PDF')
     return pdfPath
   } finally {
-    await $.fs.remove(htmlPath).catch(() => undefined)
+    for (const file of files) await $.fs.remove(file).catch(() => undefined)
   }
 }

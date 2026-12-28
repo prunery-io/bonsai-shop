@@ -2,13 +2,19 @@
 // checks in the order they run: a check ends with a verdict, a move just does its thing, and the checks
 // above a move are its checks. Anything is added where it should run, from the gap between two rows.
 
-import { args, esc, explained, icon, named, plural, stepIcon } from './dom.js'
+import { ago, args, esc, explained, icon, ifCut, more, named, plural, stepIcon } from './dom.js'
 import { shotStrip } from './page-montage.js'
 
 // Set at the start of each view so the row builders below read them as they are now
 var state, ui, drafts
 // The add sheet, set while the rows are built because the open spot knows what's above and below it
 var sheet = ''
+
+// On the pergola a lane's words that don't fit show whole on hover. The Work page has them all on it, one
+// press away
+function laneCut(label, text) {
+  return ui.inLane || ui.isLaneList ? ifCut(label, text) : ''
+}
 
 // The check that turns into the passes the work calls for
 var PASSES_CHECK = '/trellis suggested'
@@ -29,18 +35,25 @@ function stageLabel() {
   return at && at.kind === 'move' && line.waiting !== 'found' ? 'Move' : 'Checks'
 }
 
+// Claude is on the work right now. It says when that's finished, so there's nothing to start or to mark done
+// until its turn is over
+function isOnWork() {
+  return !!state.busy && state.line.phase === 'work' && !state.line.pieces.length
+}
+
 // The presses that move the line on, wherever it's drawn. `onRow` and `workHasIt` leave out what a row
 // in the slim view already shows
 function pressesOf(onRow, workHasIt) {
   var s = state.summary
   var line = state.line
+  if (isOnWork()) return ''
   var steps = line.steps
   var key = line.key
   var acts = ''
   if (s.pageAction && !onRow) acts += '<button class="btn btn-primary" data-act="act"' + args({ action: s.pageAction, lineKey: key }) + '>' + icon(s.pageAction === 'next' || s.pageAction === 'done' ? 'check' : s.pageAction === 'fix' ? 'refresh' : 'play') + esc(s.pageLabel) + '</button>'
   if (s.also && !onRow) acts += '<button class="btn btn-quiet" data-act="act"' + args({ action: s.also, lineKey: key }) + '>' + esc(s.alsoLabel) + '</button>'
-  if (s.action === 'done' && s.pageAction !== 'done' && !line.pieces.length && !workHasIt) acts += '<button class="btn ' + (acts ? '' : 'btn-primary') + '" data-act="act"' + args({ action: 'done', lineKey: key }) + '>' + icon('check') + 'Done' + (steps.length ? ', run the line' : '') + '</button>'
-  if (line.phase === 'checks' && !line.waiting) acts += '<button class="btn btn-quiet" data-act="pause"' + args({ lineKey: key }) + '>' + icon('pause') + 'Pause</button>'
+  if (s.action === 'done' && s.pageAction !== 'done' && s.pageAction !== 'start' && !line.pieces.length && !workHasIt) acts += '<button class="btn ' + (acts ? '' : 'btn-primary') + '" data-act="act"' + args({ action: 'done', lineKey: key }) + '>' + icon('check') + 'Done' + (steps.length ? ', run the line' : '') + '</button>'
+  if (line.phase === 'checks' && !line.waiting && (mainStep('run') || mainStep('next'))) acts += '<button class="btn btn-quiet" data-act="pause"' + args({ lineKey: key }) + '>' + icon('pause') + 'Pause</button>'
   if (line.phase === 'checks' && line.current) acts += '<button class="btn btn-quiet" data-act="skip"' + args({ lineKey: key }) + '>' + icon('skip') + 'Skip</button>'
   return acts
 }
@@ -54,6 +67,7 @@ function standing() {
   var key = line.key
   var done = steps.filter(function (x) { return x.state === 'done' || x.state === 'skipped' }).length
   var phase = stageLabel()
+  var away = state.place && state.place.away
   var segs = '<i data-state="' + (line.phase === 'work' ? 'work' : 'done') + '"></i>' +
     line.pieces.concat(steps).map(function (x) { return '<i data-state="' + esc(x.state === 'held' ? 'next' : x.finding ? 'failed' : x.state) + '"></i>' }).join('')
   // In the slim view a press sits on the row it's about, and only what has no row stays up here. A
@@ -64,7 +78,7 @@ function standing() {
   var acts = pressesOf(onRow, workHasIt)
   return '<section class="standing card" data-tone="' + esc(s.tone) + '" aria-labelledby="standing-stage">' +
     '<div class="standing-row"><div class="standing-main">' +
-    (phase !== s.stage ? '<p class="kicker">' + esc(phase) + '</p>' : '') +
+    (phase !== s.stage || away ? '<p class="kicker"' + (away ? ' tabindex="0"' + more('Where the work is', away.root) : '') + '>' + esc([phase !== s.stage ? phase : '', away ? 'in ' + away.name : ''].filter(Boolean).join(' ')) + '</p>' : '') +
     '<h1 id="standing-stage">' + esc(s.stage) + '</h1>' +
     '<p class="standing-note">' + esc(s.note) + '</p></div>' +
     (acts ? '<div class="standing-acts">' + acts + '</div>' : '') + '</div>' +
@@ -114,7 +128,7 @@ function rowIsOpen(id) {
 var WORK_ROW = '*work'
 
 function rowName(id, label, kind) {
-  return '<button type="button" class="slim-name" data-ui="rowOpen"' + args({ id: id }) + ' aria-expanded="' + rowIsOpen(id) + '"><span class="label">' + esc(label) + '</span><span class="sr-only">, ' + esc(kind) + '</span></button>'
+  return '<button type="button" class="slim-name" data-ui="rowOpen"' + args({ id: id }) + ' aria-expanded="' + rowIsOpen(id) + '"' + laneCut('Step', label) + '><span class="label">' + esc(label) + '</span><span class="sr-only">, ' + esc(kind) + '</span></button>'
 }
 
 // The presses for a stopped line, on the row it stopped at
@@ -132,14 +146,23 @@ function slimRow(cls, attrs, mark, name, side, under) {
     '<div class="slim-side">' + side + '</div>' + (under ? '<div class="slim-under">' + under + '</div>' : '') + '</li>'
 }
 
+// What Pick reviews chose, as points
+function picksText(x) {
+  return x.picks.list.map(function (p) { return '• ' + p }).join('\n')
+}
+function picksList(x) {
+  return x.picks ? '<ul class="points">' + x.picks.list.map(function (p) { return '<li>' + esc(p) + '</li>' }).join('') + '</ul>' : ''
+}
+
 // A step's side: its one button while it runs, else only what the marker doesn't already say
 function stepSide(x, tone) {
-  if (x.state === 'run') return x.piece ? stateCell('Running', 'info') : wide('act', { action: 'next', lineKey: state.line.key }, 'Mark done: ' + x.label, 'Mark done')
+  if (x.state === 'run') return x.piece || state.busy ? stateCell('Running', 'info') : wide('act', { action: 'next', lineKey: state.line.key }, 'Mark done: ' + x.label, 'Mark done')
   if (x.state === 'next' && x.blanks.length) return stateCell('Needs filling in', 'warning')
   if (x.blocked) return stateCell(x.status, tone)
   if (x.state === 'next') return x.hold ? '<span class="slim-hold" title="Pauses before this">' + icon('hand') + '<span class="sr-only">Pauses before this</span></span>' : ''
+  if (x.picks) return '<span class="step-state"' + more(x.label, picksText(x)) + '>' + esc(x.picks.short) + '</span>'
   var said = x.verdict && !x.verdict.found && x.verdict.note
-  if (said) return '<span class="step-state" title="' + esc(said) + '"><span class="sr-only">Passed. </span>' + esc(said) + '</span>'
+  if (said) return '<span class="step-state"' + more(x.label, (x.state === 'skipped' ? 'Skipped: ' : '') + said) + '><span class="sr-only">' + (x.state === 'skipped' ? 'Skipped' : x.state === 'failed' ? 'Failed' : x.kind === 'move' ? 'Done' : 'Passed') + '. </span>' + (x.state === 'skipped' ? '<span aria-hidden="true">Skipped: </span>' : '') + esc(said) + '</span>'
   if (x.state === 'done' && (!x.status || x.status === 'Passed')) return '<span class="sr-only">Done</span>'
   return stateCell(x.status || STATE_TEXT[x.state], tone)
 }
@@ -157,7 +180,7 @@ function workCard() {
   var lanes = state.lanes || []
   var picked = ui.workLanes || []
   var open = !!(lanes.length && (ui.lanesOpen || picked.length))
-  var linedUp = line.pieces.length > 0 && !line.forking
+  var waiting = line.forking ? 0 : line.pieces.filter(function (p) { return p.state === 'next' }).length
   var canLane = line.phase !== 'checks' && line.pieces.length < line.piecesMax
   var toggle = lanes.length && canLane
     ? '<button type="button" class="link-btn lanes-toggle" data-ui="lanesOpen" aria-expanded="' + open + '"' + (open ? ' aria-controls="work-lanes"' : '') + '>' + icon(open ? 'up' : 'down') + 'Lanes</button>'
@@ -170,14 +193,14 @@ function workCard() {
       }).join('') + '</div>'
     : ''
   return '<section class="section" aria-labelledby="work-head"><div class="section-head"><h2 id="work-head">Work' +
-    (linedUp ? ' <span class="chip">' + plural(line.pieces.length, 'lane') + ' lined up</span>' : '') + '</h2></div>' +
+    (waiting ? ' <span class="chip">' + plural(waiting, 'lane') + ' lined up</span>' : '') + '</h2></div>' +
     '<div class="card card-pad"><form class="composer" data-form="work">' +
     '<label class="label-sm" for="work-draft">What needs doing</label>' +
     '<textarea class="field" id="work-draft" data-keep="work-draft" rows="3" placeholder="Fix the cart total, or /command">' + esc(drafts['work-draft'] || '') + '</textarea>' +
     chips +
     '<div class="row-end work-acts">' + toggle +
     (canLane ? '<button class="btn" type="submit" name="how" value="lane">' + icon('branch') + 'Add lane</button>' : '') +
-    '<button class="btn btn-primary" type="submit" name="how" value="start">' + icon('play') + (linedUp ? 'Start lanes' : 'Start') + '</button>' +
+    '<button class="btn btn-primary" type="submit" name="how" value="start">' + icon('play') + (waiting > 1 ? 'Start lanes' : 'Start') + '</button>' +
     '</div></form></div></section>'
 }
 
@@ -216,12 +239,21 @@ var STATE_TEXT = { done: 'Done', run: 'Running', failed: 'Failed', skipped: 'Ski
 var STATE_TONE = { run: 'info', failed: 'critical', held: 'warning' }
 
 function stateCell(text, tone) {
-  return '<span class="step-state"' + (tone ? ' data-tone="' + tone + '"' : '') + '>' + esc(text || '') + '</span>'
+  return '<span class="step-state"' + (tone ? ' data-tone="' + tone + '"' : '') + laneCut('Status', text) + '>' + esc(text || '') + '</span>'
+}
+
+// Pick reviews can show its list before it runs any of it. It's said in words, since the pause beside it is
+// a hand too
+var REVIEW = 'review'
+function reviewToggle(x) {
+  var f = x.feature
+  if (!f || f.id !== REVIEW || x.state !== 'next') return ''
+  return '<button type="button" class="chip chip-sm chip-toggle" data-act="feature"' + args({ id: x.id }) + ' aria-pressed="' + !!f.on + '" title="' + esc(f.title) + '">' + (f.on ? icon('check') : '') + 'Show me the list first</button>'
 }
 
 function featureSlot(x) {
   var f = x.feature
-  if (!f) return SLOT
+  if (!f || f.id === REVIEW) return SLOT
   return '<button class="icon-btn btn-toggle feature-cycle" data-act="feature"' + args({ id: x.id }) + ' data-on="' + !!f.on + '"' +
     (x.state === 'next' ? '' : ' disabled') + named(x.label + ': ' + f.label + '. ' + f.title) + ' title="' + esc(f.title) + '">' + icon(f.icon) + '</button>'
 }
@@ -241,7 +273,7 @@ function stepRow(x, n) {
   var tools = featureSlot(x)
   tools += next ? holdSlot('hold', x.id, x.hold, x.label, 'Stop and wait for you before this runs') : SLOT
   if (x.state === 'run') {
-    tools += x.piece ? SLOT + SLOT + SLOT : wide('act', { action: 'next', lineKey: state.line.key }, 'Mark done: ' + x.label, 'Mark done')
+    tools += x.piece || state.busy ? SLOT + SLOT + SLOT : wide('act', { action: 'next', lineKey: state.line.key }, 'Mark done: ' + x.label, 'Mark done')
   } else {
     tools += next ? '<button class="icon-btn" data-act="move"' + args({ id: x.id, by: -1 }) + (x.canMoveUp ? '' : ' disabled') + named('Move ' + x.label + ' up') + ' title="Move up">' + icon('up') + '</button>' : SLOT
     tools += next ? '<button class="icon-btn" data-act="move"' + args({ id: x.id, by: 1 }) + (x.canMoveDown ? '' : ' disabled') + named('Move ' + x.label + ' down') + ' title="Move down">' + icon('down') + '</button>' : SLOT
@@ -261,10 +293,12 @@ function stepRow(x, n) {
       }).join('') + '</div>'
     : ''
   var verdict = x.verdict && x.verdict.note
-    ? '<div class="verdict"' + (x.verdict.found && !x.fixed && !x.verdict.anyway ? ' data-tone="critical"' : '') + '>' + esc(x.verdict.note) + '</div>'
-    : ''
-  var status = x.status || STATE_TEXT[x.state] || ''
+    ? '<div class="verdict"' + (x.verdict.found && !x.fixed && !x.verdict.anyway ? ' data-tone="critical"' : '') + laneCut(x.label, x.verdict.note) + '>' + esc(x.verdict.note) + '</div>'
+    : picksList(x)
+  var status = (x.picks && x.picks.short) || x.status || STATE_TEXT[x.state] || ''
   var tone = x.blocked || x.finding ? 'critical' : STATE_TONE[x.state]
+  // What a finished step came to says more than the prompt it ran
+  var isOver = (x.state === 'done' || x.state === 'skipped') && !!(x.picks || (x.verdict && x.verdict.note))
   var kind = move ? 'move' : 'check'
   var cls = 'step is-' + kind + (x.piece ? ' in-piece' : '') + (x.stem ? ' in-gate gate-' + x.stem : '') + (x.fixed ? ' is-fixed' : '')
   var drag = next && !ui.inLane ? ' draggable="true" data-drag="' + esc(x.id) + '"' : ''
@@ -278,9 +312,10 @@ function stepRow(x, n) {
     '<span class="marker' + (next ? ' grip' : '') + '" aria-hidden="true"' + (next ? ' title="Drag to move"' : '') + '>' + mark + '</span>' +
     '<div class="step-body"' + explained(state.explain, x.text, x.label) + '><div class="step-title">' + (ui.slim ? rowName(x.id, x.label, kind) : '<span class="label">' + esc(x.label) + '</span>' +
     '<span class="sr-only">, ' + kind + (x.piece ? ', ' + esc(pieceName(x.piece)) : '') + '</span>') +
+    (x.again ? '<span class="chip chip-sm" data-tone="info" title="The code changed since">Code changed</span>' : '') +
     (x.recheck ? '<span class="chip chip-sm" data-tone="info">Recheck</span>' : '') +
-    (x.suggested ? '<span class="chip chip-sm">Suggested</span>' : '') + '</div>' +
-    (ui.textEdit && ui.textEdit.id === x.id && next ? textBox(x) : '<div class="step-sub"><span class="sub-kind">' + icon(x.command ? 'command' : 'prompt') + '</span><span class="sr-only">' + (x.command ? 'Command: ' : 'Prompt: ') + '</span>' + subOf(x, next) + '</div>') + verdict + '</div>' +
+    (x.suggested ? '<span class="chip chip-sm">Suggested</span>' : '') + reviewToggle(x) + '</div>' +
+    (ui.textEdit && ui.textEdit.id === x.id && next ? textBox(x) : ((ui.inLane || ui.isLaneList) && !(next && (x.own || x.parts))) || isOver ? '' : '<div class="step-sub"><span class="sub-kind">' + icon(x.command ? 'command' : 'prompt') + '</span><span class="sr-only">' + (x.command ? 'Command: ' : 'Prompt: ') + '</span>' + subOf(x, next) + '</div>') + verdict + '</div>' +
     stateCell(status, tone) +
     '<div class="step-tools">' + tools + '</div>' + fills + (ui.slim ? rowActs(x) : '') + '</li>'
 }
@@ -317,22 +352,31 @@ function textBox(x) {
 
 // The work's own row: everything moved before it runs first, everything after waits for it
 function workRow(w) {
-  var tools = w.state === 'run' ? SLOT + SLOT + wide('act', { action: 'done', lineKey: state.line.key }, 'Mark the work done', 'Done') : SLOT + SLOT + SLOT + SLOT + SLOT
+  var ahead = state.line.steps.filter(function (s) { return s.before && (s.state === 'next' || s.state === 'run') }).length
+  var tools = SLOT + SLOT + SLOT + SLOT + SLOT
   var spot = w.state === 'next' ? ' data-ins="' + esc(JSON.stringify(spotArgs({ piece: null, before: null, ahead: true }))) + '"' : ''
   if (ui.slim) {
     // The work has no controls to open to, so a press shows its words in full
-    return slimRow('step is-work' + (rowIsOpen(WORK_ROW) ? ' is-open' : ''), ' data-state="' + esc(w.state) + '"' + spot, icon('pencil'), rowName(WORK_ROW, w.label, 'the work'),
-      w.state === 'run' ? wide('act', { action: 'done', lineKey: state.line.key }, 'Mark the work done', 'Done') : w.state === 'done' ? '<span class="sr-only">Done</span>' : '', '')
+    return slimRow('step is-work' + (rowIsOpen(WORK_ROW) ? ' is-open' : ''), ' data-state="' + esc(w.state) + '"' + spot, icon('pencil'), rowName(WORK_ROW, ui.isLaneList ? 'Work' : w.label, 'the work'),
+      isOnWork() ? stateCell('Running', 'info') : w.state === 'run' ? wide('act', { action: 'done', lineKey: state.line.key }, 'Mark the work done', 'Done') : w.state === 'done' ? '<span class="sr-only">Done</span>' : '', '')
   }
   return '<li class="step is-work" data-state="' + esc(w.state) + '"' + spot + '>' +
     '<span class="marker" aria-hidden="true">' + icon('pencil') + '</span>' +
     '<div class="step-body"><div class="step-title"><span class="label">' + esc(w.label) + '</span><span class="sr-only">, the work</span></div></div>' +
-    stateCell(w.state === 'run' ? 'Running' : w.state === 'done' ? 'Done' : 'After ' + plural(state.line.steps.filter(function (s) { return s.before && s.state === 'next' }).length, 'move'), w.state === 'run' ? 'info' : '') +
+    stateCell(w.state === 'run' ? (state.busy ? 'Running' : 'Your turn') : w.state === 'done' ? 'Done' : ahead ? 'After ' + plural(ahead, 'move') : '', w.state === 'run' ? 'info' : '') +
     '<div class="step-tools">' + tools + '</div></li>'
 }
 
 function takesChecks(p) {
-  return p.state !== 'done' && p.state !== 'skipped'
+  return p.state !== 'done' && p.state !== 'skipped' && !p.isLast
+}
+
+// What a running piece's agent is doing and when it was last heard from, on one line
+function pieceNow(p) {
+  var h = p.state === 'run' && (state.doing || {})[p.id]
+  if (!h || !h.act) return ''
+  var at = new Date(h.at).toISOString()
+  return '<div class="piece-now" tabindex="0"' + more(p.label, h.act) + '><span>' + esc(h.act) + '</span><span data-ago="' + esc(at) + '">' + esc(ago(at)) + '</span></div>'
 }
 
 function pieceRow(p, picked) {
@@ -363,12 +407,12 @@ function pieceRow(p, picked) {
       var side = p.state === 'held' ? wide('pieceGo', { id: p.id }, 'Continue ' + name, 'Continue')
         : p.state === 'failed' ? wide('pieceGo', { id: p.id }, 'Retry ' + name, 'Retry')
           : stateCell(p.status + (checks.length ? ' · ' + ran + ' of ' + checks.length : ''), tone)
-      return slimRow('step piece lane-row', attrs, mark, title, side, p.error ? '<div class="verdict" data-tone="critical">' + esc(p.error) + '</div>' : '')
+      return slimRow('step piece lane-row', attrs, mark, title, side, p.error ? '<div class="verdict" data-tone="critical"' + laneCut(p.label, p.error) + '>' + esc(p.error) + '</div>' : pieceNow(p))
     }
   }
   return '<li class="step piece lane-row' + (picked ? ' picked' : '') + '"' + attrs + '>' +
     '<span class="marker" aria-hidden="true">' + mark + '</span>' +
-    '<div class="step-body"><div class="step-title">' + title + here + '</div>' +
+    '<div class="step-body"><div class="step-title">' + title + here + '</div>' + pieceNow(p) +
     (sub ? '<div class="step-sub">' + esc(sub) + '</div>' : '') +
     (said ? '<div class="piece-report">' + esc(said) + '</div>' : '') + '</div>' +
     stateCell(p.status, tone) +
@@ -784,7 +828,8 @@ export function checksView(s, ctx) {
   var line = state.line
   var steps = line.steps
   var kits = state.kits || []
-  var kit = kits.filter(function (k) { return k.id === ui.kit })[0] || kits[0]
+  // The toolkit picked, else the first with a starter set: one of the person's own can come first and have none
+  var kit = kits.filter(function (k) { return k.id === ui.kit })[0] || kits.filter(function (k) { return k.checks.length })[0]
   var picked = ui.piece && line.pieces.some(function (p) { return p.id === ui.piece && takesChecks(p) }) ? ui.piece : null
   var any = steps.length || line.pieces.length || line.work
   var list = any
@@ -794,22 +839,26 @@ export function checksView(s, ctx) {
   var defaults = kit && kit.checks.length
     ? '<button class="link-btn" data-act="lineUp"' + args({ kit: kit.id }) + named('Add the defaults from ' + kit.label) + '>Add defaults</button>'
     : ''
+  // The Work box shows until there's work, while pieces wait for its Start, and while something is typed
+  // in it
+  var idle = line.phase === 'work' && !line.forking && (line.pieces.length > 0 || !line.work || line.work.state === 'next')
   if (ui.slim) {
-    // The Work box shows until there's work, while pieces wait for its Start, and while something is
-    // typed in it
-    var idle = line.phase === 'work' && !line.forking && (line.pieces.length > 0 || !line.work || line.work.state === 'next')
     return '<div class="slim">' + standing() + (idle || (drafts['work-draft'] || '').trim() ? workCard() : '') +
       '<section class="section" aria-label="Queue"><p class="sr-only" id="queue-keys">On a waiting step, press A to add a move or check before it.</p>' +
       (steps.length ? '' : '<div class="row-end queue-acts">' + defaults + '</div>') + list + '</section>' + strip() + sheet + '</div>'
   }
-  return standing() + workCard() +
+  // Work can't start while the checks run, so its box only stays for words already typed in it
+  var hasBox = line.phase !== 'checks' || !!(drafts['work-draft'] || '').trim()
+  // Under pieces that are out, more can still join them, so there it moves below what's running
+  var isOut = line.phase === 'work' && line.forking && !(drafts['work-draft'] || '').trim()
+  return standing() + (isOut || !hasBox ? '' : workCard()) +
     '<section class="section" aria-labelledby="queue-head"><div class="section-head"><h2 id="queue-head">Queue' + (steps.length ? ' <span class="chip" title="Up to ' + line.max + ' steps">' + steps.length + ' of ' + line.max + '</span>' : '') + '</h2>' +
     '<p class="sr-only" id="queue-keys">On a waiting step, press A to add a move or check before it.</p>' +
-    '<div class="row-end queue-acts">' + defaults + (clearable ? '<button class="link-btn" data-act="clear">Clear all</button>' : '') + '</div></div>' + list + '</section>' + sheet
+    '<div class="row-end queue-acts">' + defaults + (clearable ? '<button class="link-btn" data-act="clear">Clear all</button>' : '') + '</div></div>' + list + '</section>' + (isOut ? workCard() : '') + sheet
 }
 
 export function checksParts(state) {
-  return { summary: state.summary, line: state.line, kits: state.kits, lanes: state.lanes, explain: state.explain, due: state.due, montage: state.montage, at: state.at }
+  return { summary: state.summary, line: state.line, doing: state.doing, place: state.place, kits: state.kits, lanes: state.lanes, explain: state.explain, due: state.due, montage: state.montage, at: state.at, busy: state.busy }
 }
 
 // ---------- a line on the pergola's page ----------
@@ -820,12 +869,14 @@ var CHIP_MARK = { done: 'check', failed: 'x', skipped: 'skip', run: 'play' }
 function stepChip(x, isOpen) {
   var state = x.finding ? 'failed' : x.state
   var word = x.status || STATE_TEXT[x.state] || (x.hold ? 'Pauses before this' : 'Waiting')
+  // What came of it: what a move made, what a check fixed, or why it never ran
+  var note = !x.finding && x.state !== 'next' && x.state !== 'run' && x.verdict && x.verdict.note ? (x.state === 'skipped' ? 'Skipped: ' : '') + x.verdict.note : ''
   // The step that picks others by itself wears a spark after its name, and says what it does on hover
   var isAuto = x.text === PASSES_CHECK
   // A waiting step moves by dragging its chip. `data-side` keeps a step ahead of the work on its side
   var drag = x.state === 'next' ? ' draggable="true" data-drag="' + esc(x.id) + '" data-side="' + (x.before ? 'before' : 'after') + '"' : ''
-  return '<button type="button" class="lane-step"' + drag + ' data-state="' + esc(state) + '" data-ui="rowOpen"' + args({ id: x.id }) + ' aria-expanded="' + isOpen + '" title="' + esc(x.label + ': ' + word + (isAuto ? '. ' + x.sub : '')) + '">' +
-    (CHIP_MARK[state] ? icon(CHIP_MARK[state]) : x.hold ? icon('hand') : '') + '<span>' + esc(cardName(x.label)) + '</span>' + (isAuto ? icon('spark') : '') + '<span class="sr-only">, ' + esc(word) + '</span></button>'
+  return '<button type="button" class="lane-step"' + drag + ' data-state="' + esc(state) + '" data-ui="rowOpen"' + args({ id: x.id }) + ' aria-expanded="' + isOpen + '"' + more(x.label, x.picks ? picksText(x) : note || word + (x.again ? '. The code changed after it last ran' : '') + (isAuto ? '. ' + x.sub : '')) + '>' +
+    (CHIP_MARK[state] ? icon(CHIP_MARK[state]) : x.hold ? icon('hand') : '') + '<span>' + esc(cardName(x.label)) + '</span>' + (isAuto || x.again ? icon('spark') : '') + (note || x.picks ? icon('info') : '') + '<span class="sr-only">, ' + esc(x.picks ? x.picks.short : note || word) + '</span></button>'
 }
 
 function lanePlus(seq, g, at) {
@@ -853,6 +904,13 @@ function laneRows(line) {
   }
 }
 
+// How a step that's over went, in place of its row
+function laneResult(x) {
+  if (x.picks) return '<div class="lane-result" data-state="done"><p><b>' + esc(cardName(x.label)) + '</b> ' + esc(x.picks.short) + '</p>' + picksList(x) + '</div>'
+  var said = x.verdict && x.verdict.note
+  return '<p class="lane-result" data-state="' + esc(x.state) + '"><b>' + esc(cardName(x.label)) + '</b> ' + esc((x.status || STATE_TEXT[x.state]) + (said ? ': ' + said : '')) + '</p>'
+}
+
 // One lane's line in parts: its chips, what a check found, its open step, its presses and the add sheet.
 // The spots and the sheet are the Work page's own, so a step added here lands as it would there
 export function laneParts(s, ctx) {
@@ -866,8 +924,10 @@ export function laneParts(s, ctx) {
   var w = line.work
   var seq = main.filter(function (x) { return x.before }).map(seqEntry)
     .concat(w || line.pieces.length || line.phase !== 'work' ? [{ work: true, edits: true, label: w ? w.label : 'The work', html: '' }] : [], main.filter(function (x) { return !x.before }).map(seqEntry))
-  var workState = w ? w.state : line.phase === 'work' ? 'next' : 'done'
-  var pieces = line.pieces.length ? line.pieces.filter(function (p) { return p.state === 'done' }).length + ' of ' + plural(line.pieces.length, 'piece') : ''
+  var out = line.phase === 'work' && line.forking ? line.pieces.map(function (p) { return p.state }) : []
+  var workState = w ? w.state : out.indexOf('run') >= 0 ? 'run' : out.indexOf('failed') >= 0 ? 'failed' : line.phase === 'work' ? 'next' : 'done'
+  // One piece is just the work
+  var pieces = line.pieces.length > 1 ? line.pieces.filter(function (p) { return p.state === 'done' }).length + ' of ' + plural(line.pieces.length, 'piece') : ''
   // The row a person opened comes before one the line opened by itself
   var open = main.filter(function (x) { return x.id === ui.rowOpen })[0] || main.filter(function (x) { return rowIsOpen(x.id) })[0]
   // Each step is a cell in a grid, with the + for the spot after it behind it. The + ahead of the first
@@ -895,7 +955,8 @@ export function laneParts(s, ctx) {
   return {
     chips: chips,
     found: main.filter(function (x) { return x.finding && x.verdict && x.verdict.note && x !== open }).map(function (x) { return x.verdict.note }),
-    row: open ? '<ol class="steps">' + stepRow(open, main.indexOf(open) + 1) + '</ol>' : '',
+    // A step that's over only says how it went. Its prompt is on the lane's own page
+    row: open && (open.state === 'done' || open.state === 'skipped') && !open.finding ? laneResult(open) : open ? '<ol class="steps">' + stepRow(open, main.indexOf(open) + 1) + '</ol>' : '',
     // An open row carries its own presses
     acts: open && live && open.id === live.id && open.state !== 'run' ? '' : pressesOf(false, false),
     sheet: sheet,

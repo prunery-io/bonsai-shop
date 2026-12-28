@@ -53,15 +53,39 @@ export async function outputOf($, argv, waitMs = RUN_MS) {
   }
 }
 
-// Writes the page, runs it headless and answers what it wrote back; the page file goes either way
+// The engine refuses a write over 4 MiB, and a page carrying a montage's screenshots passes that
+const WRITE_MAX = 4 * 1024 * 1024 - 1024
+// Characters in one part. Each takes three bytes at most, so a part always fits in a write
+const PART_CHARS = 1024 * 1024
+
+// Writes a page for the browser to open and answers every file it took. One too big for a single
+// write goes in parts, as scripts beside a small page that puts them back together as it loads
+export async function writePage($, html, htmlPath) {
+  if (new TextEncoder().encode(html).length <= WRITE_MAX) {
+    await $.fs.write(htmlPath, html)
+    return [htmlPath]
+  }
+  const files = []
+  let tags = ''
+  for (let at = 0; at < html.length; at += PART_CHARS) {
+    const part = `${htmlPath}.${files.length + 1}.js`
+    files.push(part)
+    await $.fs.write(part, `parts.push(${JSON.stringify(html.slice(at, at + PART_CHARS))})`)
+    tags += `<script src="${part.split('/').pop()}"></script>`
+  }
+  await $.fs.write(htmlPath, `<!doctype html><meta charset="utf-8"><script>var parts = []</script>${tags}<script>document.write(parts.join(''))</script>`)
+  return [...files, htmlPath]
+}
+
+// Writes the page, runs it headless and answers what it wrote back; its files go either way
 export async function runPage($, html, htmlPath, tag, otherwise) {
   const browser = await findBrowser($)
   if (!browser) throw new Error('This needs Chrome or Edge installed')
-  await $.fs.write(htmlPath, html)
+  const files = await writePage($, html, htmlPath)
   try {
     const text = await outputOf($, [browser, '--headless', '--disable-gpu', '--no-first-run', '--virtual-time-budget=60000', '--dump-dom', fileUrl(htmlPath)])
     return answerOf(text, tag, otherwise)
   } finally {
-    await $.fs.remove(htmlPath).catch(() => undefined)
+    for (const file of files) await $.fs.remove(file).catch(() => undefined)
   }
 }

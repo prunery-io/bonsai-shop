@@ -33,6 +33,32 @@ export async function self($) {
   return { desktopId: field(text, 'sessionId') ?? null, title, section: group ? field(group, 'id') ?? null : null }
 }
 
+// Whether Desktop says a session was deleted or archived. Any other trouble reads as no
+export async function isGone($, desktopId) {
+  try {
+    const result = await $.mcp.call('ccd_session_mgmt', 'get_session', { session_id: desktopId })
+    const text = textOf(result)
+    return result.isError ? text.includes(`Session ${desktopId} not found`) : /"isArchived"\s*:\s*true/.test(text)
+  } catch {
+    return false
+  }
+}
+
+// A session opened with /trellis is called Trellis by Desktop. Its work says more, so it takes that name.
+// Answers the title it has now, or nothing while it's too soon to tell. Any other title is left alone, and
+// `makeName` only runs for this one
+const FROM_COMMAND = 'Trellis'
+export async function nameSelf($, makeName) {
+  const { desktopId, title } = await self($)
+  if (!desktopId || !title) return null
+  if (title !== FROM_COMMAND) return title
+  const name = await makeName()
+  // The person may have named it meanwhile
+  const now = (await self($)).title
+  if (now !== FROM_COMMAND) return now || null
+  return (await ask($, 'ccd_session_mgmt', 'set_session_title', { session_id: 'self', title: name })) === null ? null : name
+}
+
 // Files this session under Pergola and says where it was before
 export async function fileIn($, title = null) {
   const was = await self($)

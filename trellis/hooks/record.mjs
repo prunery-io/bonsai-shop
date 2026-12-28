@@ -5,7 +5,7 @@
 
 import { frameShot, knownBrowser } from './capture.mjs'
 import { outputOf } from './headless.mjs'
-import { REC_INDEX, heartbeat } from './scratch.mjs'
+import { ENCODE_JOB, REC_INDEX, heartbeat } from './scratch.mjs'
 
 const FRAME_GAP_MS = 250
 const FRAMES_MAX = 900
@@ -68,15 +68,30 @@ async function loop($, r) {
   await saveIndex($, r)
 }
 
+// Frames of a page that isn't moving share their spots, so each set is written once and a frame
+// names it by place. Written out for every frame, a long walk over a busy page passes the 4 MiB a write takes
+export function packSpots(frames) {
+  const sets = []
+  const placeOf = new Map()
+  const packed = frames.map(f => {
+    if (!Array.isArray(f.spots)) return f
+    const text = JSON.stringify(f.spots)
+    if (!placeOf.has(text)) placeOf.set(text, sets.push(f.spots) - 1)
+    return { ...f, spots: placeOf.get(text) }
+  })
+  return { frames: packed, sets }
+}
+
 function saveIndex($, r) {
-  return $.fs.write(`${r.dir}/${REC_INDEX}`, JSON.stringify({ frames: r.frames, marks: r.marks })).catch(() => undefined)
+  return $.fs.write(`${r.dir}/${REC_INDEX}`, JSON.stringify({ ...packSpots(r.frames), marks: r.marks })).catch(() => undefined)
 }
 
 // A recording that ended in an earlier session, as its folder kept it; null when it's gone
 export async function savedRecording($, dir) {
   try {
     const saved = JSON.parse(await $.fs.read(`${dir}/${REC_INDEX}`))
-    return Array.isArray(saved.frames) && saved.frames.length ? { frames: saved.frames, marks: saved.marks || [], dir } : null
+    const frames = (saved.frames || []).map(f => (typeof f.spots === 'number' ? { ...f, spots: saved.sets?.[f.spots] ?? null } : f))
+    return frames.length ? { frames, marks: saved.marks || [], dir } : null
   } catch {
     return null
   }
@@ -121,19 +136,27 @@ export function timeline(frames, marks, steps) {
   })
 }
 
+// What a scrub covers on each frame: what the page reported, and the boxes a person drew on the steps
+// either side of it, since the walk shows a step's page before its screenshot and just after. Null for
+// a frame the page couldn't be read for, which is left out so nothing goes out uncovered
+export function coverFrames(frames, marks, steps) {
+  const drawn = id => steps.find(s => s.id === id)?.cover || []
+  return frames.map(f => {
+    if (!Array.isArray(f.spots)) return null
+    const next = marks.find(m => m.at >= f.at)
+    const last = marks.filter(m => m.at < f.at).pop()
+    return [...f.spots, ...drawn(last?.frame), ...drawn(next?.frame)]
+  })
+}
+
 // The recording as an MP4 and a GIF, built by ui/encode.mjs with the browser already installed
 export async function encodeRecording($, { browser, dir, title, frames, marks, steps, mp4, gif, scrub }) {
-  const job = {
-    browser,
-    title,
-    // A scrubbed video leaves out any frame the page couldn't be read for, so nothing goes out uncovered
-    frames: timeline(frames, marks, steps)
-      .map((f, i) => ({ ...f, caption: f.caption || title, path: `${dir}/${f.name}`, spots: scrub ? frames[i].spots : [] }))
-      .filter(f => Array.isArray(f.spots)),
-    mp4,
-    gif,
-  }
-  const jobPath = `${dir}/encode-job.json`
+  const covers = scrub ? coverFrames(frames, marks, steps) : null
+  const shown = timeline(frames, marks, steps)
+    .map((f, i) => ({ ...f, caption: f.caption || title, path: `${dir}/${f.name}`, spots: covers ? covers[i] : [] }))
+    .filter(f => f.spots)
+  const job = { browser, title, ...packSpots(shown), mp4, gif }
+  const jobPath = `${dir}/${ENCODE_JOB}`
   await $.fs.write(jobPath, JSON.stringify(job))
   try {
     const text = await outputOf($, ['node', `${$.plugin.root}/ui/encode.mjs`, jobPath], ENCODE_MS)

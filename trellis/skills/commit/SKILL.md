@@ -16,6 +16,6 @@ Don't push, and don't amend a commit that's already pushed.
 
 When there's nothing to commit, or it can't go through, say why.
 
-`--step` in the arguments means a Trellis line is running this as a step and waits to hear how it went. It's not part of the message. Before your turn ends, call `mcp__trellis__done`: verdict `pass` when it went through, or verdict `found` with the reason in `note` when it didn't, which stops the line here.
+`--step` in the arguments means a Trellis line is running this as a step and waits to hear how it went. It's not part of the message. Before your turn ends, call `mcp__trellis__done`: verdict `pass` when it went through, with the commit's short hash and subject in `note`, or verdict `found` with the reason in `note` when it didn't, which stops the line here.
 
 Finish with the hash and the subject.

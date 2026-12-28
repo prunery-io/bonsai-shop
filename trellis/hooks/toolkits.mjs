@@ -1,7 +1,7 @@
 // Toolkits and skills as the app and Claude use them: loading, tagging a skill in, bootstrapping a
 // new one, and the presses and questions the Toolkits page sends. Files on disk are kit-files.mjs.
 
-import { addMove, dropMove, loadKits, loadSkills, newKit, saveKit, shareKit, slug, toggleCheck } from './kit-files.mjs'
+import { LIBRARY, addMove, dropMove, freshKit, loadKits, loadSkills, newKit, saveKit, shareKit, slug, toggleCheck } from './kit-files.mjs'
 import { addMoveStep, lineUpKit, runMove } from './checks.mjs'
 import { SOURCE_LABEL, notice, readKits, readSkills, updateKits, updateSkills } from './state.mjs'
 import { KINDS, indexPrompt, indexSkills, keepAnswers, parseIndex, readIndex, unanswered } from './skill-files.mjs'
@@ -15,16 +15,28 @@ const EXPLAIN_FILE = 'library/explain.json'
 const INDEX_MS = 15000
 const GONE_MOVE = 'That move is gone. Refresh the toolkit'
 // The library's moves come with its file and are never written back
-const READ_ONLY = new Set(['library'])
+const READ_ONLY = new Set([LIBRARY])
 
 // The toolkit a skill goes to when none is named: never the library
-const defaultKit = kits => kits.find(k => !READ_ONLY.has(k.source)) || kits[0] || null
+const defaultKit = kits => kits.find(k => !READ_ONLY.has(k.source)) || null
+
+// One change to the toolkits at a time: two presses at once would each save over the other's
+let changing = Promise.resolve()
+function inTurn(work) {
+  const turn = changing.then(work)
+  changing = turn.catch(() => undefined)
+  return turn
+}
 
 export async function refreshKits($) {
+  return inTurn(() => readShelves($))
+}
+
+async function readShelves($) {
   const kits = await loadKits($)
-  // The library's page comes first
+  // The library comes last: the first toolkit is the one a page starts on, and whose moves name a step's icon
   const library = await libraryKit($)
-  if (library) kits.unshift(library)
+  if (library) kits.push(library)
   await updateKits($, () => kits)
   return kits
 }
@@ -80,15 +92,27 @@ async function moveById($, kitId, moveId) {
 }
 
 async function changeKit($, id, fn) {
+  return inTurn(() => changeNow($, id, fn))
+}
+
+async function changeNow($, id, fn) {
   const kit = await kitById($, id)
   if (!kit || READ_ONLY.has(kit.source)) return null
-  const next = fn(kit)
+  const next = fn(await freshKit($, kit))
   await saveKit($, next)
   await updateKits($, list => list.map(k => (k.id === kit.id && k.source === kit.source ? next : k)))
   return next
 }
 
+const TAGGED = ' added to '
+
 export async function tagSkill($, skill, kitId, label) {
+  return inTurn(() => tagNow($, skill, kitId, label))
+}
+
+async function tagNow($, skill, kitId, label) {
+  const name = skill.trim().replace(/^\/+/, '')
+  if (!name || /\s/.test(name)) return 'Name one skill and a toolkit: /trellis tag <skill> <toolkit>'
   const kits = await readKits($)
   let kit = kitId ? kits.find(k => k.id === kitId || k.id === slug(kitId) || k.label.toLowerCase() === kitId.toLowerCase()) : defaultKit(kits)
   if (!kit && kitId) {
@@ -97,30 +121,36 @@ export async function tagSkill($, skill, kitId, label) {
     } catch (err) {
       return err.message
     }
-    await refreshKits($)
   }
   if (!kit) return 'No toolkit to add it to'
-  const text = skill.startsWith('/') ? skill : `/${skill}`
+  if (READ_ONLY.has(kit.source)) return `Nothing can be added to ${kit.label}, which Trellis fills itself. Name another toolkit`
+  kit = await freshKit($, kit)
+  const text = `/${name}`
   if (kit.moves.some(m => m.text === text)) return `${text} is already in ${kit.label}`
-  await saveKit($, addMove(kit, { label: label || text.slice(1), text }))
-  await refreshKits($)
-  return `${text} added to ${kit.label} (${SOURCE_LABEL[kit.source]})`
+  await saveKit($, addMove(kit, { label: label || name, text }))
+  await readShelves($)
+  return `${text}${TAGGED}${kit.label} (${SOURCE_LABEL[kit.source]})`
 }
 
-export async function bootstrapSkill($, ask, kitId) {
-  const [rawName, ...rest] = ask.split(':')
-  const name = (rawName || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '')
+// `name: what the skill is for` as its two parts, or null when either is missing
+export function skillAsk(ask) {
+  const [rawName, ...rest] = String(ask || '').split(':')
+  const name = rawName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
   const purpose = rest.join(':').trim()
-  if (!name || !purpose) return 'Write it as name: what the skill is for'
+  return name && purpose ? { name, purpose } : null
+}
+export const SKILL_ASK = 'Write it as name: what the skill is for'
+
+export async function bootstrapSkill($, ask, kitId) {
+  const asked = skillAsk(ask)
+  if (!asked) throw new Error(SKILL_ASK)
+  const { name, purpose } = asked
   const kits = await readKits($)
-  const kit = kits.find(k => k.id === kitId) || defaultKit(kits)
+  const kit = kits.find(k => k.id === kitId && !READ_ONLY.has(k.source)) || defaultKit(kits)
   const template = await $.fs.read(`${$.plugin.root}/${BOOTSTRAP_FILE}`)
-  const text = template
-    .replaceAll('{name}', name)
-    .replaceAll('{purpose}', purpose)
-    .replaceAll('{toolkit}', kit?.label || 'the toolkit picked in Trellis')
-    .replaceAll('{toolkit id}', kit?.id || '')
-  await $.prompt.submit({ text, asUser: true })
+  // Filled in one pass, so what was typed is never read as a blank or as a pattern
+  const fills = { name, purpose, toolkit: kit?.label || 'the toolkit picked in Trellis', 'toolkit id': kit?.id || '' }
+  await $.prompt.submit({ text: template.replace(/\{(name|purpose|toolkit id|toolkit)\}/g, (_, blank) => fills[blank]), asUser: true })
   return `Bootstrapping /${name}`
 }
 
@@ -141,26 +171,30 @@ export async function toolkitsPress($, a) {
       const move = await moveById($, a.kit, a.move)
       return move ? notice($, await runMove($, move), 'info') : notice($, GONE_MOVE, 'critical')
     }
-    case 'kitDefault': return changeKit($, a.kit, k => toggleCheck(k, a.move))
-    case 'kitDrop': return changeKit($, a.kit, k => dropMove(k, a.move))
+    case 'kitDefault': return (await moveById($, a.kit, a.move)) ? changeKit($, a.kit, k => toggleCheck(k, a.move)) : notice($, GONE_MOVE, 'critical')
+    case 'kitDrop': return (await moveById($, a.kit, a.move)) ? changeKit($, a.kit, k => dropMove(k, a.move)) : notice($, GONE_MOVE, 'critical')
     case 'kitAdd': {
       const text = String(a.text || '').trim()
       if (!text) return undefined
       const changed = await changeKit($, a.kit, k => addMove(k, { text }))
-      return changed ? notice($, 'Move added', 'success') : notice($, 'That toolkit is gone. Refresh the page', 'critical')
+      if (!changed) throw new Error('That toolkit is gone. Refresh the page')
+      return notice($, 'Check added', 'success')
     }
-    case 'tag': return notice($, await tagSkill($, String(a.skill || ''), a.kit || null), 'success')
+    case 'tag': {
+      const said = await tagSkill($, String(a.skill || ''), a.kit || null)
+      return notice($, said, said.includes(TAGGED) ? 'success' : 'critical')
+    }
     case 'newKit': {
       const label = String(a.label || '').trim()
       if (!label) return undefined
-      const made = await newKit($, label)
+      const made = await inTurn(() => newKit($, label))
       await refreshKits($)
       return notice($, `${made.label} created in Personal`, 'success')
     }
     case 'shareKit': {
       const kit = await kitById($, a.kit)
       if (!kit || READ_ONLY.has(kit.source) || a.to !== 'repo') return undefined
-      await shareKit($, kit, a.to)
+      await inTurn(() => copyKit($, kit, a.to))
       await refreshKits($)
       return notice($, `Copied ${kit.label} to This repo`, 'success')
     }
@@ -169,12 +203,16 @@ export async function toolkitsPress($, a) {
   }
 }
 
+async function copyKit($, kit, to) {
+  await shareKit($, await freshKit($, kit), to)
+}
+
 // A question the Toolkits page asks and waits on; the answer goes back to that page alone
 export async function toolkitsAsk($, q) {
   switch (q.type) {
     case 'kitFile': {
       const kit = await kitById($, q.kit)
-      if (!kit) throw new Error('That toolkit is gone. Refresh the page')
+      if (!kit?.file) throw new Error('That toolkit is gone. Refresh the page')
       return { file: kit.file, text: await $.fs.read(kit.file) }
     }
     default: return undefined

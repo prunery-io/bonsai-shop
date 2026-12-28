@@ -2,10 +2,10 @@
 // own beyond what is being typed, so a reload, a second tab or a reconnect all show the same thing.
 
 import { docsFor } from './docs-link.js'
-import { args, esc, explainOf, grow, icon, named, plural, routeOf } from './dom.js'
+import { ago, args, esc, explainOf, grow, icon, iconNamed, named, plural, routeOf } from './dom.js'
 import { checksParts, checksView, rowAfterPress } from './page-checks.js'
-import { asksYou, needing, statusOf } from './lane-status.js'
-import { noteRoom, pergolaParts, pergolaView, tendOf } from './page-pergola.js'
+import { asksYou, needing, needsYou, statusOf } from './lane-status.js'
+import { SIFT_START, noteRoom, pergolaParts, pergolaView, tendOf } from './page-pergola.js'
 import { boxName, flagKey, montageParts, montageView, stepIndex } from './page-montage.js'
 import { stepsParts, stepsView } from './page-steps.js'
 import { toolkitsParts, toolkitsView } from './page-toolkits.js'
@@ -27,6 +27,7 @@ var RETRY_MS = 1500
 var REFOCUS_WAIT_MS = 3000
 var TONE_PICK_KEY = 'trellis-tone'
 var NOT_NOW_KEY = 'trellis-not-now'
+var SIFT_KEY = 'trellis-updates'
 var NOT_NOW_MAX = 40
 var TONE_STITCH_KEY = 'trellis-tone-stitch'
 
@@ -37,6 +38,8 @@ var ui = {
   kit: null, piece: null, filter: '', lane: null, workLanes: [], lanesOpen: false, confirm: null, refocus: null, kitFile: null, step: null, montageStep: null, moreOpen: false, flagEdit: null,
   // The lane being tended and how, on the pergola's page
   tend: null,
+  // The lane whose earlier updates are open
+  earlier: null,
   tone: null, toneHelp: null, tonePick: stored(TONE_PICK_KEY), toneStitch: stored(TONE_STITCH_KEY) === 'on', refocusUntil: 0,
   scrubEdit: null, shotOpen: null, slim: false, rowOpen: null, toneCatches: null, dialogFresh: false,
   // The add sheet and the spot it's for: { key, before, piece, ahead, kit, q, active, write, back }
@@ -51,6 +54,10 @@ var ui = {
   fillEdit: null,
   // A waiting step's words opened to change them: { id }
   textEdit: null,
+  // The lane whose name is being typed
+  naming: null,
+  // Which kinds of update the pergola's lists show
+  sift: stored(SIFT_KEY) ?? SIFT_START,
   // The lane the open sheet, row or edit belongs to, on the pergola's page
   at: null,
 }
@@ -66,6 +73,9 @@ var dueBack = null
 var mac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 var page = document.getElementById('page')
 
+// A narrow panel's tabs wear these over their names. The pergola's own mark is drawn in the stylesheet, so it
+// has none here
+document.querySelectorAll('.tab-icon').forEach(function (el) { el.innerHTML = iconNamed(el.getAttribute('data-icon')) })
 // Below this width the Work page is the slim view. It's where a wide row runs out of room for its
 // name beside the status and tools
 var narrow = window.matchMedia('(max-width: 560px)')
@@ -143,11 +153,13 @@ function ask(type, params) {
 }
 
 var rev = 0
+// The page files this page was drawn from
+var build = null
 
 // Opens a step's editor again on the words that didn't save, unless the step has run or another is open
 function reopenStep(key) {
   var opened = false
-  state.line.steps.forEach(function (x) {
+  here().line.steps.forEach(function (x) {
     if (x.state !== 'next') return
     if (key === 'text-' + x.id && !ui.textEdit) {
       ui.textEdit = { id: x.id }
@@ -177,8 +189,14 @@ function reopenBoxes(frame, boxes) {
 function restoreDraft(restore) {
   if (!restore || !restore.key) return
   if (restore.boxes) return reopenBoxes(restore.key.slice('scrub-'.length), restore.boxes)
+  // Words for a lane go back in that lane, and never into one opened since
+  if (restore.lane && restore.kind && !ui.tend) {
+    enterLane(restore.lane)
+    ui.tend = { lane: restore.lane, kind: restore.kind }
+  } else if (restore.lane && !restore.kind && ui.at !== restore.lane) return
   if ((drafts[restore.key] || '').trim()) return
   drafts[restore.key] = restore.text
+  if (restore.kind) render()
   if (reopenStep(restore.key)) return
   var field = page.querySelector('[data-keep="' + restore.key + '"]')
   if (!field) return
@@ -188,7 +206,7 @@ function restoreDraft(restore) {
 
 // One submit per form until the session has it: a second press or another Enter is dropped
 function submitOnce(form, button, act) {
-  var key = keyOf(form)
+  var key = pendingKey(form)
   pending[key] = true
   return press(button || form, act).then(function (ok) {
     delete pending[key]
@@ -207,6 +225,7 @@ function answerLane(id) {
 }
 
 function apply(next) {
+  var isFirst = !state
   state = next
   // A bar button asked for a page: the tab goes there, unless it was opened on it just now
   var nav = state.nav
@@ -219,6 +238,7 @@ function apply(next) {
   }
   if (jump) go(jump)
   else render()
+  if (isFirst) comeBack()
   // After the jump, which puts focus on the page and closes what was open
   if (asked) answerLane(asked)
   laneNews()
@@ -243,12 +263,13 @@ function laneNews() {
   state.pergola.lanes.forEach(function (l) {
     var asks = l.said && l.said.needs ? l.said.note : ''
     var was = laneStood && laneStood[l.id]
-    now[l.id] = { title: l.title, status: statusOf(l), asks: asks }
+    now[l.id] = { title: l.title, status: statusOf(l), asks: asks, needs: needsYou(l) }
     if (!laneStood) return
     if (!was) return news.push(l.title + ' added')
     // A question is read out itself, and so is the next one after it
     if (asks && asks !== was.asks) news.push(l.title + ' asks: ' + asks)
-    else if (was.status !== now[l.id].status) news.push(l.title + ': ' + now[l.id].status)
+    // Working and back is what lanes do all day. Only what needs somebody, or ends a lane, is news
+    else if (was.status !== now[l.id].status && ((now[l.id].needs && !was.needs) || l.away || l.handoff)) news.push(l.title + ': ' + now[l.id].status)
   })
   Object.keys(laneStood || {}).forEach(function (id) {
     if (!now[id]) news.push(laneStood[id].title + ' taken off')
@@ -268,6 +289,36 @@ function laneNotices() {
   })
 }
 
+// Something here would be lost by starting over: words being typed, boxes being drawn, a drag
+function isMidway() {
+  return !!(ui.scrubEdit || drag || stepDrag || held) || Object.keys(drafts).some(function (k) { return String(drafts[k] || '').trim() })
+}
+
+// The updated page opens where this one was
+var BACK = 'trellis-back'
+function startOver() {
+  var on = document.activeElement
+  var isIn = on && on !== page && page.contains(on)
+  try {
+    sessionStorage.setItem(BACK, JSON.stringify({ route: route, earlier: ui.earlier, top: window.scrollY, key: isIn ? keyOf(on) : '', lane: isIn ? laneAround(on) : null }))
+  } catch (err) { /* No storage, so it opens at the top */ }
+  location.reload()
+}
+function comeBack() {
+  var was = null
+  try {
+    was = JSON.parse(sessionStorage.getItem(BACK))
+    sessionStorage.removeItem(BACK)
+  } catch (err) { /* Nothing kept */ }
+  if (!was || was.route !== route) return
+  ui.earlier = was.earlier
+  render()
+  window.scrollTo(0, was.top)
+  var el = was.key && findKey(was.key, was.lane)
+  if (el) el.focus({ preventScroll: true })
+  saidFirst = 'Trellis was updated'
+}
+
 // Asks for the next state and waits; the server answers when one lands or after a while empty
 function poll() {
   var offline = document.getElementById('offline')
@@ -280,6 +331,9 @@ function poll() {
     .then(function (body) {
       offline.hidden = true
       if (body && body.state) {
+        if (build === null) build = body.build
+        // Trellis was updated under this page. It starts over once nothing is being typed
+        else if (body.build && body.build !== build && !isMidway()) return startOver()
         rev = body.rev
         apply(body.state)
       }
@@ -295,7 +349,7 @@ function poll() {
 
 // What each page draws from, so a push that changes nothing on this page repaints nothing
 function bodyOf() {
-  return JSON.stringify({ route: route, ui: { kit: ui.kit, piece: livePiece(), filter: ui.filter, lane: ui.lane, workLanes: ui.workLanes, lanesOpen: ui.lanesOpen, confirm: ui.confirm, kitFile: ui.kitFile, step: stepShown(), montageStep: ui.montageStep, moreOpen: ui.moreOpen, flagEdit: ui.flagEdit, scrubEdit: ui.scrubEdit, shotOpen: ui.shotOpen, slim: ui.slim, rowOpen: ui.rowOpen, tone: ui.tone, toneHelp: ui.toneHelp, toneCatches: ui.toneCatches, tonePick: ui.tonePick, toneStitch: ui.toneStitch, at: ui.at, tend: ui.tend, ins: ui.ins, notNow: ui.notNow, dueTaken: ui.dueTaken, fillEdit: ui.fillEdit, textEdit: ui.textEdit }, parts: PAGES[route].parts(state) })
+  return JSON.stringify({ route: route, ui: { kit: ui.kit, piece: livePiece(), filter: ui.filter, lane: ui.lane, workLanes: ui.workLanes, lanesOpen: ui.lanesOpen, confirm: ui.confirm, kitFile: ui.kitFile, step: stepShown(), montageStep: ui.montageStep, moreOpen: ui.moreOpen, flagEdit: ui.flagEdit, scrubEdit: ui.scrubEdit, shotOpen: ui.shotOpen, slim: ui.slim, rowOpen: ui.rowOpen, tone: ui.tone, toneHelp: ui.toneHelp, toneCatches: ui.toneCatches, tonePick: ui.tonePick, toneStitch: ui.toneStitch, at: ui.at, tend: ui.tend, earlier: ui.earlier, ins: ui.ins, notNow: ui.notNow, dueTaken: ui.dueTaken, fillEdit: ui.fillEdit, textEdit: ui.textEdit, naming: ui.naming, sift: ui.sift }, parts: PAGES[route].parts(state) })
 }
 
 // A control's name across repaints: the same press, field or link finds itself again
@@ -306,13 +360,17 @@ function keyOf(el) {
   if (el.getAttribute('data-ui')) return 'ui:' + el.getAttribute('data-ui') + (el.getAttribute('data-args') || '')
   if (el.getAttribute('data-change')) return 'change:' + el.getAttribute('data-change')
   if (el.getAttribute('data-form')) return 'form:' + el.getAttribute('data-form') + (el.getAttribute('data-args') || '')
+  if (el.getAttribute('data-focus')) return 'focus:' + el.getAttribute('data-focus')
   return el.id ? 'id:' + el.id : ''
 }
 
-// `lane` narrows it to one card. Null looks everywhere, and leaving it out means the lane in use
+// `lane` narrows it to one card. Null looks everywhere, and leaving it out means the lane in use. Two lanes
+// can hold the same press, so one whose card is gone finds nothing
 function findKey(key, lane) {
   var from = route === 'pergola' && (lane === undefined ? ui.at : lane)
-  var all = ((from && page.querySelector('[data-lane="' + CSS.escape(from) + '"]')) || page).querySelectorAll('button, input, textarea, select, a, [role="button"]')
+  var root = from ? page.querySelector('[data-lane="' + CSS.escape(from) + '"]') : page
+  if (!root) return null
+  var all = root.querySelectorAll('button, input, textarea, select, a, [role="button"], [data-focus]')
   for (var i = 0; i < all.length; i++) if (keyOf(all[i]) === key) return all[i]
   return null
 }
@@ -326,16 +384,19 @@ function laneCards() {
   return Array.prototype.slice.call(page.querySelectorAll('.lane-card'))
 }
 
-// Where focus goes on the pergola's page when the control it was on is gone: the same lane's own
-// buttons, a lane just added, the lane now in that place, or the list to add one from
+// Where focus goes on the pergola's page when the control it was on is gone: a lane just added, the same
+// lane's Tend button, the name of the lane now in that place, or the list to add one from. A key already on
+// its way down, or the rest of a sentence, must not press anything on another lane or start a session, so
+// those land on a name
 function nearLane(key, lane, index) {
   var added = /^act:laneAdd(\{.*\})$/.exec(key)
   var id = added ? JSON.parse(added[1]).lane : lane
   if (!id) return null
   var cards = laneCards()
-  var card = cards.filter(function (c) { return c.getAttribute('data-lane') === id })[0] || cards[Math.min(index, cards.length - 1)]
+  var own = cards.filter(function (c) { return c.getAttribute('data-lane') === id })[0]
+  var card = own || cards[Math.min(index, cards.length - 1)]
   if (!card) return document.getElementById('lanes-add')
-  return card.querySelector('[data-ui="tend"], [data-act="laneFresh"]') || card.querySelector('[data-act="laneDrop"]')
+  return (own && key.indexOf('keep:') !== 0 && own.querySelector('[data-ui="tend"]')) || card.querySelector('h2')
 }
 
 function paint() {
@@ -376,10 +437,26 @@ function mendOpen() {
   return true
 }
 
+var held = false
+document.addEventListener('pointerdown', function () { held = true }, true)
+document.addEventListener('click', function () { held = false }, true)
+;['pointerup', 'pointercancel'].forEach(function (kind) {
+  // The click comes right after the button is let go, and the page catches up after that
+  document.addEventListener(kind, function () {
+    setTimeout(function () {
+      held = false
+      render()
+    }, 0)
+  }, true)
+})
+// Let go somewhere the page can't see
+window.addEventListener('blur', function () { held = false })
+
 function render() {
   // A box or a check mid-drag keeps the element it's moving; the page catches up when it lets go.
   // An open toolkit menu keeps the button it hangs from the same way
-  if (!state || drag || stepDrag || kitMenu) return
+  // A button held down keeps itself too, or a repaint before it's let go would lose the press
+  if (!state || drag || stepDrag || kitMenu || held) return
   // The pergola moved to another session, or was let go
   if (route === 'pergola' && !state.pergola) route = 'checks'
   renderTop()
@@ -401,6 +478,7 @@ function render() {
 
   var scrolled = keptScrolls()
 
+  isPainting = true
   paint()
   // What a view was open on can go while it's open: a step runs, a montage is rebuilt
   if (mendOpen()) {
@@ -413,9 +491,9 @@ function render() {
   putScrolls(scrolled)
   page.querySelectorAll('textarea.field').forEach(grow)
   afterPaint()
-  explainRepaint()
+  reachCut()
   Object.keys(pending).forEach(function (key) {
-    var el = findKey(key)
+    var el = findPending(key)
     if (el) markPending(el)
   })
 
@@ -437,6 +515,21 @@ function render() {
     target.focus({ preventScroll: true })
     if (start != null && target.setSelectionRange && keyOf(target) === focusKey) target.setSelectionRange(start, end)
   }
+  // After focus is back where it was, since a card opened by focus goes by that
+  isPainting = false
+  explainRepaint()
+}
+// Taking the old page out and putting focus back isn't somebody moving focus
+var isPainting = false
+
+// A status or folder that's trailed off can be reached by keyboard, to hear or see all of it
+function reachCut() {
+  page.querySelectorAll('.lane-status, .lane-folder[data-if-cut]').forEach(function (el) {
+    if (isCut(el)) {
+      el.setAttribute('data-focus', el.className)
+      el.setAttribute('tabindex', '0')
+    }
+  })
 }
 
 // ---------- explain cards ----------
@@ -446,21 +539,50 @@ function render() {
 // its row under the pointer
 var EXPLAIN_MS = 1500
 var EXPLAIN_GAP = 8
+// Long enough to cross from the words to their card
+var EXPLAIN_LEAVE_MS = 500
+var leaveTimer = null
 var explainCard = document.createElement('div')
 explainCard.className = 'explain-card'
 explainCard.id = 'explain-card'
 explainCard.setAttribute('role', 'tooltip')
 explainCard.hidden = true
 document.body.appendChild(explainCard)
+var HAS_CARD = '[data-explain], [data-more]'
+
+// Whether the page trails any of its words off. What's there for a screen reader is always clipped
+function isCut(el) {
+  return [el].concat([].slice.call(el.querySelectorAll('*'))).some(function (x) {
+    if (x.classList.contains('sr-only')) return false
+    var css = getComputedStyle(x)
+    return (x.scrollWidth > x.clientWidth + 1 && css.textOverflow === 'ellipsis') || (x.scrollHeight > x.clientHeight + 1 && css.webkitLineClamp !== 'none')
+  })
+}
+
+// The nearest element with a card to show from here. One that fits has nothing more to say
+function cardAt(from) {
+  var el = from && from.closest && from.closest(HAS_CARD)
+  while (el && el.hasAttribute('data-if-cut') && !isCut(el)) el = el.parentElement.closest(HAS_CARD)
+  return el
+}
 var explainAt = null
+// Which one that is, to find it again after a repaint: its card, its label and what kind of row it is
+var explainKey = null
 var explainTimer = null
 var explainBy = null
 var pointerAt = null
 
+function keyOfCard(el) {
+  return JSON.stringify([laneAround(el), el.getAttribute('data-explain-label'), el.tagName, el.getAttribute('data-explain')])
+}
+
 function explainSoon(el, by) {
   if (el === explainAt) return
+  // Focus put back on the same words after a repaint isn't a new look at them
+  if (explainAt && !explainAt.isConnected && explainKey === keyOfCard(el)) return void (explainAt = el)
   explainHide()
   explainAt = el
+  explainKey = keyOfCard(el)
   explainBy = by
   explainTimer = setTimeout(explainShow, EXPLAIN_MS)
 }
@@ -476,6 +598,12 @@ function explainShow() {
 
 // The card's words for an element: false when the catalog has none for it
 function explainFill(el) {
+  // Words cut short on the page, in full
+  var more = el.getAttribute('data-more')
+  if (more) {
+    explainCard.innerHTML = '<p class="explain-title">' + esc(el.getAttribute('data-explain-label')) + '</p><p class="explain-more">' + esc(more) + '</p>'
+    return true
+  }
   var entry = explainOf(state && state.explain, el.getAttribute('data-explain'))
   if (!entry) return false
   explainCard.innerHTML = '<p class="explain-title">' + esc(el.getAttribute('data-explain-label')) + '</p><dl>' +
@@ -487,6 +615,8 @@ function explainFill(el) {
 
 function explainHide() {
   clearTimeout(explainTimer)
+  clearTimeout(leaveTimer)
+  leaveTimer = null
   explainTimer = null
   if (explainAt && explainAt.isConnected) explainAt.removeAttribute('aria-describedby')
   explainAt = null
@@ -500,15 +630,22 @@ function explainAnchor() {
   var again = null
   if (explainBy === 'pointer' && pointerAt) {
     var under = document.elementFromPoint(pointerAt.x, pointerAt.y)
-    again = under && under.closest('[data-explain]')
+    again = cardAt(under)
   } else if (explainBy === 'focus') {
-    again = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-explain]')
+    again = cardAt(document.activeElement)
+  }
+  // The pointer can be on the card itself by now, or the words can have moved
+  if (!again || keyOfCard(again) !== explainKey) {
+    var same = [].slice.call(page.querySelectorAll(HAS_CARD)).filter(function (el) { return keyOfCard(el) === explainKey })[0]
+    if (same) again = same
   }
   explainAt = again
+  if (again) explainKey = keyOfCard(again)
   return again
 }
 
-// Under the element, or above it when the bottom of the window has no room; never off the sides
+// Under the element, or above it when the bottom of the window has no room. With room in neither it goes
+// as low as it fits, over the element. Never off the sides
 function explainPlace(el) {
   var r = el.getBoundingClientRect()
   var w = explainCard.offsetWidth
@@ -516,6 +653,7 @@ function explainPlace(el) {
   var left = Math.max(EXPLAIN_GAP, Math.min(r.left, window.innerWidth - w - EXPLAIN_GAP))
   var top = r.bottom + EXPLAIN_GAP
   if (top + h > window.innerHeight - EXPLAIN_GAP && r.top - h - EXPLAIN_GAP >= EXPLAIN_GAP) top = r.top - h - EXPLAIN_GAP
+  top = Math.max(EXPLAIN_GAP, Math.min(top, window.innerHeight - h - EXPLAIN_GAP))
   explainCard.style.left = left + 'px'
   explainCard.style.top = top + 'px'
 }
@@ -532,11 +670,28 @@ function explainRepaint() {
   }
 }
 
+// The pointer went somewhere else, and what it's on now gets its own turn
+function explainLeave() {
+  explainHide()
+  var el = pointerAt && cardAt(document.elementFromPoint(pointerAt.x, pointerAt.y))
+  if (el) explainSoon(el, 'pointer')
+}
+
 document.addEventListener('pointerover', function (event) {
   pointerAt = { x: event.clientX, y: event.clientY }
   // The card itself can be hovered to read it, so moving onto it keeps it open
-  if (explainCard.contains(event.target)) return
-  var el = event.target.closest && event.target.closest('[data-explain]')
+  var isOnCard = explainCard.contains(event.target)
+  var el = isOnCard ? null : cardAt(event.target)
+  if (isOnCard || (el && el === explainAt)) {
+    clearTimeout(leaveTimer)
+    leaveTimer = null
+    return
+  }
+  // An open card waits for the pointer to reach it, whatever it crosses on the way
+  if (!explainCard.hidden && explainBy === 'pointer') {
+    if (!leaveTimer) leaveTimer = setTimeout(explainLeave, EXPLAIN_LEAVE_MS)
+    return
+  }
   if (el) explainSoon(el, 'pointer')
   else if (explainBy === 'pointer') explainHide()
 })
@@ -547,18 +702,33 @@ document.documentElement.addEventListener('pointerleave', function () {
   if (explainBy === 'pointer') explainHide()
 })
 document.addEventListener('focusin', function (event) {
-  var el = event.target.closest && event.target.closest('[data-explain]')
+  if (isPainting && explainBy === 'focus') return
+  var el = cardAt(event.target)
   if (el && event.target.matches(':focus-visible')) explainSoon(el, 'focus')
   else if (explainBy === 'focus') explainHide()
 })
 document.addEventListener('focusout', function (event) {
+  if (isPainting) return
   if (explainBy === 'focus' && (!event.relatedTarget || !explainAt || !explainAt.contains(event.relatedTarget))) explainHide()
 })
 document.addEventListener('pointerdown', explainHide, true)
 document.addEventListener('scroll', explainHide, true)
 window.addEventListener('blur', explainHide)
 document.addEventListener('keydown', function (event) {
-  if (event.key === 'Escape' && !explainCard.hidden) explainHide()
+  if (event.key !== 'Escape' || explainCard.hidden) return
+  // One press closes one thing
+  event.stopImmediatePropagation()
+  explainHide()
+})
+// A finger can't hover, so a tap on words that are cut short opens them
+document.addEventListener('click', function (event) {
+  if (event.pointerType !== 'touch' || explainCard.contains(event.target)) return
+  var el = event.target.closest && event.target.closest('.fact-words, .lane-name h2, .lane-status, .lane-folder, .lane-found') && cardAt(event.target)
+  if (!el) return
+  explainAt = el
+  explainKey = keyOfCard(el)
+  explainBy = 'touch'
+  explainShow()
 })
 
 // The help link goes to the docs for the page that's open
@@ -590,7 +760,7 @@ function renderTop() {
   var at = state.at || {}
   document.getElementById('top-meta').innerHTML =
     (state.busy ? '<span class="working"><span class="dot" data-state="busy"></span>Claude is working</span>' : '') +
-    (at.branch ? '<span class="chip mono" title="' + esc(at.repo + ' · ' + at.branch) + '">' + icon('branch') + esc(at.branch) + '</span>' : at.repo ? '<span class="chip">' + esc(at.repo) + '</span>' : '')
+    (at.branch ? '<span class="chip mono" title="' + esc([at.place, at.branch].filter(Boolean).join(' · ')) + '">' + icon('branch') + esc(at.branch) + '</span>' : at.place ? '<span class="chip">' + esc(at.place) + '</span>' : '')
   renderHelp()
   document.title = 'Trellis · ' + state.summary.stage
 }
@@ -627,11 +797,12 @@ var saidFirst = ''
 function speak() {
   var s = state.summary
   var line = s.stage + '. ' + s.note
-  // What a repaint just had to say goes with it, since one line would talk over the other
-  if (saidFirst) lastSpoken = ''
-  if (line === lastSpoken) return
+  // What a repaint just had to say goes with it, since one line would talk over the other. A status that
+  // hasn't changed isn't said again
+  var isNew = line !== lastSpoken
+  if (!isNew && !saidFirst) return
   lastSpoken = line
-  document.getElementById('live').textContent = [saidFirst, line].filter(Boolean).join('. ')
+  document.getElementById('live').textContent = [saidFirst, isNew ? line : ''].filter(Boolean).join('. ')
   saidFirst = ''
 }
 
@@ -681,9 +852,19 @@ function markPending(el) {
   el.setAttribute('aria-disabled', 'true')
 }
 
+// What a press waits under: its lane too, since two lanes can hold the same press
+function pendingKey(el) {
+  return JSON.stringify([laneAround(el), keyOf(el)])
+}
+
+function findPending(key) {
+  var at = JSON.parse(key)
+  return findKey(at[1], at[0])
+}
+
 function clearPending(key) {
   delete pending[key]
-  var el = findKey(key)
+  var el = findPending(key)
   if (!el) return
   el.removeAttribute('data-pending')
   el.removeAttribute('aria-busy')
@@ -694,7 +875,7 @@ function clearPending(key) {
 function press(el, act) {
   var lane = laneAround(el)
   if (lane && act.type.indexOf('lane') !== 0) act = { type: 'lane', lane: lane, act: act }
-  var key = keyOf(el)
+  var key = pendingKey(el)
   pending[key] = true
   markPending(el)
   return post(act)
@@ -783,8 +964,9 @@ document.addEventListener('click', function (event) {
   }
   // A pick in the menu closes it too
   if (ui.moreOpen && event.target.closest('.menu-list [data-act], .menu-list [data-ui]')) ui.moreOpen = false
-  // A click anywhere off the add sheet closes it, adding nothing. A + moves it to that spot
-  if (ui.ins && !event.target.closest('.ins-open, .ins-plus')) {
+  // A click anywhere off the add sheet closes it, adding nothing. A + moves it to that spot, and a toast is
+  // no part of the page under it
+  if (ui.ins && !event.target.closest('.ins-open, .ins-plus, .toast')) {
     ui.ins = null
     render()
   }
@@ -833,6 +1015,13 @@ document.addEventListener('click', function (event) {
       ui.tend = ui.tend && ui.tend.lane === a.lane ? null : { lane: a.lane, kind: uiEl.getAttribute('data-kind') }
       if (ui.tend) ui.refocus = 'keep:tend-' + a.lane
     }
+    if (kind === 'sift') {
+      var kinds = ui.sift.split(' ').filter(Boolean)
+      var picked = a.mood || 'step'
+      ui.sift = (kinds.indexOf(picked) >= 0 ? kinds.filter(function (k) { return k !== picked }) : kinds.concat(picked)).join(' ')
+      stored(SIFT_KEY, ui.sift)
+    }
+    if (kind === 'earlier') ui.earlier = ui.earlier === a.lane ? null : a.lane
     if (kind === 'tendKind') ui.tend = { lane: a.lane, kind: a.kind }
     if (kind === 'notNow') {
       ui.notNow = ui.notNow.concat(a.key).slice(-NOT_NOW_MAX)
@@ -976,11 +1165,65 @@ document.addEventListener('click', function (event) {
   })
 })
 
+// ---------- a lane's name ----------
+
+function startName(el) {
+  var lane = laneAround(el)
+  if (!lane) return
+  explainHide()
+  ui.naming = lane
+  delete drafts['name-' + lane]
+  render()
+  var box = page.querySelector('.lane-rename')
+  if (box) {
+    box.focus()
+    box.select()
+  }
+}
+// Left empty, the lane goes by its session's own name again
+function saveName(box) {
+  var lane = ui.naming
+  if (!lane || !box) return
+  var name = box.value.replace(/\s+/g, ' ').trim()
+  var at = ((state.pergola || {}).lanes || []).filter(function (l) { return l.id === lane })[0]
+  endName(lane, document.activeElement === box)
+  if (!at || name === at.title) return
+  // Shown right away, since the hub's own word is a moment behind
+  if (name) at.title = name
+  render()
+  post({ type: 'laneName', lane: lane, name: name }).catch(function (err) { toast(err.message, 'critical') })
+}
+function endName(lane, isFocused) {
+  ui.naming = null
+  delete drafts['name-' + lane]
+  if (isFocused) ui.refocus = 'focus:title'
+  ui.refocusUntil = Date.now() + REFOCUS_WAIT_MS
+  ui.at = isFocused ? lane : ui.at
+  render()
+}
+document.addEventListener('dblclick', function (event) {
+  var el = event.target.closest && event.target.closest('h2.lane-title')
+  if (el && !ui.naming) startName(el)
+})
+document.addEventListener('keydown', function (event) {
+  // Not Enter: focus lands on a title when the lane above it goes, and a stray one has to do nothing there
+  if (event.key === 'F2' && event.target.matches && event.target.matches('h2.lane-title')) {
+    event.preventDefault()
+    startName(event.target)
+  } else if (event.key === 'Escape' && event.target.matches && event.target.matches('.lane-rename')) {
+    event.stopImmediatePropagation()
+    endName(ui.naming, true)
+  }
+})
+document.addEventListener('focusout', function (event) {
+  if (!isPainting && event.target.matches && event.target.matches('.lane-rename')) saveName(event.target)
+})
+
 document.addEventListener('submit', function (event) {
   var form = event.target.closest('[data-form]')
   if (!form) return
   event.preventDefault()
-  if (pending[keyOf(form)]) return
+  if (pending[pendingKey(form)]) return
   var kind = form.getAttribute('data-form')
   var act = readArgs(form)
   act.type = kind
@@ -998,6 +1241,7 @@ document.addEventListener('submit', function (event) {
     ui.refocus = stepOpenKey(act.name)
     return press(form.querySelector('[type="submit"]'), act)
   }
+  if (kind === 'laneName') return saveName(form.querySelector('input'))
   if (kind === 'laneTend') return submitTend(form, act)
   if (kind === 'work') return submitWork(form, act, event.submitter)
   if (kind === 'insWrite') return submitWrite(form, act)
@@ -1190,7 +1434,7 @@ function saveTone(form) {
   // Blank keeps what it starts from
   if (read('words')) input.words = read('words').split('\n').map(function (w) { return w.trim() }).filter(Boolean)
   var button = form.querySelector('[type="submit"]')
-  var key = keyOf(button)
+  var key = pendingKey(button)
   if (pending[key]) return
   pending[key] = true
   markPending(button)
@@ -1218,6 +1462,7 @@ function askTone(form, act) {
   var text = (drafts[ASK_KEY] || '').trim()
   if (!text) return form.querySelector('[data-keep="' + ASK_KEY + '"]').focus()
   act.text = text
+  act.draft = ASK_KEY
   press(form.querySelector('[type="submit"]'), act).then(function (ok) {
     if (!ok) return
     delete drafts[ASK_KEY]
@@ -1234,6 +1479,7 @@ function applyTone(form, act) {
   var picked = pickedTone(state.tones, ui.tonePick)
   act.text = text
   act.tone = picked.id
+  act.draft = TEXT_KEY
   act.stitch = ui.toneStitch
   press(form.querySelector('[type="submit"]'), act).then(function (ok) {
     if (!ok || (drafts[TEXT_KEY] || '').trim() !== text) return
@@ -1355,7 +1601,7 @@ page.addEventListener('dragend', function () {
 
 // Tabbing out of the add sheet closes it before focus lands on something the sheet covers
 document.addEventListener('focusin', function (event) {
-  if (!ui.ins || event.target.contains(page.querySelector('.ins-open')) || event.target.closest('.ins-open, .ins-plus')) return
+  if (!ui.ins || event.target.contains(page.querySelector('.ins-open')) || event.target.closest('.ins-open, .ins-plus, .toast')) return
   ui.ins = null
   render()
 })
@@ -1408,12 +1654,22 @@ document.addEventListener('change', function (event) {
     if (byKey) ui.refocus = 'keep:ins-more'
     render()
   }
+  if (kind === 'tendKind' && ui.tend) {
+    ui.tend = { lane: ui.tend.lane, kind: el.value }
+    render()
+  }
   if (kind === 'montagePick') post({ type: 'montagePick', key: el.value }).catch(function (err) { toast(err.message, 'critical') })
   if (kind === 'tonePick') {
     ui.tonePick = stored(TONE_PICK_KEY, el.value)
     render()
   }
   if (kind === 'toneFrom' && ui.tone) {
+    // What it hadn't changed from the old start follows the new one
+    var was = toneById(state.tones, ui.tone.from) || {}
+    var now = toneById(state.tones, el.value) || {}
+    var same = function (a, b) { return (a || []).slice().sort().join() === (b || []).slice().sort().join() }
+    if (same(ui.tone.allow, was.allow)) ui.tone.allow = (now.allow || []).slice()
+    if (!!ui.tone.stitch === !!was.stitch) ui.tone.stitch = !!now.stitch
     ui.tone.from = el.value
     render()
   }
@@ -1557,7 +1813,10 @@ document.addEventListener('keydown', function (event) {
 
 // In the add sheet's field: the arrows walk the picks, Enter adds the one lit, Escape cancels
 document.addEventListener('keydown', function (event) {
-  if (!ui.ins || !event.target.closest || !event.target.closest('.ins-open')) return
+  if (!ui.ins || !event.target.closest) return
+  // A press on a bare part of the sheet leaves focus on the page around it, and Escape still closes it from there
+  var isAround = event.key === 'Escape' && event.target.contains(page.querySelector('.ins-open'))
+  if (!isAround && !event.target.closest('.ins-open')) return
   // The toolkit menu's keys are its own, but for Escape while it's shut
   if (event.target.matches('.ins-more') && event.key !== 'Escape') return
   var picks = page.querySelectorAll('.ins-open .ins-sug')
@@ -1856,10 +2115,11 @@ window.addEventListener('popstate', function () {
   render()
 })
 
-// The "3m ago" on a montage keeps up without a repaint
+// The "3m ago" on a montage and on a lane keeps up without a repaint
 setInterval(function () {
   var chip = document.getElementById('montage-ago')
   if (chip) chip.textContent = ago(chip.getAttribute('data-at'))
+  document.querySelectorAll('[data-ago]').forEach(function (el) { el.textContent = ago(el.getAttribute('data-ago')) })
 }, 60000)
 
 poll()

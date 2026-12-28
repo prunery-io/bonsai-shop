@@ -2,10 +2,13 @@
 // and the bar's mark.
 
 import { changedPaths, dueList, lanesOf, lanesTouched, suggested, suggestsFor } from './lanes.mjs'
-import { stepFromMove } from './line.mjs'
-import { readKits, readLine, readWork, updateWork } from './state.mjs'
+import { isBoundary, mainSteps, stepFromMove } from './line.mjs'
+import { readKits, readLine, readPlace, readWork, updateWork } from './state.mjs'
+import { shortNames } from './folders.mjs'
+import { lookNow } from './place.mjs'
+import { findMove } from './ways.mjs'
 import { policyOf, rootOf, rulesOf } from './repo.mjs'
-import { passesNow } from './library.mjs'
+import { passesNow, ranSince } from './library.mjs'
 
 // The bar's mark: one ink that reads on a light or a dark bar, since the bar draws it as an image
 const MARK = 'ui/assets/glyph.svg'
@@ -49,6 +52,15 @@ export async function helpIcon($) {
 let asked = 0
 let answered = 0
 
+// The files the work has committed already, from where its checkout stood when the work got there. After a move of
+// the line's own, such as Commit, that round is over and they no longer count
+async function committed($, root) {
+  const from = (await readPlace($)).seen[root]?.head
+  if (!from || mainSteps(await readLine($)).some(s => !s.before && isBoundary(s) && s.state === 'done')) return []
+  const out = await $.process.run(['git', '--no-optional-locks', 'diff', '--name-only', '-z', from, 'HEAD'], { cwd: root })
+  return out.exitCode === 0 ? out.stdout.split('\0').filter(Boolean) : []
+}
+
 // The lanes of the files the work has changed, by their paths alone, read when a turn ends. Answers
 // whether git could say; outside a repo there's nothing to ask
 export async function refreshTouched($) {
@@ -59,7 +71,7 @@ export async function refreshTouched($) {
     const out = await $.process.run(['git', '--no-optional-locks', 'status', '--porcelain', '-z', '--untracked-files=all'], { cwd: root })
     // Git busy or failing isn't a clean tree: what the work had touched stands until git can say
     if (out.exitCode !== 0) return !isRepo
-    files = changedPaths(out.stdout)
+    files = [...new Set([...changedPaths(out.stdout), ...(await committed($, root))])]
   } catch {
     return !isRepo
   }
@@ -79,15 +91,10 @@ export async function workLanes($) {
   return (await readWork($)).touched
 }
 
-// The checks the work calls for, as steps, leaving out any the line already has. Read when the line
-// reaches Pick reviews, so they are what the finished work called for. The passes are the ones
-// the status line shows, so a pass already run stays off; the lanes' other suggestions, such as a
-// montage, come after them. With no person at the session nothing tracks passes, so the lanes
-// suggest those too
 // A pass no toolkit has a move for, run by its own command
 function passMove(passes, id) {
-  const i = passes ? passes.ids.indexOf(id) : -1
-  return i < 0 ? null : { label: `${id[0].toUpperCase()}${id.slice(1)} pass`, text: `/${passes.due[i]}` }
+  const name = passes?.names[id]
+  return name ? { label: `${id[0].toUpperCase()}${id.slice(1)} pass`, text: `/${name}` } : null
 }
 
 // The passes due for the work as it stands, each with why. The page offers them where they'd run
@@ -99,25 +106,40 @@ export async function dueHere($) {
   return dueList(passes?.ids || [], w.touched || [], w.suggests || {}, label)
 }
 
+// Lanes suggest these beside the reviews, and they're proof that the work holds up, not a look at it
+const NOT_REVIEWS = new Set(['montage', 'gates'])
+
 // A command without its plugin, so a /security of the person's own counts as the security pass that
 // shears would run
 const bare = text => String(text).trim().replace(/^\/[\w-]+:(?=\S+$)/, '/')
 
+// The checks the work calls for, as steps, and the ones left out, each with why. Read when the line reaches
+// Pick reviews. What git says changed decides it, and a pass stays off only when it's known to have run since
 export async function suggestedSteps($) {
   if (!(await refreshTouched($))) throw new Error("git couldn't say what changed")
   const w = await readWork($)
   const fromLanes = suggested(w.suggests, await workLanes($))
   const passes = await passesNow($)
-  const ids = passes ? [...passes.ids, ...fromLanes.filter(id => !passes.all.has(id))] : fromLanes
+  const ids = passes ? [...[...passes.all].filter(id => passes.ids.includes(id) || fromLanes.includes(id)), ...fromLanes.filter(id => !passes.all.has(id))] : fromLanes
   const kits = await readKits($)
+  const reasons = Object.fromEntries((await dueHere($).catch(() => [])).map(d => [d.id, d.why.replace(/^Due( · )?/, '')]))
   const have = new Set((await readLine($)).steps.filter(s => !s.piece && s.state !== 'skipped').map(s => bare(s.text)))
-  const out = []
+  const ran = passes ? ranSince((await lookNow($))?.mark) : new Set()
+  const steps = []
+  const left = shortNames((await readPlace($)).others ?? []).map(name => ({ label: `${name} folder`, why: 'the reviews run in one folder' }))
   for (const id of ids) {
-    const move = kits.map(k => k.moves.find(m => m.id === id)).find(Boolean) || passMove(passes, id)
-    if (!move || have.has(bare(move.text))) continue
-    have.add(bare(move.text))
-    const step = stepFromMove(move)
-    if (step) out.push(step)
+    const move = findMove(kits, id) || passMove(passes, id)
+    const label = move?.label || id
+    const isReview = !NOT_REVIEWS.has(id)
+    if (!isReview && (!move || have.has(bare(move.text)))) continue
+    else if (!move) left.push({ label, why: 'no toolkit here has it' })
+    else if (have.has(bare(move.text))) left.push({ label, why: 'already on the line' })
+    else if (ran.has(id)) left.push({ label, why: 'already run since the last change' })
+    else {
+      have.add(bare(move.text))
+      const step = stepFromMove(move)
+      if (step) steps.push({ ...step, isReview, why: reasons[id] || '' })
+    }
   }
-  return out
+  return { steps, left }
 }

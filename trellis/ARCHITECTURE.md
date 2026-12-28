@@ -12,20 +12,23 @@ One plugin in the bonsai shop's marketplace: the mod in `hooks/`, the app in `ui
 
 ### State
 
-Every value the mod keeps between events is an atom declared in `hooks/state.mjs` and read and written only through its functions. Each atom carries a shape tag (`line-5`, `view-9`, `work-4`). A plugin reload runs `register` again with module variables reset and atoms kept. A changed shape is how new code recognizes and migrates an old value.
+Every value the mod keeps between events is an atom declared in `hooks/state.mjs` and read and written only through its functions. Each atom carries a shape tag (`line-5`, `view-11`, `work-5`). A plugin reload runs `register` again with module variables reset and atoms kept. A changed shape is how new code recognizes and migrates an old value.
 
 | Atom | Holds |
 |---|---|
 | `line` | The session's work, its moves and checks, and its pieces |
 | `view` | Whether the app is open, the picked montage, the montage's motion, the last notice |
 | `work` | The lanes the work has touched, what each lane suggests, and the bar's mark |
+| `place` | The checkouts the work has been in, and the one the checks run in |
+| `doing`, `words`, `lanes` | What each job was last doing, the words between the pergola and its lanes, and the lanes on the pergola's bar |
+| `door`, `jobs` | Where the app's server listens, and long work as progress rows |
 | `kits`, `skills`, `steps`, `tones`, `montages` | What each page lists, refreshed from disk. Each skill carries its kind, lanes and role |
 
 Files that outlive a session live under `~/.claude/trellis/`. Modules named `*-files.mjs` own those files and are pure apart from the reads and writes, which keeps their logic testable without the engine.
 
 ### The Line
 
-`line.mjs` is pure: making a step, finding the current one, blanks, the montage motion option, and `dropStep`, which places a dragged step before another waiting one or at the end of a piece or the main line. A step dropped before one that has started since goes next after it. A step is a move or a check (`kind`). `checksOf` is derived, never stored: the rows between a move and the move before it in its group, where a group is a piece, the moves before the work, or the main line after it. A Fix made by `fixAndRecheck` carries `repairs` and doesn't start a group, which keeps it from waiting on the finding it fixes. `rowView` and `stepsView` word each row for the page, and `insertStep` puts a new step before a waiting one. `checks.mjs` drives it. A check's verdict comes from the `done` tool's `verdict` and `note`, or a clean end for a slash command, except the ones `callsDone` names (`/trellis:commit`, `/trellis:open-pr`): they go out with `--step`, and a turn that ends without `done` waits on `open`. `sendNext` pauses on `found` in front of a move whose checks hold a finding. Work started from the Work box waits in `pendingWork` while the moves marked `before` run. A step marked `own` holds words the person wrote, and only those change after they're added (`retext`); `partsOf` splits a prompt at its blanks for the page to mark what was filled in. Work ends through the `done` tool or a press, and each `turn.complete` advances to the next check, sending prompt checks as prompts and command checks as commands. A double click never finishes two checks, because a press made against an older line is dropped. A turn belongs to the running step unless it opens with something the person typed while the checks ran (`typed`), and that turn's id is kept as `theirs`. Its end never finishes a step.
+`line.mjs` is pure: making a step, finding the current one, blanks, the montage motion option, and `dropStep`, which places a dragged step before another waiting one or at the end of a piece or the main line. A step dropped before one that has started since goes next after it. A step is a move or a check (`kind`). `checksOf` is derived, never stored: the rows between a move and the move before it in its group, where a group is a piece, the moves before the work, or the main line after it. A Fix made by `fixAndRecheck` carries `repairs` and doesn't start a group, which keeps it from waiting on the finding it fixes. `rowView` and `stepsView` word each row for the page, and `insertStep` puts a new step before a waiting one. `checks.mjs` drives it. A check's verdict comes from the `done` tool's `verdict` and `note`, or a clean end for a slash command, except the ones `callsDone` names (`/trellis:commit`, `/trellis:open-pr`): they go out with `--step`. When the turn of a step that calls `done` ends without it, the step waits on `open` if Claude ended on a question or a commit step made no commit. Otherwise it's over, and its note says Claude never said how it went. `sendNext` pauses on `found` in front of a move whose checks hold a finding. Work started from the Work box waits in `pendingWork` while the moves marked `before` run. A step marked `own` holds words the person wrote, and only those change after they're added (`retext`); `partsOf` splits a prompt at its blanks for the page to mark what was filled in. Work ends through the `done` tool or a press, and each `turn.complete` advances to the next check, sending prompt checks as prompts and command checks as commands. A double click never finishes two checks, because a press made against an older line is dropped. A turn belongs to the running step unless it opens with something the person typed while the checks ran (`typed`), and that turn's id is kept as `theirs`. Its end never finishes a step.
 
 ### Pieces
 
@@ -50,7 +53,9 @@ type Budget = {
 
 ### Suggestions
 
-A Pick reviews check (`/trellis suggested`) is never sent. When `checks.mjs` reaches it, `work.mjs` takes the passes due from `passesNow` in `library.mjs`, then reads the lanes of the files git says changed and adds their other suggestions through each lane's `suggests` in lanes.json, or the repo's `.trellis.json`. A pass no toolkit has a move for runs by its own command. With no person at the session the lanes give the passes too. `expandSuggested` in `line.mjs` marks the placeholder done and puts the new checks after it, each marked with `from`. In review the first of them is held. `reset` drops every check with a `from`, and the next round suggests again.
+A Pick reviews check (`/trellis suggested`) is never sent. When `checks.mjs` reaches it, `work.mjs` reads the lanes of the files git says changed and takes what each lane `suggests` in lanes.json, or the repo's `.trellis.json`, plus the passes `library.mjs` has as due. A pass is left out only when `library.mjs` knows it ran since the last change, because what it has as due is lost on a reload. The step keeps what was left out and why. A pass no toolkit has a move for runs by its own command. With no person at the session the lanes give the passes too. `expandSuggested` in `line.mjs` marks the placeholder done and puts the new checks after it, each marked with `from`. In review the first of them is held. `reset` drops every check with a `from`, and the next round suggests again.
+
+Each step on the main line keeps a mark of how the code looked when it ended, from `lookNow` in `place.mjs`, which only asks git. When the code no longer matches, `lineUpAgain` in `line.mjs` puts housekeeping and the gates back in front of the next move.
 
 `skill-files.mjs` sorts skills into kinds, lanes and roles, first by the skill's own name and then by its description. A skill the words can't sort goes to Haiku in one batch from `toolkits.mjs`, off the clock. The answers are kept by a fingerprint of the description.
 
@@ -89,7 +94,7 @@ The mod posts each new state to `/api/state` and pages long-poll `/api/poll`. A 
 
 The hub takes only the presses in `PRESSES`, and only from the pergola. A press carries the line key it was made against. When two people press at once, or a page is behind, the lane drops the older press like it does on its own page.
 
-`hand` in `pergola.mjs` puts a note in front of Claude. A running turn takes it at its next step. An idle session gets a turn of its own only when the note can't wait, because that turn reads the whole context again. Anything else is held and goes in beside the next prompt. What a pergola or a lane is told (`prompts/pergola.md`, `prompts/lane.md`) goes in the same way, once, and again after a compaction. `words.mjs` holds the wording.
+`hand` in `pergola.mjs` puts a note in front of Claude. A running turn takes it beside its next tool result, or gets a turn for it once it's over. An idle session gets a turn of its own only when the note can't wait, because that turn reads the whole context again. Anything else is held and goes in beside the next prompt. What a pergola or a lane is told (`prompts/pergola.md`, `prompts/lane.md`) goes in the same way, once, and again after a compaction. `words.mjs` holds the wording.
 
 A lane's answer to a question or a strike starts a turn on the pergola. Without that, a lane that got a wrong strike would argue with nobody listening.
 
@@ -98,6 +103,12 @@ Notes and words wait on the board until the session they're for says it has them
 A strike needs no model to count it: the hub does. Strikes are left out of what the page draws, and `look` gives them to the pergola's Claude.
 
 A fresh lane is `claude --bg` in the old lane's folder, with its permission mode. `--bg` picks the session's id and prints the first eight characters. The pergola marks the lane as `starting` first, then tells the hub to `expect` those characters, and the hub gives that session the old lane's place when it joins. A session with nobody at it asks the hub if it's `expected` before joining, which keeps `claude -p` scripts off the page. After a third strike this happens by itself, once per job.
+
+`doing.mjs` listens to each step of the session and its piece agents, and keeps what each one is doing, in the words Claude gave the tool call. A look at a file never replaces a label that says more. It's saved with the session, so a reload doesn't blank a row. A lane sends that with its line, so showing it costs no model call. With `sumUp` on, Haiku writes that row from the agent's latest words instead, once a minute at most for each job. The card gives each job one row, and nothing an agent says can change its height. Of what an agent writes, only what `saidIn` makes of it goes up: one short status and up to five short points for each update. The rest stays in the session. A push adds one of its own: `shipped.mjs` asks git for the commit and sends up its subject and bullets. `moods.mjs` marks each one as a checkpoint, good news, a snag or none of them from its words, with no model call. The page's marks filter that list, and `app.js` keeps what's picked in the browser.
+
+The win isn't fixed. `followWin` in `pergola.mjs` sends Haiku the talk, cut to what the person said and the last answer before each, with the win so far. It answers who really decides, what they'd call won, and whether the work is on it. It runs once for each message from the person, never for a turn, and `followWin` in the plugin's settings turns it off. A lane's own `Win:` line only stands until the person's words have been read. A session taken on in the middle of a turn hears `prompts/lane.md` beside its next tool result.
+
+A name the person gives a lane is kept on the board as `name`, over whatever its session calls itself, and a fresh lane carries it on.
 
 `laneParts` in `page-checks.js` draws a lane's line with the Work page's own rows, add sheet and presses. Everything inside a card belongs to its `data-lane`. `app.js` sends a press from there to that lane, and `ui.at` keeps what's open to one lane at a time.
 
@@ -129,8 +140,8 @@ The outputs are built by the Chrome or Edge already installed:
 
 | Suite | Covers |
 |---|---|
-| `tests/*.test.mjs` under `node --test` | The pure modules, the pages rendered to HTML, the server, lanes, montage files and tones |
-| `tests/trellis.test.ts` under `claude plugin test` | The mod end to end against stubbed engine events: the line, pieces, montages, steps and tones |
+| `tests/*.test.mjs` under `node --test` | The pure modules, the pages rendered to HTML and in a real browser, the servers, real git checkouts, lanes, montage files and tones |
+| `tests/*.test.ts` under `claude plugin test` | The mod end to end against stubbed engine events: the line, pieces, where the work is, montages, steps, toolkits, tones and the pergola |
 
 `npm run app` serves the pages on a sample session from `scripts/app.mjs`, which plays the mod's part, for checking the UI in a browser.
 
@@ -144,7 +155,11 @@ The outputs are built by the Chrome or Edge already installed:
 | `pergola.mjs`, `sidebar.mjs` | The pergola and its lanes, the words between them, and their place in Desktop's sidebar |
 | `words.mjs`, `handoff.mjs` | What a note, a handoff and a fresh lane's first prompt say, and saving a handoff |
 | `hub/` | The process that carries lines and presses between sessions |
+| `doing.mjs`, `command-words.mjs` | What a session and its pieces are doing and last said, and the words for a command Claude ran without describing it |
+| `moods.mjs`, `shipped.mjs` | The mark beside an update, and what a push sends up |
 | `state.mjs` | Every atom |
+| `keep.mjs` | A session's line on disk, so a resumed session has it back |
+| `place.mjs`, `folders.mjs` | Which checkout the work is in, and which folders a shell command works in |
 | `line.mjs`, `checks.mjs` | The line, moves and their checks, and how it advances |
 | `attach.mjs` | Posting a montage to its pull request, through `gh` or `glab` |
 | `summary.mjs` | The words for where the line stands, on the bar and the Work page |
@@ -166,4 +181,4 @@ The outputs are built by the Chrome or Edge already installed:
 | `headless.mjs` | Running a page in the installed browser and reading its answer back |
 | `jobs.mjs` | Long work as progress rows |
 
-`library.mjs` and `library-match.mjs` read `library/skills.json` and rank the tools a session has for the work at hand: only a tool the person's last prompt or an edited file calls for is ranked, and the lanes the work touched add one to break ties. Entries marked `pass` are kept apart: a pass is due once an edit calls for it, by its files or by a lane of the file whose `suggests` names it (`passesForLanes`), all due passes show uncapped, and `takePasses` takes them off when a prompt runs them by command or with "trellis passes". Edits made after a prompt that ran passes call for no pass. `takePasses` runs on the `prompt.submit` path, behind a cheap check for a `/` or the word trellis, because the list it returns rides on that prompt as context; it is the only time the library adds to Claude's context. The bar's Run passes button sends `passesPrompt` for every pass due. The status line shows the passes and picks once, clears when none are left, and shows nothing while `suggestOn` is false (`TRELLIS_SUGGEST`, then `~/.claude/trellis/prefs.json`). Other matching runs only in interactive sessions and after the prompt or edit has gone through, off the hook's path. Results go to the bar, the status line, `/trellis` and a `library` toolkit, which is never written back.
+`library.mjs` and `library-match.mjs` read `library/skills.json` and rank the tools a session has for the work at hand: only a tool the person's last prompt or an edited file calls for is ranked, and the lanes the work touched add one to break ties. Entries marked `pass` are kept apart: a pass is due once an edit calls for it, by its files or by a lane of the file whose `suggests` names it (`passesForLanes`), all due passes show uncapped, and `takePasses` takes them off when a prompt runs them by command or with "trellis passes". Edits made after a prompt that ran passes call for no pass. `takePasses` runs on the `prompt.submit` path, behind a cheap check for a `/` or the word trellis, because the list it returns rides on that prompt as context; it is the only time the library adds to Claude's context. The bar's Run passes button sends `passesAsk` for every pass due, which names the skill each step is given to. The engine doesn't tell a plugin of its own prompts, so `sendText` takes off the passes a prompt of Trellis's runs. The status line shows the passes and picks once, clears when none are left, and shows nothing while `suggestOn` is false (`TRELLIS_SUGGEST`, then `~/.claude/trellis/prefs.json`). Other matching runs only in interactive sessions and after the prompt or edit has gone through, off the hook's path. Results go to the bar, the status line, `/trellis` and a `library` toolkit, which is never written back.

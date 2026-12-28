@@ -15,6 +15,8 @@ export const slug = value =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'kit'
+// The toolkit Trellis makes from its library, which has no file
+export const LIBRARY = 'library'
 // Where Trellis keeps its files, under the home folder or a repo
 export const TRELLIS_DIR = '.claude/trellis'
 
@@ -35,6 +37,11 @@ export function switchOf(value) {
 // An absolute path on either system: /x, \\server\x, C:\x or C:/x
 export const isAbsolute = path => /^([a-zA-Z]:[\\/]|[\\/])/.test(path)
 export const baseName = path => path.split(/[\\/]/).filter(Boolean).pop() || path
+// Desktop warms a session up in a folder of its own before anybody asks for one, then moves it to theirs
+export const isSpare = root => /[\\/]spares[\\/]spare-[^\\/]+[\\/]*$/.test(root)
+// A folder the app made up, whose name means nothing to a person: a spare's, or the dated one Desktop
+// gives a session with no folder
+export const isMadeUp = root => isSpare(root) || /[\\/]scratch-workspaces[\\/]/.test(root)
 async function dirs($) {
   const home = await homeOf($)
   const root = await $.session.root()
@@ -75,8 +82,16 @@ const normalizeMove = (raw, n) => {
     wants: (Array.isArray(raw.wants) ? raw.wants : []).map(w => clean(w, 32)).filter(Boolean),
   }
 }
+const freeId = (id, taken) => {
+  let free = id
+  for (let i = 2; taken.has(free); i++) free = `${id}-${i}`
+  return free
+}
 const normalizeKit = (raw, source, file) => {
   const moves = (Array.isArray(raw?.moves) ? raw.moves : []).map((m, n) => normalizeMove(m, n)).filter(m => Boolean(m))
+  // A press names a move by its id, so two never share one: the first keeps it
+  const taken = new Set()
+  for (const m of moves) taken.add((m.id = freeId(m.id, taken)))
   // The id names the file a share writes, so it is slugged whatever the file says
   const id = slug(String(raw?.id || raw?.label || ''))
   if (!id) return null
@@ -89,7 +104,7 @@ const normalizeKit = (raw, source, file) => {
     file,
     moves,
     groups: (Array.isArray(raw.groups) ? raw.groups : []).map(g => clean(g, 24)).filter(Boolean),
-    checks: (Array.isArray(raw.checks) ? raw.checks : []).map(String).filter(c => ids.has(c)),
+    checks: (Array.isArray(raw.checks) ? raw.checks : []).map(c => clean(c, 32)).filter(c => ids.has(c)),
   }
 }
 // A toolkit from its JSON
@@ -135,9 +150,22 @@ export async function loadKits($) {
 export async function saveKit($, kit) {
   await $.fs.write(kit.file, `${JSON.stringify(kitFile(kit), null, 2)}\n`)
 }
+// A toolkit as its file has it now, so a change made by hand or in another session is built on, never undone
+export async function freshKit($, kit) {
+  let raw
+  try {
+    raw = JSON.parse(await $.fs.read(kit.file))
+  } catch {
+    throw new Error(`${baseName(kit.file)} is gone or isn't valid JSON, so it was left as it is`)
+  }
+  return normalizeKit(raw, kit.source, kit.file)
+}
 export async function newKit($, label, source = 'mine') {
   const where = await dirs($)
   const id = slug(label)
+  // The nearest toolkit with an id wins, so an empty one by the same name would hide the one that's there
+  const same = id === LIBRARY || (await loadKits($)).some(k => k.id === id)
+  if (same) throw new Error(`There's already a toolkit called ${clean(label, 32)}. Pick another name`)
   const kit = { id, label: clean(label, 32), about: '', source, file: `${where[source]}/${id}.json`, moves: [], checks: [] }
   if (await $.fs.exists(kit.file)) throw new Error(`There's already a toolkit file called ${id}.json. Pick another name`)
   await saveKit($, kit)
@@ -159,10 +187,7 @@ export const addMove = (kit, raw) => {
     n,
   )
   if (!move) return kit
-  const taken = new Set(kit.moves.map(m => m.id))
-  let id = move.id
-  for (let i = 2; taken.has(id); i++) id = `${move.id}-${i}`
-  return { ...kit, moves: [...kit.moves, { ...move, id }] }
+  return { ...kit, moves: [...kit.moves, { ...move, id: freeId(move.id, new Set(kit.moves.map(m => m.id))) }] }
 }
 export const dropMove = (kit, id) => ({
   ...kit,

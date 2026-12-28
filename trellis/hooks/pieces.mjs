@@ -7,13 +7,14 @@
 // added to a piece while it runs still gets run.
 
 import {
-  DONE_TOOL, FINISHED, PIECES_MAX, STEPS_MAX, filled, findingsOf, isBoundary, isMontage, kindOf, makePiece, makeStep, noteOf, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
+  DONE_TOOL, FINISHED, TOO_LONG, endOf, isSettled, isTooLong, reset, movedOn, PIECES_MAX, STEPS_MAX, filled, findingsOf, isBoundary, isMontage, kindOf, mainSteps, makePiece, makeStep, movesAhead, noteOf, passMovesAhead, patchPiece, patchStep, pieceSteps, resolved, pieceOfAgent,
 } from './line.mjs'
 import { passLimit, pauseAtLimit } from './limits.mjs'
 import { readLine, updateLine } from './state.mjs'
 import { lanesFromWords, rulesOf } from './repo.mjs'
 import { routeText } from './steps.mjs'
 import { kick, limitAhead, motionFor } from './checks.mjs'
+import { pieceWords } from './place.mjs'
 import { afterMontage, endMotion } from './montage.mjs'
 import { labelOf } from './lanes.mjs'
 
@@ -23,11 +24,10 @@ const REPORT_MAX = 2000
 export const SPLIT_TOOL = {
   name: 'split',
   description: [
-    `Splits the work the person asked for into 2 to ${PIECES_MAX} pieces that run at the same time as background agents, each followed by its own checks.`,
-    'Use it when the ask is several separate changes ("do A, B and C") in different parts of the code, before doing any of them.',
-    'Give each piece a short label, the full prompt its agent works from, and its lanes: pieces sharing a lane run one after another.',
-    'checks are the ones that piece alone needs (a /command or plain words); checks for the whole change stay on the main line.',
-    'After splitting, end your turn in one line. Trellis starts the pieces when the turn ends; don\'t do their work yourself.',
+    `Splits the work into 2 to ${PIECES_MAX} pieces that background agents run at once.`,
+    'For several separate changes in different parts of the code, before starting any.',
+    "Each piece gets a label, its agent's full prompt, its lanes (pieces sharing one take turns) and any checks only it needs, as a /command or plain words.",
+    "Then end your turn. The pieces start by themselves, so don't do their work.",
   ].join(' '),
   inputSchema: {
     type: 'object',
@@ -84,10 +84,12 @@ export const PIECE_ADDED = ' added'
 // The phase and the count are checked inside the update, so two presses at once can't both take
 // the last place or the same letter
 export async function addPiece($, raw) {
+  if (isTooLong(raw.text)) return TOO_LONG
   const piece = makePiece({ ...raw, own: true, lanes: await lanesFromWords($, (raw.lanes || []).join(' ')) })
   if (!piece) return 'A piece needs to say what it does'
   let said = ''
-  await updateLine($, l => {
+  await updateLine($, was => {
+    const l = was.phase === 'done' && !was.pieces.some(p => p.state === 'next') ? reset(was) : was
     if (l.phase === 'checks') {
       said = 'The checks are running. Add pieces once they finish'
       return l
@@ -99,6 +101,7 @@ export async function addPiece($, raw) {
     said = `Piece ${LETTERS[l.pieces.length]}${PIECE_ADDED}`
     return { ...l, pieces: [...l.pieces, piece] }
   })
+  kick($)
   return said
 }
 
@@ -110,6 +113,8 @@ export async function splitTool($, input) {
   const line = await readLine($)
   if (line.phase === 'checks') return 'Checks are running on this session. Split once they finish'
   if (line.forking) return 'Pieces are already running'
+  const ahead = line.phase === 'work' ? movesAhead(line) : []
+  if (ahead.length) return `Nothing was split. The person lined these up to run before the work, so do them first and call ${DONE_TOOL} with each one's step: ${ahead.map(s => `${s.label} (step "${s.id}")`).join('; ')}`
   const lined = line.pieces.filter(p => p.own && p.state === 'next')
   if (lined.length) return `The person already lined up ${lined.map(p => `${letterOf(line, p.id)}. ${p.label}`).join('; ')}. A split would replace that, so nothing was split. Do this work without splitting it.`
   const pieces = []
@@ -118,6 +123,7 @@ export async function splitTool($, input) {
     const lanes = await lanesFromWords($, (Array.isArray(p.lanes) ? p.lanes : []).join(' '))
     const piece = makePiece({ label: p.label, text: p.prompt, lanes })
     if (!piece) return `Piece "${p.label || '?'}" needs a prompt`
+    if (isTooLong(p.prompt)) return `Nothing was split. Piece "${p.label}": ${TOO_LONG}`
     pieces.push(piece)
     for (const text of p.checks || []) {
       const step = makeStep({ text, piece: piece.id })
@@ -136,7 +142,8 @@ export async function splitTool($, input) {
     pieces,
     forking: true,
     merge: null,
-    steps: [...kept.map(s => ({ ...s, state: 'next', ended: false, turnId: null })), ...steps],
+    // A move made before the work stays done: the branch is already there
+    steps: [...kept.map(s => (s.before ? s : { ...s, state: 'next', ended: false, turnId: null, verdict: null })), ...steps],
   }))
   const r = await rulesOf($)
   return [
@@ -152,16 +159,18 @@ async function promptFor($, line, piece) {
   const r = await rulesOf($)
   const others = line.pieces.filter(p => p.id !== piece.id).map(p => `${letterOf(line, p.id)}. ${p.label}`)
   const lanes = piece.lanes.map(id => labelOf(r, id)).join(', ')
+  const made = mainSteps(line).filter(s => s.before && isSettled(s)).map(s => `- ${s.label}${s.verdict?.note ? `: ${s.verdict.note}` : ''}`)
   return [
     `Trellis piece ${letterOf(line, piece.id)}: ${piece.label}`,
     '',
     piece.text,
     '',
     `You are one piece of a larger change. Other pieces run at the same time in the same working tree${others.length ? ` (${others.join('; ')})` : ''}.`,
+    made.length ? `These ran before the work:\n${made.join('\n')}\nWhen one made a worktree or a folder for the work, do yours there.` : '',
     lanes ? `Stay in your lanes (${lanes}) and leave other files to the other pieces.` : 'Leave files outside your piece to the other pieces.',
     "Never revert a change you didn't make, and don't commit or push.",
     `When the work is finished, call ${DONE_TOOL} with piece "${piece.id}". Its answer says what to do next: a check to run, a stop, or that you're done.`,
-  ].join('\n')
+  ].filter((part, i) => part || i < 4).join('\n')
 }
 
 async function spawn($, id, extra = '') {
@@ -228,17 +237,17 @@ async function nextFor($, id) {
   const found = isBoundary(step) ? findingsOf(line, step.id) : []
   if (found.length && !piece.go) {
     const report = `${found[0].label} found ${found[0].verdict.note || 'a problem'}. ${step.label} waits for you.`
-    await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', go: false, report }))
+    await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', isEnding: true, go: false, report }))
     return STOP
   }
   if ((step.hold && !piece.go) || !filled(step)) {
-    await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', go: false }))
+    await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', isEnding: true, go: false }))
     return STOP
   }
   // The pieces draw on the same limit at the same time, so a check has to fit alongside theirs
   const over = piece.go ? null : await limitAhead($, line, step.label, line.pieces.filter(p => p.state === 'run').length)
   if (over) {
-    await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', go: false, limit: over }))
+    await updateLine($, l => patchPiece(l, id, { item: null, state: 'held', isEnding: true, go: false, limit: over }))
     return STOP_AT_LIMIT
   }
   // Gone ahead past a finding: it stays on its check, marked as run anyway
@@ -246,7 +255,7 @@ async function nextFor($, id) {
   await updateLine($, l => patchPiece(patchStep({ ...l, steps: l.steps.map(x => (waved.has(x.id) ? { ...x, verdict: { ...x.verdict, anyway: true } } : x)) }, step.id, { state: 'run', sentAt: Date.now() }), id, { item: step.id, go: false }))
   await motionFor($, step)
   const verdict = kindOf(step) === 'check' ? ', with verdict "pass" when it came back clean or you fixed what it found, or "found" and one line in note on what is still wrong' : ', with verdict "found" and the reason in note if it did not go through,'
-  return `Next check for this piece: ${await instructionOf($, step)}\nCall ${DONE_TOOL} with piece "${id}"${verdict} when it's finished.`
+  return `Next check for this piece: ${await instructionOf($, step)}\n${await pieceWords($, piece.agentId)}\nCall ${DONE_TOOL} with piece "${id}"${verdict} when it's finished.`
 }
 
 // The done tool, called by a piece agent: closes what it was on and answers what's next
@@ -256,13 +265,13 @@ export async function pieceDone($, piece, said = {}) {
   // A move that didn't happen holds the piece in front of it, before anything after it runs as if it had
   if (step && kindOf(step) === 'move' && said.verdict === 'found') {
     const report = `${step.label} didn't go through${noteOf(said) ? `: ${noteOf(said)}` : ''}`
-    await updateLine($, l => patchPiece(patchStep(l, step.id, { state: 'next' }), piece.id, { item: null, state: 'held', go: false, report }))
+    await updateLine($, l => patchPiece(patchStep(l, step.id, { state: 'next' }), piece.id, { item: null, state: 'held', isEnding: true, go: false, report }))
     return STOP
   }
   if (step) {
     // A check's verdict, or a pass when the agent said nothing either way
-    const verdict = kindOf(step) === 'check' ? { found: said.verdict === 'found', note: noteOf(said), anyway: false } : null
-    await updateLine($, l => patchStep(l, step.id, { state: 'done', verdict }))
+    const verdict = kindOf(step) === 'check' ? { found: said.verdict === 'found', note: noteOf(said), anyway: false } : movedOn(said, noteOf(said))
+    await updateLine($, l => patchStep(l, step.id, { state: endOf(verdict), verdict }))
     if (isMontage(step)) await afterMontage($, step)
   }
   return nextFor($, piece.id)
@@ -275,18 +284,24 @@ export async function pieceEnded($, e) {
   if (!piece) return false
   const report = String(e.answer || '').trim().slice(0, REPORT_MAX)
   let stopped = null
+  let isResuming = false
   await updateLine($, l => {
     stopped = null
+    isResuming = false
     const p = l.pieces.find(x => x.id === piece.id)
     if (!p) return l
     if (p.finished) return patchPiece(l, p.id, { state: 'done', item: null, report })
-    if (p.state === 'held') return patchPiece(l, p.id, { report })
+    if (p.state === 'held') {
+      isResuming = !!p.isResuming
+      return patchPiece(l, p.id, { report, isEnding: false, isResuming: false })
+    }
     // Stopped short: what it was on goes back to next, so a retry picks it up
     const back = p.item && p.item !== 'work' ? patchStep(l, p.item, { state: 'next' }) : l
     stopped = p.item && p.item !== 'work' ? l.steps.find(s => s.id === p.item) : null
     return patchPiece(back, p.id, { state: 'failed', report, error: e.reason === 'aborted' ? 'Stopped' : "Ended before it called done" })
   })
   if (stopped) await endMotion($, stopped)
+  if (isResuming) await goPieces($, piece.id)
   return true
 }
 
@@ -301,7 +316,10 @@ async function carryOn($, id) {
     sent = null
   }
   // An agent that can't be reached starts again, told the tree already holds its work
-  if (!sent?.isDelivered) await spawn($, id, `\n\nAn earlier run of this piece already did part of it; its changes are in the tree. Check them first, then: ${text}`)
+  if (!sent?.isDelivered) {
+    await updateLine($, l => ({ ...l, steps: l.steps.map(s => (s.piece === id && s.state === 'run' ? { ...s, state: 'next', hold: false } : s)) }))
+    await spawn($, id, '\n\nAn earlier run of this piece already did part of it; its changes are in the tree. Check them first.')
+  }
 }
 
 async function retry($, id, piece) {
@@ -321,6 +339,8 @@ export async function goPieces($, id = null) {
       ...passLimit(l, stopped?.limit),
       pieces: l.pieces.map(p => {
         if (id && p.id !== id) return p
+        // Its agent is still writing where it stands. It carries on once that turn is over
+        if (p.state === 'held' && p.isEnding) return { ...p, isResuming: true }
         if (p.state === 'held') {
           claimed.push({ ...p })
           return { ...p, state: 'run', go: true, limit: null }
@@ -343,6 +363,11 @@ export async function goPieces($, id = null) {
 }
 
 export async function piecePress($, a) {
+  const done = await piecePressed($, a)
+  kick($)
+  return done
+}
+async function piecePressed($, a) {
   switch (a.type) {
     case 'pieceRemove':
       return updateLine($, l => {
@@ -366,6 +391,9 @@ export async function piecePress($, a) {
 // A running piece whose agent the session no longer has, as after a restart, fails with a reason,
 // so Retry can pick it up instead of the line waiting on it forever
 export async function orphanedPieces($) {
+  // The pieces are out, so a move still waiting ahead of them would never run
+  await updateLine($, l => (l.forking && movesAhead(l).length ? passMovesAhead(l) : l))
+  await updateLine($, l => (l.pieces.some(p => p.isEnding) ? { ...l, pieces: l.pieces.map(p => ({ ...p, isEnding: false, isResuming: false })) } : l))
   const line = await readLine($)
   if (!line.pieces.some(p => p.state === 'run')) return
   let live
@@ -377,6 +405,7 @@ export async function orphanedPieces($) {
   await updateLine($, l => ({
     ...l,
     pieces: l.pieces.map(p => (p.state === 'run' && (!p.agentId || !live.has(p.agentId)) ? { ...p, state: 'failed', error: 'Its agent stopped with the session' } : p)),
+    steps: l.steps.map(s => (s.piece && s.state === 'run' && l.pieces.some(p => p.id === s.piece && p.state === 'run' && (!p.agentId || !live.has(p.agentId))) ? { ...s, state: 'next' } : s)),
   }))
 }
 
@@ -401,6 +430,7 @@ export async function piecesSlice($, line) {
       lanes: p.lanes.map(id => labelOf(r, id)).join(', '),
       state: p.state,
       status,
+      isLast: p.finished,
       hold: p.hold,
       report: p.limit ? [p.limit.why, p.report].filter(Boolean).join('. ') : p.report,
       error: p.error,

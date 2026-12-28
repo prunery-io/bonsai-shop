@@ -22,11 +22,11 @@ npm run app    # Only when you changed the UI: open the printed URL and use what
 
 ### Rules
 
-- **Plain `.mjs`.** TypeScript only where a tool requires it (`tests/trellis.test.ts`, `types/index.d.ts`). No build step, and no new dependencies.
+- **Plain `.mjs`.** TypeScript only where a tool requires it (`tests/*.test.ts`, `types/index.d.ts`). No build step, and no new dependencies.
 - **`hooks/` reaches the outside only through `$`.** No Node imports there. Anything Node does lives in `ui/` (`server.mjs`, `encode.mjs`, `mp4.mjs`) and `hub/`.
 - **Older sessions talk to a newer hub.** Add to what `hub/server.mjs` takes, and keep what's there working. Bump the version in `plugin.json` when `hub/` changes, or the running hub keeps its old code.
 - **State goes through `hooks/state.mjs`.** When you change what an atom holds, bump its shape tag and handle the old value.
-- **Pure logic goes in modules with no engine calls** (`line.mjs`, `lanes.mjs`, `*-files.mjs`) and gets tested under `node --test`. Engine behavior is tested in `tests/trellis.test.ts`.
+- **Pure logic goes in modules with no engine calls** (`line.mjs`, `lanes.mjs`, `folders.mjs`, `words.mjs`, `moods.mjs`, `*-files.mjs`) and gets tested under `node --test`. Engine behavior is tested in `tests/*.test.ts`.
 - **The page policy forbids inline scripts and style attributes.** Put data-driven geometry in a `data-` attribute and apply it in `app.js` after the paint.
 - **A page is a function from state to HTML.** Escape everything that came from the session with `esc`. Give every control a name in words, and keep controls in fixed places across states.
 - **This is shared code.** Every comment, string and doc is properly cased. No em or en dashes. Comments say what the code does and why, never what changed.

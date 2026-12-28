@@ -7,10 +7,12 @@ A toolkit is a named set of moves and checks you use often enough to want one pr
 
 | Toolkit | For | What's in it |
 |---|---|---|
-| Code | Passes, gates, review and proof for any repo | The five review passes, a tone pass, run the gates, code review, QA checklist, PR status, montage and explain, plus the moves: simplify, fix, new branch, new worktree, sync, commit, push and open PR |
-| Docs | Keeping the docs in line with the code | Refresh docs from the diff, check docs match the code, tone pass |
-| Plan | Shaping the work before starting it | Plan it, premortem, ticket check |
-| Research | Reading before you build | Look into, compare, map the repo |
+| Code | Passes, gates, review and proof for any repo | The five review passes, pick reviews, a tone pass, run the gates, code review, QA checklist, pipeline, PR status, montage and explain, plus the moves: simplify, fix, new branch, new worktree, sync, commit, push, open PR and hand off |
+| Docs | Keeping the docs in line with the code | Refresh docs from the diff, check docs match the code, tone pass, hand off |
+| Plan | Shaping the work before starting it | Plan it, premortem, ticket check, hand off |
+| Research | Reading before you build | Look into, compare, map the repo, hand off |
+
+With Shears installed there's one more at the end, **Library**. Trellis fills it with every pass it knows, the ones your work calls for first. You can run what's in it, but there's nothing to change.
 
 <!-- kicker: One toolkit -->
 ## Looking at a Toolkit
@@ -25,7 +27,7 @@ Each row has three controls:
 - **Default** A starred row is part of the toolkit's starter set. Press it to add or drop that row.
 - **Trash** Removes it from the toolkit.
 
-**Add defaults** on the Work tab lines up the starter set of the toolkit you picked here, or the first one when you haven't picked.
+**Add defaults** on the Work tab lines up the starter set of the toolkit you picked here, or the first one that has a starter set when you haven't picked.
 
 The field at the bottom adds a check: a `/command`, or a prompt with `{blanks}` in it. To make it a move, set its `kind` in [the toolkit's file](#the-toolkit-file).
 
@@ -45,7 +47,7 @@ Where a toolkit's file lives decides who has it. When two toolkits share an id, 
 <!-- kicker: Everything you have -->
 ## Skills and Commands
 
-Below the toolkit is every skill and slash command in your session, sorted into groups like **Passes and reviews**, **Tests and QA**, **Build and ship** and **Writing and voice**. When three or more come from the same plugin, they fold under the plugin's name.
+Below the toolkit is every skill and slash command in your session, sorted into groups like **Passes and reviews**, **Tests and QA**, **Build and ship** and **Writing and voice**. When three or more in a group come from the same plugin, they fold under the plugin's name.
 
 ![Skills and commands, filtered to All, with the Passes and reviews group open](../assets/trellis/skills@2x.png)
 
@@ -60,10 +62,10 @@ Trellis sorts a skill by its name and description. Anything the words can't plac
 
 ![The Create card, with New toolkit and New skill](../assets/trellis/create@2x.png)
 
-- **New toolkit** Name it and press **Create toolkit**. It lands on your Personal shelf, empty and ready to fill.
+- **New toolkit** Name it and press **Create toolkit**. It lands on your Personal shelf, empty and ready to fill. A name that's already taken is turned away, since an empty toolkit would hide the one you have.
 - **New skill** Write `name: what it should do` and press **Create skill**. Claude writes the skill, using your existing skills as the pattern, and adds it to the picked toolkit.
 
-You can also ask from the prompt: `/trellis tag code-review Code` adds a skill to a toolkit, and `/trellis skill <name>: <what it does>` drafts a new one.
+You can also ask from the prompt: `/trellis tag code-review Code` adds a skill to a toolkit, making the toolkit if there isn't one, and `/trellis skill <name>: <what it does>` drafts a new one.
 
 <!-- kicker: By hand -->
 ## The Toolkit File
@@ -98,6 +100,6 @@ On each entry:
 | `icon` | The icon it wears, by name or as one emoji. Leave it out and a check wears its number |
 | `pause` | `true` puts it in the queue with **Pause before** already on |
 
-The steps Trellis ships already have icons. For your own, `icon` takes an emoji like `"🧪"` or one of these names: `accessibility`, `security`, `acceptance`, `durability`, `housekeeping`, `gates`, `tone`, `qa`, `explain`, `book`, `film`, `search`, `flag`, `star`, `file`, `note`, `image`, `ticket`, `branch`, `commit`, `share`, `broom`, `pencil`.
+The steps Trellis ships already have icons. For your own, `icon` takes an emoji like `"🧪"` or one of these names: `accessibility`, `security`, `acceptance`, `durability`, `housekeeping`, `gates`, `tone`, `qa`, `explain`, `book`, `film`, `search`, `flag`, `star`, `file`, `note`, `image`, `ticket`, `branch`, `commit`, `share`, `refresh`, `broom`, `pencil`.
 
 On the toolkit itself, `checks` lists the ids **Add defaults** lines up, and `groups` sets the order of the headings.

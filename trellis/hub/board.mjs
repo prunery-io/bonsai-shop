@@ -4,7 +4,7 @@
 import { NOTE_MAX, STRIKES } from '../hooks/words.mjs'
 
 export const LANES_MAX = 4
-const UNNAMED = 'New session'
+export const UNNAMED = 'New session'
 const PLACES = new Set(['desktop', 'terminal', 'background'])
 
 // The presses the pergola can make on a lane. They're the ones a person has on that lane's own Work
@@ -84,8 +84,17 @@ export const laneOf = (board, id) => board.lanes.find(l => l.id === id) ?? null
 // A session came back or changed its name. A place it already had is kept
 export function refresh(board, info) {
   const lane = laneOf(board, info.id)
-  if (lane) Object.assign(lane, over(lane, info))
+  // A name the person gave it stays, whatever its session is called
+  if (lane) Object.assign(lane, over(lane, info), lane.name ? { title: lane.name } : {})
   if (board.pergola?.id === info.id) Object.assign(board.pergola, over(board.pergola, info))
+}
+
+// The person's own name for a lane, or with none its session's own again
+export function rename(board, id, name, own = '') {
+  const lane = laneOf(board, id)
+  if (!lane) throw new Refused('That lane is gone', 404)
+  lane.name = clip(name, 120)
+  lane.title = lane.name || own || lane.title
 }
 
 // Makes this session the pergola and hands back the one it took over from. Its lanes stay as they are.
@@ -94,6 +103,8 @@ export function raise(board, info) {
   if (board.pergola?.id === info.id) return null
   const was = board.pergola
   board.lanes = board.lanes.filter(l => l.id !== info.id)
+  // Anything still waiting for it was for the place it had before, such as being told it was let go
+  forget(board, info.id)
   board.pergola = { ...about(info), home: null }
   // What the lanes said while nobody led them goes to whoever does now, but for a start already under way
   if (was) for (const { sent, ...m } of board.outbox?.[was.id] ?? []) if (!(sent && m.type === 'fresh')) sendLater(board, info.id, m)
@@ -140,7 +151,7 @@ export function laneNamed(board, name) {
 export function tend(lane, kind, later = false) {
   if (!TENDS.has(kind)) throw new Refused(`There's no ${clip(kind, 40)}`)
   if (kind === 'clear') {
-    if (!lane.strikes) throw new Refused(`${lane.title} has no strikes`, 409)
+    if (!lane.strikes) throw new Refused(`${lane.title || UNNAMED} has no strikes`, 409)
     lane.strikes--
     lane.leaving = null
     lane.handoff = null
@@ -148,7 +159,7 @@ export function tend(lane, kind, later = false) {
   }
   // It disputed its last strike and the pergola looked and stands by it
   if (lane.leaving === 'strikes' && kind === 'handoff') return { strikes: lane.strikes, isLast: false }
-  if (lane.leaving === 'strikes') throw new Refused(`${lane.title} is already handing off`, 409)
+  if (lane.leaving === 'strikes') throw new Refused(`${lane.title || UNNAMED} is already handing off`, 409)
   if (kind === 'strike') lane.strikes = (lane.strikes ?? 0) + 1
   // Work it's sent back to is no longer handed off. A note that waits doesn't send it back
   if (kind !== 'handoff' && !later) {
@@ -221,7 +232,7 @@ export function takeOver(board, info, now) {
   board.coming = board.coming.filter(c => c !== due)
   const was = laneOf(board, due.lane)
   if (!was) return null
-  const lane = { ...about({ ...info, title: was.title, root: info.root || was.root }), home: null, line: null, win: was.win ?? '', isFresh: true, attach: due.session }
+  const lane = { ...about({ ...info, title: was.title, root: info.root || was.workRoot || was.root }), name: was.name ?? '', home: null, line: null, win: was.win ?? '', track: was.track ?? null, isFresh: true, attach: due.session }
   board.lanes = board.lanes.map(l => (l === was ? lane : l))
   forget(board, was.id)
   return was
@@ -249,9 +260,9 @@ export function viewOf(board, live) {
     max: LANES_MAX,
     noteMax: NOTE_MAX,
     lanes: board.lanes.map(l => ({
-      id: l.id, title: l.title || UNNAMED, folder: l.folder, away: !live.has(l.id), desktopId: l.desktopId,
+      id: l.id, title: l.title || UNNAMED, folder: l.folder, where: l.where ?? '', away: !live.has(l.id), desktopId: l.desktopId,
       status: live.get(l.id)?.status ?? 'idle', waitingFor: live.get(l.id)?.waitingFor ?? '', line: l.line,
-      win: l.win ?? '', said: l.said ?? null, isLeaving: !!l.leaving && !l.handoff, handoff: l.handoff ?? null, attach: l.attach ?? null,
+      win: l.win ?? '', track: l.track ?? null, said: l.said ?? null, isLeaving: !!l.leaving && !l.handoff, handoff: l.handoff ?? null, attach: l.attach ?? null,
       isStarting: isComing(board, l.id, Date.now()),
     })),
     open: [...live.values()].filter(s => !taken.has(s.id)).map(s => ({ id: s.id, title: s.title || UNNAMED, folder: s.folder, where: s.where ?? '' })),
@@ -261,7 +272,7 @@ export function viewOf(board, live) {
 // Where every lane stands, for the pergola's own read
 export function lookAt(board, live) {
   return board.lanes.map(l => ({
-    id: l.id, title: l.title || UNNAMED, folder: l.folder, root: l.root ?? '', mode: l.mode ?? '', away: !live.has(l.id),
+    id: l.id, title: l.title || UNNAMED, folder: l.folder, root: l.workRoot || l.root || '', mode: l.mode ?? '', away: !live.has(l.id),
     status: live.get(l.id)?.status ?? 'idle', waitingFor: live.get(l.id)?.waitingFor ?? '',
     stage: l.line?.summary?.stage ?? '', note: l.line?.summary?.note ?? '',
     win: l.win ?? '', ways: l.ways ?? '', said: l.said?.note ?? '', strikes: l.strikes ?? 0, handoff: l.handoff ?? null, isFresh: !!l.isFresh, isStarting: isComing(board, l.id, Date.now()),

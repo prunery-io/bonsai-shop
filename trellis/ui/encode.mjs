@@ -3,8 +3,8 @@
 // over a pipe: the browser decodes the screenshots and encodes H.264 with its own encoder, and
 // this file writes the MP4 around it and the files to disk. Nothing to install.
 //
-// job: { browser, title, frames: [{ path, caption, step, steps, ms, spots }], mp4, gif }, where spots
-// are boxes in fractions of the frame, turned to mosaic before the caption goes on
+// job: { browser, title, frames: [{ path, caption, step, steps, ms, spots }], sets, mp4, gif }, where spots
+// names a set in `sets`: boxes in fractions of the frame, turned to mosaic before the caption goes on
 // Prints one JSON line: { ok: true, mp4, gif, seconds } or { ok: false, error }
 
 import { spawn } from 'node:child_process'
@@ -192,7 +192,7 @@ async function run(job) {
     for (const f of job.frames) {
       const image = readFileSync(f.path).toString('base64')
       const count = f.steps ? `${f.step} / ${f.steps}` : ''
-      await evaluate(`addFrame(${JSON.stringify(image)}, ${JSON.stringify(f.caption || '')}, ${JSON.stringify(count)}, ${Number(f.ms) || 100}, ${JSON.stringify(f.spots || [])})`)
+      await evaluate(`addFrame(${JSON.stringify(image)}, ${JSON.stringify(f.caption || '')}, ${JSON.stringify(count)}, ${Number(f.ms) || 100}, ${JSON.stringify(job.sets[f.spots])})`)
     }
     const out = await evaluate('finish()')
     if (!out.avcC) throw new Error('The encoder gave no stream description')
