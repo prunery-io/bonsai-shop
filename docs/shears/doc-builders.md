@@ -2,6 +2,17 @@
 
 Skills that turn your material into pages people can read, click through or act on.
 
+<!-- kicker: Why -->
+## Too Much to Keep Up With
+
+Keeping up with what changed is a job by itself before you even get to telling everybody else. You write it all down as clearly as you can, but the people reading it have everybody else's updates to get through too.
+
+Most of the time they only need to see what changed. Put the old screen next to the new one and they've got it, just like that. They can move on without you having to explain it again.
+
+Other times you're on the receiving end. Somebody hands you a giant requirements doc or a sales deck full of promises. Before you can start, you have to work out what's really being asked for.
+
+Everything here cuts the noise on both sides. People get to spend their attention on the parts that need a person.
+
 <!-- kicker: Doc sets -->
 ## Branded User Docs
 

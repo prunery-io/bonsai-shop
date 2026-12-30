@@ -6,6 +6,15 @@ A Claude Code plugin that gives the work something to climb: moves and checks li
 
 It's for managing work you're part of, and you still drive. [Why It Works This Way](why.md) has the thinking behind it.
 
+<!-- kicker: Why -->
+## You're the Checklist
+
+Claude says it's done. You ask if it ran the tests, and it goes and runs them. You ask about the docs, and it updates those. You ask if it looked at the page, and it hadn't.
+
+None of that was hard. Claude would've done every bit of it if somebody had asked, but that somebody is always you. You've turned into the checklist.
+
+Trellis holds that list for you. The checks line up behind the work and run once it's finished. You keep the parts that need you, like what's worth doing and whether it came out right.
+
 <!-- kicker: What's in it -->
 ## The App
 

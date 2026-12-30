@@ -2,6 +2,17 @@
 
 Rewrite any text in a tone and strip what reads like AI wrote it, or write something new the same way.
 
+<!-- kicker: Why -->
+## They Didn't Write This
+
+You open a message from somebody you know and a few lines in you can tell they didn't write it. Every sentence is polished but none of it sounds like them. You start skimming and miss the thing they needed from you.
+
+They probably had a good point when they asked AI to help them make it. What came back could have been sent by anybody. People skim yours for the same reason.
+
+The writing tools start with what you were trying to say and take out what the machine added. You keep your point and the way you'd put it. When that point needs to reach a customer or your boss, you can change the tone to suit who you're writing for.
+
+Sometimes the one you can't read is Claude. Hot Pockets is for that.
+
 <!-- kicker: Start here -->
 ## Tone
 

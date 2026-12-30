@@ -24,15 +24,21 @@
 <div class="lab">The Kit</div>
 <a class="item" href="writing">Writing</a>
 <a class="item" href="reviewers">Reviewers</a>
+<a class="item" href="memory">Memory</a>
 <a class="item active" aria-current="page" href="doc-builders">Doc Builders</a>
 </nav>
 </aside>
-  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#branded-user-docs">Branded User Docs</a><a href="#interaction-demos">Interaction Demos</a><a href="#garden-tour">Garden Tour</a><a href="#ground-truth">Ground Truth</a><a href="#doody-docs">Doody Docs</a></nav>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#too-much-to-keep-up-with">Too Much to Keep Up With</a><a href="#branded-user-docs">Branded User Docs</a><a href="#interaction-demos">Interaction Demos</a><a href="#garden-tour">Garden Tour</a><a href="#ground-truth">Ground Truth</a><a href="#doody-docs">Doody Docs</a></nav>
   <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Doc Builders</h1>
       <p class="sub">Skills that turn your material into pages people can read, click through or act on.</p>
     </div>
+<h2 class="head" id="too-much-to-keep-up-with">Too Much to Keep Up With</h2>
+<p class="body">Keeping up with what changed is a job by itself before you even get to telling everybody else. You write it all down as clearly as you can, but the people reading it have everybody else's updates to get through too.</p>
+<p class="body">Most of the time they only need to see what changed. Put the old screen next to the new one and they've got it, just like that. They can move on without you having to explain it again.</p>
+<p class="body">Other times you're on the receiving end. Somebody hands you a giant requirements doc or a sales deck full of promises. Before you can start, you have to work out what's really being asked for.</p>
+<p class="body">Everything here cuts the noise on both sides. People get to spend their attention on the parts that need a person.</p>
 <h2 class="head" id="branded-user-docs">Branded User Docs</h2>
 <p class="body">Write the pages in Markdown, and <code>python3 build.py</code> renders each one as a styled page next to it. The pages get a sidebar, an On This Page rail, section labels, tables, callouts, questions and answers, and animated Claude sessions. Ask Claude to <b>start a doc set</b> for a project, or to match one you already have.</p>
 <ul><li class="named"><b>The Markdown is the source</b> The HTML is generated beside each <code>.md</code> file.</li><li class="named"><b>Sidebar</b> Set once in <code>NAV</code> at the top of <code>build.py</code>.</li><li class="named"><b>Markers</b> HTML comments the Markdown keeps invisible: <code>&lt;!-- kicker: label --&gt;</code> above a section, <code>&lt;!-- demo: name --&gt;</code> for a session, <code>&lt;!-- qa --&gt;</code> for questions and answers.</li></ul>

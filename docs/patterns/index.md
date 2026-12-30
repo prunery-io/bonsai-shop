@@ -5,7 +5,7 @@ Ways of working with Claude Code that you copy and make your own, each with a wo
 <!-- kicker: What's here -->
 ## The Patterns
 
-- **Bento** One word runs your closing steps in order: cleanup, commit, push, deploy, release. [Bento](bento.md)
+- **Bento** Put the things you always say to Claude together in a box and order it with one word. The example ships code. [Bento](bento.md)
 - **Answer styles** Output styles that set how Claude answers, one for a keyboard and one for a phone. [Answer Styles](answer-styles.md)
 
 <!-- kicker: How they work -->

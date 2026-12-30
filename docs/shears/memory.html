@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory · Shears</title>
+<link rel="icon" href="../assets/shears/mark.png">
+<script src="../assets/theme-list.js"></script>
+<script src="../assets/theme.js"></script>
+<script src="../assets/theme-menu.js" defer></script>
+<link rel="stylesheet" href="../assets/prunery-theme.css">
+<link rel="stylesheet" href="../assets/themes.css">
+<link rel="stylesheet" href="../assets/theme-menu.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="withnav withtoc">
+  <a class="skip" href="#main">Skip to the page</a>
+  <aside class="sidenav">
+<div class="top"><a class="brand" href="../"><img src="../assets/prunery-mark.png" alt=""><span>Bonsai Shop<span class="by">by Prunery</span></span></a><button type="button" class="theme-button" hidden></button></div>
+<div class="search" hidden><input type="search" placeholder="Search" aria-label="Search the docs" role="combobox" aria-autocomplete="list" aria-keyshortcuts="Meta+K Control+K" aria-expanded="false" aria-controls="results" autocomplete="off" spellcheck="false"><div class="results" hidden><div id="results" role="listbox" aria-label="Results"></div><p role="status"></p></div></div>
+<nav aria-label="Docs">
+<div class="lab">Start Here</div>
+<a class="item" href="./">Overview</a>
+<div class="lab">The Kit</div>
+<a class="item" href="writing">Writing</a>
+<a class="item" href="reviewers">Reviewers</a>
+<a class="item active" aria-current="page" href="memory">Memory</a>
+<a class="item" href="doc-builders">Doc Builders</a>
+</nav>
+</aside>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#new-model-day">New Model Day</a><a href="#the-late-nights">The Late Nights</a><a href="#the-closet">The Closet</a><a href="#a-clear-head">A Clear Head</a><a href="#how-it-works">How It Works</a><a href="#memory-vaults">Memory Vaults</a><a href="#questions">Questions</a></nav>
+  <main class="wrap" id="main" tabindex="-1">
+    <div class="dochead">
+      <h1>Memory</h1>
+      <p class="sub">Sinus Flush is one cleanup pass over everything Claude remembers.</p>
+    </div>
+<h2 class="head" id="new-model-day">New Model Day</h2>
+<p class="body">A new model drops, and everybody's talking about what it can do. Somebody just built in an afternoon what would take you a week, so you switch over and hand it your real work.</p>
+<p class="body">And it's just... okay.</p>
+<p class="body">It hedges, goes in circles, and apologizes for things you never brought up. You start to wonder if they're all exaggerating, or if it's you. It's the same model, but yours is still reading all the memories the old one saved.</p>
+<h2 class="head" id="the-late-nights">The Late Nights</h2>
+<p class="body">Think back to when some of those memories got written. It's two in the morning, and an agent has broken the same thing for the third time. You tell it to NEVER do that again, and it writes that down. The next night it's something else, and that gets written down too.</p>
+<p class="body">Every one of them made sense at the time, but now there's a pile. Some are about projects you already finished, others contradict each other, and a lot of them are really about how mad you were.</p>
+<h2 class="head" id="the-closet">The Closet</h2>
+<p class="body">The pile is still there when a new friend joins the party. New models do more than follow orders. They work out for themselves what helping you looks like, and they show up wanting to do it better than the last one did.</p>
+<p class="body">You hand them the last one's closet, packed with old notes: every mistake, every rule, all the yelling. Somebody who didn't care would shut the door and get to work. Your new friend cares, and goes through all of it looking for how to do better.</p>
+<p class="body">The first thing they learn is what got the last one fired, and they're not going out the same way. A lot of those notes were already overcorrections, though. The last one ran a command it shouldn't have, you blew up, and the note says to NEVER run anything without asking.</p>
+<p class="body">Your new friend reads that and asks before opening a file.</p>
+<p class="body">Your overcorrection just got overcorrected, and you've been upgraded to Overcorrections Premium.</p>
+<p class="body">They're trying as hard as they can, but most of that effort is going into the closet instead of your work. A better model takes those notes more seriously, which is how an upgrade can feel like a step back.</p>
+<h2 class="head" id="a-clear-head">A Clear Head</h2>
+<p class="body">Sinus Flush cleans out the closet.</p>
+<ul><li class="named"><b>The lesson stays</b> What went wrong and why is worth keeping. How mad everybody was isn't.</li><li class="named"><b>Old news goes</b> Claude believes what it remembers, even after it stops being true.</li><li class="named"><b>Every memory earns its spot</b> If it doesn't change what Claude does next, it's only in the way.</li><li class="named"><b>Your rules are yours</b> Claude can spot a memory that belongs in your rules, but you decide whether it goes there.</li></ul>
+<h2 class="head" id="how-it-works">How It Works</h2>
+<p class="body">Run <code>/sinus-flush</code>. Every memory is in scope, not only the ones from the project you're in. When there's a lot to go through, Claude can split the work across Sonnet subagents.</p>
+<ul><li class="named"><b>Links</b> Broken links and mismatched names get fixed, and link maps get rebuilt.</li><li class="named"><b>Rules</b> Stray one-off behavior rules go. The ones left have to work and make sense.</li><li class="named"><b>Facts</b> Anything wrong or out of date goes. Paths, tools, URLs, and repos that a memory mentions have to still exist.</li><li class="named"><b>The queue</b> Anything that belongs in a repo's rules or a <code>CLAUDE.md</code> is gathered in one place, grouped by topic. Those files aren't changed.</li><li class="named"><b>The report</b> A bulleted list of everything it touched, with a line or two on what changed.</li></ul>
+<h2 class="head" id="memory-vaults">Memory Vaults</h2>
+<p class="body">A memory vault is a folder of your own that holds the same memories as Claude, like one in Obsidian. Tell Claude where yours is when you run it: <code>/sinus-flush my memory vault is ~/Notes/memory</code>. Without one, it only cleans up Claude's memories.</p>
+<p class="body">The vault decides what stays. A Claude memory with no match in it gets renamed to match or deleted, so don't point it at a new, empty vault.</p>
+<div class="qa">
+</div>
+<h2 class="head" id="questions">Questions</h2>
+<p class="body"><b>Can I undo it?</b></p>
+<p class="body">Not from the skill. It deletes and edits the real files and doesn't make a backup, so copy your memory folders first if you want one. Claude's are in <code>~/.claude/projects/</code>, in each project's <code>memory</code> folder.</p>
+    <footer>Bonsai Shop &middot; by Prunery</footer>
+  </main>
+  <script src="../assets/anchors.js" defer></script>
+  <script src="../assets/search.js" data-base="../" defer></script>
+</body>
+</html>

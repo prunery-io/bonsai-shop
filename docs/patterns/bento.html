@@ -26,14 +26,19 @@
 <a class="item" href="answer-styles">Answer Styles</a>
 </nav>
 </aside>
-  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#order-off-the-menu">Order Off the Menu</a><a href="#only-what-changed-ships">Only What Changed Ships</a><a href="#set-up-your-own">Set Up Your Own</a></nav>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#order-the-box">Order the Box</a><a href="#a-box-for-shipping-code">A Box for Shipping Code</a><a href="#only-what-changed-ships">Only What Changed Ships</a><a href="#set-up-your-own">Set Up Your Own</a></nav>
   <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Bento</h1>
-      <p class="sub">One word closes out a piece of work: Claude runs your closing steps in order, as far as the flavor goes.</p>
+      <p class="sub">Group the things you always say to Claude together, and order them with one word.</p>
     </div>
-<h2 class="head" id="order-off-the-menu">Order Off the Menu</h2>
-<p class="body">Finishing a change is the same few steps every time: clean up, commit, push, and sometimes deploy or release. Bento gives each stopping point a name. Say one, and Claude runs every step up to it without asking at each one. It still stops when a check fails or a decision is yours.</p>
+<h2 class="head" id="order-the-box">Order the Box</h2>
+<p class="body">Some things you say to Claude always go together. You type them all out anyway, a little differently each time, and now and then you forget one.</p>
+<p class="body">A bento box fixes that for lunch. Somebody worked out what goes together, everything has its own compartment, and you order the whole thing by name.</p>
+<p class="body">Bento does the same for the things you say to Claude. Put the ones that belong together in a box, give it a name, and say the name. The compartments keep it from becoming one big prompt that leaves you hoping for the best. Steps run in order, and Claude stops when one fails or a decision is yours.</p>
+<p class="body">What goes in the box is up to you. It could be how you prep for a meeting or everything you check before a newsletter goes out. The one here ships code because we say those things the most.</p>
+<h2 class="head" id="a-box-for-shipping-code">A Box for Shipping Code</h2>
+<p class="body">Finishing a change is the same few steps every time: clean up, commit, push, and sometimes deploy or release. Each flavor is a place to stop. Say one, and Claude runs every step up to it without asking at each one.</p>
 <div class="tablewrap"><table><thead><tr><th>Flavor</th><th>Steps</th></tr></thead><tbody><tr><td><code>snack</code></td><td>Cleanup, commit</td></tr><tr><td><code>lunch</code></td><td>Cleanup, commit, push</td></tr><tr><td><code>dinner</code></td><td>Cleanup, commit, push, deploy</td></tr><tr><td><code>feast</code></td><td>Cleanup, commit, push, deploy, release</td></tr><tr><td><code>menu</code></td><td>A dry run of what each step would do, with nothing run</td></tr></tbody></table></div>
 <h2 class="head" id="only-what-changed-ships">Only What Changed Ships</h2>
 <p class="body">Each repo lists its deploy and release targets in <code>.claude/bento.json</code>: the command that ships it, the paths it covers, and a check that this machine can ship it. A target ships only when files under its paths changed since it last shipped, and each ship is recorded as a <code>bento/&lt;target&gt;</code> git tag. Mark a target real people use <code>confirm</code>, and Claude asks first.</p>

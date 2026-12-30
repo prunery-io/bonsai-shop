@@ -24,6 +24,7 @@ Everything loads in your next Claude Code session.
 | `paul-blart` | Security pass: inputs, leaks, auth, the other door |
 | `helen-keller` | Accessibility pass: names, keyboard, focus, contrast |
 | `simon-cowell` | Acceptance pass: every line of the ask, with proof |
+| `sinus-flush` | Memory cleanup: stale facts, broken links, misplaced rules |
 | `branded-user-docs` | Markdown doc sets rendered as styled Prunery pages |
 | `interaction-demos` | Animated Claude sessions for a docs page |
 | `garden-tour` | Give a Garden Tour: a click-through page of what got built, on one link that keeps up |

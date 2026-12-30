@@ -1,11 +1,22 @@
 # Bento
 
-One word closes out a piece of work: Claude runs your closing steps in order, as far as the flavor goes.
+Group the things you always say to Claude together, and order them with one word.
 
 <!-- kicker: The idea -->
-## Order Off the Menu
+## Order the Box
 
-Finishing a change is the same few steps every time: clean up, commit, push, and sometimes deploy or release. Bento gives each stopping point a name. Say one, and Claude runs every step up to it without asking at each one. It still stops when a check fails or a decision is yours.
+Some things you say to Claude always go together. You type them all out anyway, a little differently each time, and now and then you forget one.
+
+A bento box fixes that for lunch. Somebody worked out what goes together, everything has its own compartment, and you order the whole thing by name.
+
+Bento does the same for the things you say to Claude. Put the ones that belong together in a box, give it a name, and say the name. The compartments keep it from becoming one big prompt that leaves you hoping for the best. Steps run in order, and Claude stops when one fails or a decision is yours.
+
+What goes in the box is up to you. It could be how you prep for a meeting or everything you check before a newsletter goes out. The one here ships code because we say those things the most.
+
+<!-- kicker: The example -->
+## A Box for Shipping Code
+
+Finishing a change is the same few steps every time: clean up, commit, push, and sometimes deploy or release. Each flavor is a place to stop. Say one, and Claude runs every step up to it without asking at each one.
 
 | Flavor | Steps |
 |---|---|

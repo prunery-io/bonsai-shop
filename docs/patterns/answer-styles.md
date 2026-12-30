@@ -3,9 +3,13 @@
 Output styles that set how Claude answers, one for working at a keyboard and one for reading on a phone.
 
 <!-- kicker: The idea -->
-## Say It Once, Keep It
+## You Already Said That
 
-An output style is a standing set of rules for every reply in a session. Writing yours down once beats correcting the same habits in every conversation.
+You're in line at the store, and you ask Claude a yes or no question from your phone. The answer has headings, a table, and a recap. The yes is in there somewhere.
+
+You've asked for short answers before, and Claude was great about it until that session ended. The next session never heard you say it.
+
+An output style lets you say it once. It's a standing set of rules for every reply, and each new session starts out already knowing how you like to be answered.
 
 | Style | For |
 |---|---|

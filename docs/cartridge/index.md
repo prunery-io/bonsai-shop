@@ -2,12 +2,21 @@
 
 A Claude Code plugin for making and modding Nintendo DS, PlayStation, PSP and PlayStation 2 games by talking to Claude.
 
+<!-- kicker: Why -->
+## Straight to the Fun Part
+
+You own a game and want your own character in it. Claude is happy to help and starts by working out how the disc is laid out, where the art lives, and which tool might open it. It writes a script that's close, then writes another one. Your tokens are going fast and you haven't changed a pixel.
+
+Cartridge already knows that part. Every file format, emulator, and toolchain it supports sits behind one command line tool, `cart`. Claude runs a command and gets one line back, and the same command works the same way each time. What you spend goes to the mod.
+
+It doesn't replace anything you use, and there's no MCP server to run. Edit the art in your own image app. Your RetroArch setup stays as it is, and so does the original game, because every change goes into a copy.
+
+You don't have to be much of a gamer, either. Taking a game apart to see what happens is fun by itself.
+
 <!-- kicker: What it does -->
 ## Talk About the Game
 
 Tell Claude the jump feels floaty, and it changes the code, rebuilds the game, plays it in an emulator and looks at the screen to check. Hand it a copy of a game you own and ask for infinite lives, a new title theme or your own art on the main character.
-
-Under the hood it's one command line tool, `cart`, that knows every toolchain, emulator and file format involved.
 
 - **Make games** Start a homebrew game for DS, PS1, PSP or PS2 from a small working project. Bring a PNG and it becomes a sprite; describe a sound or a tune and it gets generated.
 - **Play and test** Games run in RetroArch, where Claude presses buttons, takes screenshots, and saves and loads states.

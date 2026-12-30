@@ -1,7 +1,7 @@
 {
   "name": "shears",
   "version": "0.1.0",
-  "description": "Writing and review tools for Claude Code: tone and deslop passes, fix-first code reviewers, branded doc pages and animated Claude session demos.",
+  "description": "Writing and review tools for Claude Code: tone and deslop passes, fix-first code reviewers, a memory cleanup, branded doc pages, and animated Claude session demos.",
   "author": {
     "name": "Prunery"
   },
