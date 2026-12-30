@@ -38,6 +38,7 @@ NAV = {
         ("The Kit", [
             ("writing", "Writing"),
             ("reviewers", "Reviewers"),
+            ("memory", "Memory"),
             ("doc-builders", "Doc Builders"),
         ]),
     ],

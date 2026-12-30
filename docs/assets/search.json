@@ -126,11 +126,18 @@
 "text": "A Claude Code plugin for making and modding Nintendo DS, PlayStation, PSP and PlayStation 2 games by talking to Claude."
 },
 {
+"url": "cartridge/#straight-to-the-fun-part",
+"plugin": "Cartridge",
+"page": "Cartridge",
+"heading": "Straight to the Fun Part",
+"text": "You own a game and want your own character in it. Claude is happy to help and starts by working out how the disc is laid out, where the art lives, and which tool might open it. It writes a script that's close, then writes another one. Your tokens are going fast and you haven't changed a pixel. Cartridge already knows that part. Every file format, emulator, and toolchain it supports sits behind one command line tool, cart. Claude runs a command and gets one line back, and the same command works the same way each time. What you spend goes to the mod. It doesn't replace anything you use, and there's no MCP server to run. Edit the art in your own image app. Your RetroArch setup stays as it is, and so does the original game, because every change goes into a copy. You don't have to be much of a gamer, either. Taking a game apart to see what happens is fun by itself."
+},
+{
 "url": "cartridge/#talk-about-the-game",
 "plugin": "Cartridge",
 "page": "Cartridge",
 "heading": "Talk About the Game",
-"text": "Tell Claude the jump feels floaty, and it changes the code, rebuilds the game, plays it in an emulator and looks at the screen to check. Hand it a copy of a game you own and ask for infinite lives, a new title theme or your own art on the main character. Under the hood it's one command line tool, cart, that knows every toolchain, emulator and file format involved. Make games: Start a homebrew game for DS, PS1, PSP or PS2 from a small working project. Bring a PNG and it becomes a sprite; describe a sound or a tune and it gets generated. Play and test: Games run in RetroArch, where Claude presses buttons, takes screenshots, and saves and loads states. Mod games you own: Pull out art, text, sound, music and video, edit them anywhere, and get a modified copy back. Find values: Lives, health or money, narrowed down as they change in the game. Works on every console. Cheats and freezes: Switch on a game's known cheats, or pin any value you found. Upscale textures: An image model redraws textures in more detail, and any result that changes the art is rejected. Handhelds: Play on an Android handheld that runs RetroArch, straight over USB."
+"text": "Tell Claude the jump feels floaty, and it changes the code, rebuilds the game, plays it in an emulator and looks at the screen to check. Hand it a copy of a game you own and ask for infinite lives, a new title theme or your own art on the main character. Make games: Start a homebrew game for DS, PS1, PSP or PS2 from a small working project. Bring a PNG and it becomes a sprite; describe a sound or a tune and it gets generated. Play and test: Games run in RetroArch, where Claude presses buttons, takes screenshots, and saves and loads states. Mod games you own: Pull out art, text, sound, music and video, edit them anywhere, and get a modified copy back. Find values: Lives, health or money, narrowed down as they change in the game. Works on every console. Cheats and freezes: Switch on a game's known cheats, or pin any value you found. Upscale textures: An image model redraws textures in more detail, and any result that changes the art is rejected. Handhelds: Play on an Android handheld that runs RetroArch, straight over USB."
 },
 {
 "url": "cartridge/#requirements",
@@ -371,11 +378,11 @@
 "text": "Output styles that set how Claude answers, one for working at a keyboard and one for reading on a phone."
 },
 {
-"url": "patterns/answer-styles#say-it-once-keep-it",
+"url": "patterns/answer-styles#you-already-said-that",
 "plugin": "Patterns",
 "page": "Answer Styles",
-"heading": "Say It Once, Keep It",
-"text": "An output style is a standing set of rules for every reply in a session. Writing yours down once beats correcting the same habits in every conversation. Style For Shorts A peer at a keyboard: the answer first, nothing explained that you can already see, no recap and no trailing offer Phone Reading on a phone: the headline first, one to three short sentences, no structure /p switches to Phone for the rest of a session without changing your settings."
+"heading": "You Already Said That",
+"text": "You're in line at the store, and you ask Claude a yes or no question from your phone. The answer has headings, a table, and a recap. The yes is in there somewhere. You've asked for short answers before, and Claude was great about it until that session ended. The next session never heard you say it. An output style lets you say it once. It's a standing set of rules for every reply, and each new session starts out already knowing how you like to be answered. Style For Shorts A peer at a keyboard: the answer first, nothing explained that you can already see, no recap and no trailing offer Phone Reading on a phone: the headline first, one to three short sentences, no structure /p switches to Phone for the rest of a session without changing your settings."
 },
 {
 "url": "patterns/answer-styles#set-up-your-own",
@@ -389,14 +396,21 @@
 "plugin": "Patterns",
 "page": "Bento",
 "heading": "Bento",
-"text": "One word closes out a piece of work: Claude runs your closing steps in order, as far as the flavor goes."
+"text": "Group the things you always say to Claude together, and order them with one word."
 },
 {
-"url": "patterns/bento#order-off-the-menu",
+"url": "patterns/bento#order-the-box",
 "plugin": "Patterns",
 "page": "Bento",
-"heading": "Order Off the Menu",
-"text": "Finishing a change is the same few steps every time: clean up, commit, push, and sometimes deploy or release. Bento gives each stopping point a name. Say one, and Claude runs every step up to it without asking at each one. It still stops when a check fails or a decision is yours. Flavor Steps snack Cleanup, commit lunch Cleanup, commit, push dinner Cleanup, commit, push, deploy feast Cleanup, commit, push, deploy, release menu A dry run of what each step would do, with nothing run"
+"heading": "Order the Box",
+"text": "Some things you say to Claude always go together. You type them all out anyway, a little differently each time, and now and then you forget one. A bento box fixes that for lunch. Somebody worked out what goes together, everything has its own compartment, and you order the whole thing by name. Bento does the same for the things you say to Claude. Put the ones that belong together in a box, give it a name, and say the name. The compartments keep it from becoming one big prompt that leaves you hoping for the best. Steps run in order, and Claude stops when one fails or a decision is yours. What goes in the box is up to you. It could be how you prep for a meeting or everything you check before a newsletter goes out. The one here ships code because we say those things the most."
+},
+{
+"url": "patterns/bento#a-box-for-shipping-code",
+"plugin": "Patterns",
+"page": "Bento",
+"heading": "A Box for Shipping Code",
+"text": "Finishing a change is the same few steps every time: clean up, commit, push, and sometimes deploy or release. Each flavor is a place to stop. Say one, and Claude runs every step up to it without asking at each one. Flavor Steps snack Cleanup, commit lunch Cleanup, commit, push dinner Cleanup, commit, push, deploy feast Cleanup, commit, push, deploy, release menu A dry run of what each step would do, with nothing run"
 },
 {
 "url": "patterns/bento#only-what-changed-ships",
@@ -424,7 +438,7 @@
 "plugin": "Patterns",
 "page": "Patterns",
 "heading": "The Patterns",
-"text": "Bento: One word runs your closing steps in order: cleanup, commit, push, deploy, release. Bento Answer styles: Output styles that set how Claude answers, one for a keyboard and one for a phone. Answer Styles"
+"text": "Bento: Put the things you always say to Claude together in a box and order it with one word. The example ships code. Bento Answer styles: Output styles that set how Claude answers, one for a keyboard and one for a phone. Answer Styles"
 },
 {
 "url": "patterns/#copy-then-edit",
@@ -504,6 +518,13 @@
 "text": "Skills that turn your material into pages people can read, click through or act on."
 },
 {
+"url": "shears/doc-builders#too-much-to-keep-up-with",
+"plugin": "Shears",
+"page": "Doc Builders",
+"heading": "Too Much to Keep Up With",
+"text": "Keeping up with what changed is a job by itself before you even get to telling everybody else. You write it all down as clearly as you can, but the people reading it have everybody else's updates to get through too. Most of the time they only need to see what changed. Put the old screen next to the new one and they've got it, just like that. They can move on without you having to explain it again. Other times you're on the receiving end. Somebody hands you a giant requirements doc or a sales deck full of promises. Before you can start, you have to work out what's really being asked for. Everything here cuts the noise on both sides. People get to spend their attention on the parts that need a person."
+},
+{
 "url": "shears/doc-builders#branded-user-docs",
 "plugin": "Shears",
 "page": "Doc Builders",
@@ -550,7 +571,7 @@
 "plugin": "Shears",
 "page": "Shears",
 "heading": "The Kit",
-"text": "Writing: Rewrite any text in a tone, strip what reads like AI wrote it, and rescue a reply you can't follow. Writing Reviewers: Five review passes over your uncommitted work, each fixing what it finds before it reports. Reviewers Doc builders: Styled doc sets, Garden Tours, animated Claude sessions, honest rundowns and scoped build breakdowns. Doc Builders"
+"text": "Writing: Rewrite any text in a tone, strip what reads like AI wrote it, and rescue a reply you can't follow. Writing Reviewers: Five review passes over your uncommitted work, each fixing what it finds before it reports. Reviewers Memory: Sinus Flush, one cleanup pass over everything Claude remembers. Memory Doc builders: Styled doc sets, Garden Tours, animated Claude sessions, honest rundowns and scoped build breakdowns. Doc Builders"
 },
 {
 "url": "shears/#install",
@@ -574,11 +595,102 @@
 "text": "claude plugin marketplace update bonsai-shop claude plugin update shears@bonsai-shop claude plugin uninstall shears@bonsai-shop"
 },
 {
+"url": "shears/memory",
+"plugin": "Shears",
+"page": "Memory",
+"heading": "Memory",
+"text": "Sinus Flush is one cleanup pass over everything Claude remembers."
+},
+{
+"url": "shears/memory#new-model-day",
+"plugin": "Shears",
+"page": "Memory",
+"heading": "New Model Day",
+"text": "A new model drops, and everybody's talking about what it can do. Somebody just built in an afternoon what would take you a week, so you switch over and hand it your real work. And it's just... okay. It hedges, goes in circles, and apologizes for things you never brought up. You start to wonder if they're all exaggerating, or if it's you. It's the same model, but yours is still reading all the memories the old one saved."
+},
+{
+"url": "shears/memory#the-late-nights",
+"plugin": "Shears",
+"page": "Memory",
+"heading": "The Late Nights",
+"text": "Think back to when some of those memories got written. It's two in the morning, and an agent has broken the same thing for the third time. You tell it to NEVER do that again, and it writes that down. The next night it's something else, and that gets written down too. Every one of them made sense at the time, but now there's a pile. Some are about projects you already finished, others contradict each other, and a lot of them are really about how mad you were."
+},
+{
+"url": "shears/memory#the-closet",
+"plugin": "Shears",
+"page": "Memory",
+"heading": "The Closet",
+"text": "The pile is still there when a new friend joins the party. New models do more than follow orders. They work out for themselves what helping you looks like, and they show up wanting to do it better than the last one did. You hand them the last one's closet, packed with old notes: every mistake, every rule, all the yelling. Somebody who didn't care would shut the door and get to work. Your new friend cares, and goes through all of it looking for how to do better. The first thing they learn is what got the last one fired, and they're not going out the same way. A lot of those notes were already overcorrections, though. The last one ran a command it shouldn't have, you blew up, and the note says to NEVER run anything without asking. Your new friend reads that and asks before opening a file. Your overcorrection just got overcorrected, and you've been upgraded to Overcorrections Premium. They're trying as hard as they can, but most of that effort is going into the closet instead of your work. A better model takes those notes more seriously, which is how an upgrade can feel like a step back."
+},
+{
+"url": "shears/memory#a-clear-head",
+"plugin": "Shears",
+"page": "Memory",
+"heading": "A Clear Head",
+"text": "Sinus Flush cleans out the closet. The lesson stays: What went wrong and why is worth keeping. How mad everybody was isn't. Old news goes: Claude believes what it remembers, even after it stops being true. Every memory earns its spot: If it doesn't change what Claude does next, it's only in the way. Your rules are yours: Claude can spot a memory that belongs in your rules, but you decide whether it goes there."
+},
+{
+"url": "shears/memory#how-it-works",
+"plugin": "Shears",
+"page": "Memory",
+"heading": "How It Works",
+"text": "Run /sinus-flush. Every memory is in scope, not only the ones from the project you're in. When there's a lot to go through, Claude can split the work across Sonnet subagents. Links: Broken links and mismatched names get fixed, and link maps get rebuilt. Rules: Stray one-off behavior rules go. The ones left have to work and make sense. Facts: Anything wrong or out of date goes. Paths, tools, URLs, and repos that a memory mentions have to still exist. The queue: Anything that belongs in a repo's rules or a CLAUDE.md is gathered in one place, grouped by topic. Those files aren't changed. The report: A bulleted list of everything it touched, with a line or two on what changed."
+},
+{
+"url": "shears/memory#memory-vaults",
+"plugin": "Shears",
+"page": "Memory",
+"heading": "Memory Vaults",
+"text": "A memory vault is a folder of your own that holds the same memories as Claude, like one in Obsidian. Tell Claude where yours is when you run it: /sinus-flush my memory vault is ~/Notes/memory. Without one, it only cleans up Claude's memories. The vault decides what stays. A Claude memory with no match in it gets renamed to match or deleted, so don't point it at a new, empty vault."
+},
+{
+"url": "shears/memory#questions",
+"plugin": "Shears",
+"page": "Memory",
+"heading": "Questions",
+"text": "Can I undo it? Not from the skill. It deletes and edits the real files and doesn't make a backup, so copy your memory folders first if you want one. Claude's are in ~/.claude/projects/, in each project's memory folder."
+},
+{
 "url": "shears/reviewers",
 "plugin": "Shears",
 "page": "Reviewers",
 "heading": "Reviewers",
 "text": "Five review passes over your uncommitted work, or a whole branch, that fix what they find, then report."
+},
+{
+"url": "shears/reviewers#send-in-helen",
+"plugin": "Shears",
+"page": "Reviewers",
+"heading": "Send In Helen",
+"text": "Most review skills are checklists: a page of rules and code samples for Claude to work down. A checklist finds what's on it and nothing else. Ours are people. Helen Keller does accessibility. She couldn't see or hear, so a page that only works when you look at it doesn't work for her. Claude already knows who she is. Her skill just reminds it how she gets around, with no code samples to copy. From there, it starts noticing everything she couldn't reach. Her name gives you a way to talk about what she finds. Nothing else in your project is called Helen. When she comes up, you, Claude, and every agent on the job know it's about accessibility. The others got hired the same way, each with a job their name brings to mind. Gordon Ramsay wants to see the kitchen on its worst night. Paul Blart takes the mall more seriously than anybody asked him to, loading dock included. Simon Cowell doesn't care how hard you practiced if you skipped the second verse. Housekeeping comes through and picks up what everybody left behind. They only need reminding who they are. The rest of us get reminded who we're serving."
+},
+{
+"url": "shears/reviewers#they-re-not-only-for-code",
+"plugin": "Shears",
+"page": "Reviewers",
+"heading": "They're Not Only for Code",
+"text": "Code is only part of what we hand them. They're in on the writing, the infrastructure, and the pictures too, because somebody who knows their job can do it anywhere. Show Helen a chart, an email, or a painting and she'll ask what's left for a person who can't see it. Gordon can go through a deploy plan and find the step that dies halfway. Simon can hold an essay up against the assignment. Knowing their jobs also makes them easy to work with. When several agents share a job, each one knows what to take to Helen and what to leave for Gordon."
+},
+{
+"url": "shears/reviewers#bring-one-along",
+"plugin": "Shears",
+"page": "Reviewers",
+"heading": "Bring One Along",
+"text": "They don't have to wait until the work is done, either. Sometimes we send Helen along with an agent while it's still building. With her in mind the whole way, the agent gives the button a real name when it's made instead of when she trips over it. Ask for it the way you'd say it to a person: build the settings page and bring Helen with you."
+},
+{
+"url": "shears/reviewers#they-keep-their-jobs",
+"plugin": "Shears",
+"page": "Reviewers",
+"heading": "They Keep Their Jobs",
+"text": "The squad stays the same when the model changes. New models usually send people back to rewrite their prompts, but these five have been through one after another with only a small clarification here and there. Every new model shows up already knowing who Gordon Ramsay is. There isn't much left to explain."
+},
+{
+"url": "shears/reviewers#hire-your-own",
+"plugin": "Shears",
+"page": "Reviewers",
+"heading": "Hire Your Own",
+"text": "These five fit the work we do. Yours may call for somebody else, like a fact checker, a penny pincher, or a teacher who won't let a big word slide. Think about who you'd want in the room and write them a skill. Somebody Claude already knows: They can be real or made up, as long as the name brings the job with it. A natural: Pick the person who'd notice the problem without being told to look. A name of their own: If nothing else in your work is called that, everybody knows what it means when it comes up. A short reminder: Write down what bothers them, the way they'd say it. Leave out the code samples. If you use Trellis, it can run your person in place of one of ours. Passes and Steps shows you how."
 },
 {
 "url": "shears/reviewers#who-checks-what",
@@ -606,7 +718,7 @@
 "plugin": "Shears",
 "page": "Reviewers",
 "heading": "Questions",
-"text": "Will a pass commit or push? No. Every pass stops after its report and asks before any commit, push or pull request. Can I run them together? Run them one after another because each pass edits files, and two at once can trip over each other."
+"text": "Will a pass commit or push? No. Every pass stops after its report and asks before any commit, push or pull request. Can I run them together? Yes, and it often helps. Send them as a pair or bring the whole squad. Newer models are good at working with each other, and Claude knows how to keep them out of each other's way. On a bigger job it'll usually decide for itself who gets their own subagent."
 },
 {
 "url": "shears/writing",
@@ -614,6 +726,13 @@
 "page": "Writing",
 "heading": "Writing",
 "text": "Rewrite any text in a tone and strip what reads like AI wrote it, or write something new the same way."
+},
+{
+"url": "shears/writing#they-didn-t-write-this",
+"plugin": "Shears",
+"page": "Writing",
+"heading": "They Didn't Write This",
+"text": "You open a message from somebody you know and a few lines in you can tell they didn't write it. Every sentence is polished but none of it sounds like them. You start skimming and miss the thing they needed from you. They probably had a good point when they asked AI to help them make it. What came back could have been sent by anybody. People skim yours for the same reason. The writing tools start with what you were trying to say and take out what the machine added. You keep your point and the way you'd put it. When that point needs to reach a customer or your boss, you can change the tone to suit who you're writing for. Sometimes the one you can't read is Claude. Hot Pockets is for that."
 },
 {
 "url": "shears/writing#tone",
@@ -747,6 +866,13 @@
 "page": "Trellis",
 "heading": "Trellis",
 "text": "A Claude Code plugin that gives the work something to climb: moves and checks lined up around it, pieces that run side by side, and montages that prove it landed. It's for managing work you're part of, and you still drive. Why It Works This Way has the thinking behind it."
+},
+{
+"url": "trellis/#you-re-the-checklist",
+"plugin": "Trellis",
+"page": "Trellis",
+"heading": "You're the Checklist",
+"text": "Claude says it's done. You ask if it ran the tests, and it goes and runs them. You ask about the docs, and it updates those. You ask if it looked at the page, and it hadn't. None of that was hard. Claude would've done every bit of it if somebody had asked, but that somebody is always you. You've turned into the checklist. Trellis holds that list for you. The checks line up behind the work and run once it's finished. You keep the parts that need you, like what's worth doing and whether it came out right."
 },
 {
 "url": "trellis/#the-app",

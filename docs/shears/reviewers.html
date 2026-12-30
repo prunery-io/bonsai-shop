@@ -24,16 +24,39 @@
 <div class="lab">The Kit</div>
 <a class="item" href="writing">Writing</a>
 <a class="item active" aria-current="page" href="reviewers">Reviewers</a>
+<a class="item" href="memory">Memory</a>
 <a class="item" href="doc-builders">Doc Builders</a>
 </nav>
 </aside>
-  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#who-checks-what">Who Checks What</a><a href="#a-pass-in-action">A Pass in Action</a><a href="#what-comes-back">What Comes Back</a><a href="#questions">Questions</a></nav>
+  <nav class="toc" aria-label="On this page"><div class="lab">On This Page</div><a href="#send-in-helen">Send In Helen</a><a href="#they-re-not-only-for-code">They're Not Only for Code</a><a href="#bring-one-along">Bring One Along</a><a href="#they-keep-their-jobs">They Keep Their Jobs</a><a href="#hire-your-own">Hire Your Own</a><a href="#who-checks-what">Who Checks What</a><a href="#a-pass-in-action">A Pass in Action</a><a href="#what-comes-back">What Comes Back</a><a href="#questions">Questions</a></nav>
   <main class="wrap" id="main" tabindex="-1">
     <div class="dochead">
       <h1>Reviewers</h1>
       <p class="sub">Five review passes over your uncommitted work, or a whole branch, that fix what they find, then report.</p>
     </div>
 <figure class="shot"><img src="../assets/shears/review-squad.jpg" alt="Helen Keller, Paul Blart, Gordon Ramsay and Simon Cowell at the judges&#x27; table" loading="lazy"></figure>
+<h2 class="head" id="send-in-helen">Send In Helen</h2>
+<p class="body">Most review skills are checklists: a page of rules and code samples for Claude to work down. A checklist finds what's on it and nothing else.</p>
+<p class="body">Ours are people. Helen Keller does accessibility. She couldn't see or hear, so a page that only works when you look at it doesn't work for her. Claude already knows who she is. Her skill just reminds it how she gets around, with no code samples to copy. From there, it starts noticing everything she couldn't reach.</p>
+<p class="body">Her name gives you a way to talk about what she finds. Nothing else in your project is called Helen. When she comes up, you, Claude, and every agent on the job know it's about accessibility.</p>
+<p class="body">The others got hired the same way, each with a job their name brings to mind. Gordon Ramsay wants to see the kitchen on its worst night. Paul Blart takes the mall more seriously than anybody asked him to, loading dock included.</p>
+<p class="body">Simon Cowell doesn't care how hard you practiced if you skipped the second verse. Housekeeping comes through and picks up what everybody left behind.</p>
+<p class="body">They only need reminding who they are. The rest of us get reminded who we're serving.</p>
+<h2 class="head" id="they-re-not-only-for-code">They're Not Only for Code</h2>
+<p class="body">Code is only part of what we hand them. They're in on the writing, the infrastructure, and the pictures too, because somebody who knows their job can do it anywhere.</p>
+<p class="body">Show Helen a chart, an email, or a painting and she'll ask what's left for a person who can't see it. Gordon can go through a deploy plan and find the step that dies halfway. Simon can hold an essay up against the assignment.</p>
+<p class="body">Knowing their jobs also makes them easy to work with. When several agents share a job, each one knows what to take to Helen and what to leave for Gordon.</p>
+<h2 class="head" id="bring-one-along">Bring One Along</h2>
+<p class="body">They don't have to wait until the work is done, either. Sometimes we send Helen along with an agent while it's still building.</p>
+<p class="body">With her in mind the whole way, the agent gives the button a real name when it's made instead of when she trips over it. Ask for it the way you'd say it to a person: <b>build the settings page and bring Helen with you</b>.</p>
+<h2 class="head" id="they-keep-their-jobs">They Keep Their Jobs</h2>
+<p class="body">The squad stays the same when the model changes. New models usually send people back to rewrite their prompts, but these five have been through one after another with only a small clarification here and there.</p>
+<p class="body">Every new model shows up already knowing who Gordon Ramsay is. There isn't much left to explain.</p>
+<h2 class="head" id="hire-your-own">Hire Your Own</h2>
+<p class="body">These five fit the work we do. Yours may call for somebody else, like a fact checker, a penny pincher, or a teacher who won't let a big word slide.</p>
+<p class="body">Think about who you'd want in the room and write them a skill.</p>
+<ul><li class="named"><b>Somebody Claude already knows</b> They can be real or made up, as long as the name brings the job with it.</li><li class="named"><b>A natural</b> Pick the person who'd notice the problem without being told to look.</li><li class="named"><b>A name of their own</b> If nothing else in your work is called that, everybody knows what it means when it comes up.</li><li class="named"><b>A short reminder</b> Write down what bothers them, the way they'd say it. Leave out the code samples.</li></ul>
+<p class="body">If you use Trellis, it can run your person in place of one of ours. <a href="../trellis/passes">Passes and Steps</a> shows you how.</p>
 <h2 class="head" id="who-checks-what">Who Checks What</h2>
 <div class="tablewrap"><table><thead><tr><th>Skill</th><th>Pass</th><th>What it looks for</th></tr></thead><tbody><tr><td><code>/housekeeping</code></td><td>Cleanup</td><td>Dead code, leftover debug lines, names that lie, copy-paste, stale docs and comments that narrate history</td></tr><tr><td><code>/gordon-ramsay</code></td><td>Durability</td><td>Double runs, races, work that dies halfway, missing null handling, things that never get cleaned up</td></tr><tr><td><code>/paul-blart</code></td><td>Security</td><td>Untrusted input, leaked secrets and customer data, missing auth checks, the other door into the same room</td></tr><tr><td><code>/helen-keller</code></td><td>Accessibility</td><td>Names for every control, keyboard paths, focus, contrast in both themes, anything only color or hover carries</td></tr><tr><td><code>/simon-cowell</code></td><td>Acceptance</td><td>Every line of the ask with proof, anything added that nobody asked for, and every guess the work made</td></tr></tbody></table></div>
 <p class="body">Ask for a pass by what it checks, like <b>run a security review</b> or <b>check this for accessibility</b>, and Claude picks the right one. You can also call one by name. Each one reviews the uncommitted work unless you add <code>branch</code>, which covers every commit since the branch split from its base, for a merge request. A path narrows either: <code>/paul-blart branch src/api</code>.</p>
@@ -61,7 +84,7 @@
 <p class="body"><b>Will a pass commit or push?</b></p>
 <p class="body">No. Every pass stops after its report and asks before any commit, push or pull request.</p>
 <p class="body"><b>Can I run them together?</b></p>
-<p class="body">Run them one after another because each pass edits files, and two at once can trip over each other.</p>
+<p class="body">Yes, and it often helps. Send them as a pair or bring the whole squad. Newer models are good at working with each other, and Claude knows how to keep them out of each other's way. On a bigger job it'll usually decide for itself who gets their own subagent.</p>
     <footer>Bonsai Shop &middot; by Prunery</footer>
   </main>
   <script src="../assets/session.js" defer></script>
