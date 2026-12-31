@@ -9,7 +9,7 @@
   },
   "shears": {
     "runs": ["mac", "windows", "linux"],
-    "checks": ["claude plugin validate shears", "{python} -B -m unittest discover -s shears/skills/garden-tour -p test_*.py"],
+    "checks": ["claude plugin validate shears", "node --test shears/skills/show-and-grow/check.test.mjs", "{python} -B -m unittest discover -s shears/skills/garden-tour -p test_*.py"],
     "container": { "image": "python:3.13-slim", "checks": ["python3 -B -m unittest discover -s shears/skills/garden-tour -p test_*.py"] }
   },
   "trellis": {
