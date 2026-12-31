@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiln moves to your phone</title>
+<meta name="claude:search" content="A Show and Grow for the made-up Kiln app: its phone screens in dark and light, two open questions, what matches the wall monitor, what got checked and what is left.">
+<style>
+:root{color-scheme:light dark;--font:Georgia,serif;--bg:light-dark(#fbf3ea,#1c1310);--ink:light-dark(#33211a,#f6e7dc);--mute:light-dark(#6f574c,#b79c8e);--hair:light-dark(#e4d3c4,#3d2b24);--field:#7a2e1b;--field2:#33211a;--on:#fdf4ec;--onm:#eccfc2;--acc:light-dark(#b4472b,#ffc46b);--stage:#c98f77;--stage-dim:#5a3a2e;--bezel:#120b08}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--font);overflow-x:clip}
+section,header,footer{padding:clamp(32px,5vw,72px) max(16px,calc((100vw - 1240px)/2),4vw)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
+h3{font-size:clamp(21px,2.4vw,25px);line-height:1.15;font-weight:800;text-wrap:balance}
+p{max-width:60ch}
+h1+p,h2+p{margin-top:12px}
+h3+p,p+p{margin-top:10px}
+section+section:not(.field):not(.field2),footer{border-top:1px solid var(--hair)}
+.field,.field2,dialog{--acc:#ffc46b}
+.field,.field2{color:var(--on);--ink:var(--on);--mute:var(--onm);--hair:#ffffff26}
+.field{background:var(--field)}.field2{background:var(--field2)}
+.field p,.field2 p{color:var(--onm)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+
+.row{list-style:none;margin:clamp(22px,3vw,40px) 0 0;padding:4px;display:grid;grid-auto-flow:column;gap:clamp(12px,1.6vw,22px);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:4px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.row li{scroll-snap-align:start}
+.row.window{grid-auto-columns:minmax(330px,1fr)}
+.row.window .wide{grid-column:span 2}
+.row.phone,.row.tablet{grid-auto-columns:minmax(200px,300px)}
+.zoom{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:600 16px/1.3 var(--font);text-align:center;cursor:zoom-in;border-radius:14px}
+.zoom span{display:block;margin-bottom:12px}
+.zoom img{display:block;max-width:100%}
+.window .zoom span{display:grid;place-items:center;height:420px;border-radius:14px;overflow:hidden;background:var(--stage)}
+.window .zoom img{max-height:420px}
+.window .dim span{background:var(--stage-dim)}
+.phone .zoom,.phone .zoom img{border-radius:34px}
+.phone .zoom img,.tablet .zoom img{width:100%;height:auto;border:5px solid var(--bezel);background:var(--bezel)}
+.move{display:none;gap:10px;margin-top:18px}
+.move.on{display:flex}
+.move button,dialog button{min-width:48px;height:48px;padding:0 18px;border:1px solid var(--hair);border-radius:24px;background:transparent;color:var(--ink);font:600 16px var(--font);cursor:pointer}
+.field .move button,.field2 .move button,dialog button{border-color:#ffffff55;background:#0003}
+.move button:hover,.field .move button:hover,.field2 .move button:hover,dialog button:hover{background:var(--hair)}
+
+.close{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,4fr);gap:clamp(16px,2.4vw,32px);align-items:start}
+.close+.close,.small{margin-top:clamp(36px,5vw,72px);padding-top:clamp(36px,5vw,72px);border-top:1px solid var(--hair)}
+.close p{color:var(--mute)}
+.gap{margin-top:clamp(28px,4vw,48px)}
+.stack{grid-column:span 2;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:clamp(16px,2.4vw,32px)}
+.stack figure:first-child{grid-column:1/-1}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto}
+.full img{width:100%;border-radius:14px;border:1px solid var(--hair)}
+.shot{display:grid;place-items:center;border-radius:14px;border:1px solid var(--hair);background:var(--stage);overflow:hidden}
+.shot.dim{background:var(--stage-dim)}
+figcaption{margin-top:8px;font-size:15px;color:var(--mute)}
+.small ul,footer ul{margin:12px 0 0;padding-left:1.1em;max-width:64ch}
+.small li+li,footer li+li{margin-top:8px}
+
+.asks{list-style:none;counter-reset:ask;margin:clamp(24px,3vw,40px) 0 0;padding:0}
+.asks>li{counter-increment:ask;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);align-items:start;padding:clamp(22px,3vw,36px) 0;border-top:1px solid var(--hair)}
+.asks h3::before{content:counter(ask) ". "}
+.asks p{color:var(--mute)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(12px,1.6vw,22px)}
+
+table{width:100%;margin-top:clamp(24px,3vw,40px);border-collapse:collapse;text-align:left}
+th,td{padding:14px 20px 14px 0;vertical-align:top;border-top:1px solid var(--hair)}
+thead th{border-top:0;font-size:15px;color:var(--mute);font-weight:600}
+tbody th[scope=row]{width:22%;font-weight:700}
+td{width:39%}
+th[scope=rowgroup]{padding-top:32px;border-top:0;font-size:21px;font-weight:800}
+
+.checks{list-style:none;margin:clamp(24px,3vw,40px) 0 0;padding:0;display:grid;gap:2px}
+.checks li{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:8px 24px;padding:18px 0;border-top:1px solid var(--hair)}
+.checks span{color:var(--mute)}
+.checks span b{color:var(--ink)}
+
+footer h3{margin-top:clamp(28px,4vw,44px);font-size:21px}
+.big{display:flex;gap:clamp(20px,4vw,56px);flex-wrap:wrap;margin-top:24px}
+.big div{font-size:15px;color:var(--mute)}
+.big strong{display:block;font-size:clamp(34px,5vw,48px);line-height:1;color:var(--ink);font-weight:800}
+
+dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:16px;border:0;background:var(--field2);color:var(--on);--ink:var(--on);--hair:#ffffff40}
+dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;justify-items:center}
+dialog .top{display:flex;width:100%;max-width:1240px;justify-content:space-between;align-items:center;font-weight:700;font-size:18px}
+dialog img{align-self:center;max-width:100%;max-height:100%;object-fit:contain;border-radius:14px}
+dialog .nav{display:flex;gap:10px}
+
+@media(max-width:860px){.close{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.close>div:first-child{grid-column:1/-1}.asks>li{grid-template-columns:minmax(0,1fr)}.row.phone,.row.tablet{grid-auto-columns:minmax(210px,38%)}}
+@media(max-width:700px){table,tbody,tr,th,td{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}tbody th[scope=row],td{width:auto;padding:0}tr{padding:14px 0;border-top:1px solid var(--hair)}tr.group{padding:30px 0 10px;border-top:0}th,td{border-top:0}th[scope=rowgroup]{padding:0}td{margin-top:6px}td::before{content:attr(data-l) ": ";font-weight:600;color:var(--mute)}.checks li{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.row.window{grid-auto-columns:88%}.row.window .wide{grid-column:auto}.row.phone,.row.tablet{grid-auto-columns:72%}.close,.stack,.pair{grid-template-columns:minmax(0,1fr)}.stack{grid-column:auto}.window .zoom span{height:340px}.window .zoom img{max-height:340px}}
+@media(prefers-reduced-motion:no-preference){.row{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header class="field">
+<h1>Kiln moves to your phone</h1>
+<p>You had to be in the studio to see how hot the kiln was, or to light it. Now you can do both from your phone.</p>
+<p>It's built and ready for review. These are real screenshots from the test app, with a made-up shelf.</p>
+<ul class="row phone" id="dark" aria-label="Screens in dark mode" tabindex="0"></ul>
+<div class="move" data-for="dark"><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button></div>
+</header>
+
+<section>
+<h2>What would help</h2>
+<p>Leave a comment here with the number, or send me a message.</p>
+<ol class="asks">
+<li>
+<div><h3>What goes under the temperature while it heats?</h3><p>Right now it's the chart, because that's when people wonder how long is left. The shelf would match the cooling screen, so nothing moves when the firing ends. I lean toward the chart.</p></div>
+<div class="pair">
+<figure><div class="shot dim"><img src="img/ask-chart.webp" width="780" height="880" alt="Under the temperature, a card called Tonight with a chart that climbs, holds and drops"></div><figcaption>A. The chart, as built</figcaption></figure>
+<figure><div class="shot dim"><img src="img/ask-shelf.webp" width="780" height="420" alt="Under the temperature, a card called Shelf: Twelve mugs, Glazed. Blue vase, Glazed. Ada's bowl, Drying"></div><figcaption>B. The shelf, from the cooling screen</figcaption></figure>
+</div>
+</li>
+<li><div><h3>Should Stop ask first?</h3><p>One tap stops the firing today. Asking would save a shelf of mugs from a pocket, and cost a second when something is wrong. I lean toward asking.</p></div></li>
+</ol>
+</section>
+
+<section>
+<div class="close">
+<div><h2>The temperature is the first thing you see</h2><p>The monitor on the wall gave every line the same small print. Now the temperature is big, with the time it's safe to open right under it, because those are the two things people check.</p></div>
+<figure><div class="shot dim"><img src="img/monitor.webp" width="440" height="640" alt="The old monitor in small plain type: Temp 412, State cooling, Program glaze, Started 07:40, Open at 18:40, then the shelf"></div><figcaption>Before, on the wall</figcaption></figure>
+<figure><div class="shot"><img src="img/temperature.webp" width="780" height="440" alt="A card that says Glaze firing, cooling, 412 degrees, Safe to open at 6:40 PM"></div><figcaption>After, on a phone</figcaption></figure>
+</div>
+<div class="small">
+<h3>Smaller ones</h3>
+<ul>
+<li>Times follow the phone, so 18:40 is 6:40 PM if that's how you read it.</li>
+<li>The shelf uses the names you typed. The monitor cut them down to two words.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>What the wall does, the phone does</h2>
+<p>Compared with the monitor in the studio, which isn't going away.</p>
+<table>
+<thead><tr><th scope="col">What</th><th scope="col">Wall</th><th scope="col">Phone</th></tr></thead>
+<tbody>
+<tr class="group"><th scope="rowgroup" colspan="3">Matches</th></tr>
+<tr><th scope="row">Programs</th><td data-l="Wall">Bisque and glaze.</td><td data-l="Phone">The same two, with the same temperatures.</td></tr>
+<tr><th scope="row">Shelf</th><td data-l="Wall">What's in the kiln, and whether it's glazed.</td><td data-l="Phone">Same.</td></tr>
+</tbody>
+<tbody>
+<tr class="group"><th scope="rowgroup" colspan="3">Different on purpose</th></tr>
+<tr><th scope="row">Starting time</th><td data-l="Wall">Always on screen.</td><td data-l="Phone">Gone. Everybody we asked wanted to know when it ends.</td></tr>
+<tr><th scope="row">How it heats</th><td data-l="Wall">Nothing.</td><td data-l="Phone">A chart, before you light it and while it runs. The wall has no room for one.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="field2">
+<h2>It holds up away from the studio</h2>
+<p>Tried on two phones with the test kiln, which gets hot and cooks nothing.</p>
+<ul class="checks">
+<li><b>Does it keep up?</b><span><b>Yes.</b> The phone was never more than two seconds behind the kiln.</span></li>
+<li><b>What if the phone loses its signal?</b><span><b>The kiln carries on.</b> The screen says how old the temperature is until it's back.</span></li>
+<li><b>Does it work with a screen reader?</b><span><b>Mostly.</b> Every button and number has a name. The chart only says "chart".</span></li>
+</ul>
+</section>
+
+<section>
+<h2>The same screens in light mode</h2>
+<ul class="row phone" id="light" aria-label="Screens in light mode" tabindex="0"></ul>
+<div class="move" data-for="light"><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button></div>
+</section>
+
+<footer>
+<h2>Where it stands</h2>
+<div class="big">
+<div><strong>2 taps</strong>to light a firing, down from nine button presses on the wall</div>
+</div>
+<h3>Works</h3>
+<ul>
+<li>Starting and stopping both programs on the test kiln.</li>
+<li>Watching a whole glaze firing from another building.</li>
+</ul>
+<h3>Not tested yet</h3>
+<ul>
+<li>A real kiln with real pots in it.</li>
+<li>Two people pressing Start at once.</li>
+</ul>
+<h3>Next</h3>
+<ul>
+<li>The two questions at the top.</li>
+<li>Words for the chart, so a screen reader can say when it peaks.</li>
+</ul>
+</footer>
+
+<dialog id="big" aria-labelledby="big-name">
+<div class="top"><span id="big-name" aria-live="polite"></span><button type="button" id="big-close">Close</button></div>
+<img id="big-img" alt="">
+<div class="nav"><button type="button" id="big-back">Previous</button><button type="button" id="big-on">Next</button></div>
+</dialog>
+
+<script type="application/json" id="screens">
+{
+  "modes": ["dark", "light"],
+  "ext": "webp",
+  "screens": [
+    { "key": "home", "name": "Cooling down", "alt": "412 degrees and safe to open at 6:40 PM, over a shelf of three pieces and a Start a firing button" },
+    { "key": "start", "name": "Starting a firing", "alt": "Bisque and Glaze with their temperatures and hours, Glaze picked, over a chart of how it heats and a Light it button" },
+    { "key": "firing", "name": "Heating up", "alt": "24 degrees and done tomorrow at 7:10 AM, over tonight's chart and a Stop button" }
+  ]
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const {modes,ext,screens}=JSON.parse($('screens').textContent);
+const shots=modes.flatMap(mode=>screens.map(s=>({...s,mode,src:`img/${s.key}-${mode}.${ext}`,label:modes.length>1?`${s.name}, ${mode}`:s.name})));
+const picture=s=>{const i=new Image();i.src=s.src;i.alt=`${s.alt}, ${s.mode} mode`;return i};
+for(const mode of modes){
+  const row=$(mode),move=document.querySelector(`[data-for=${mode}]`);
+  shots.forEach((s,at)=>{
+    if(s.mode!==mode)return;
+    const li=document.createElement('li'),b=document.createElement('button'),stage=document.createElement('span');
+    li.classList.toggle('wide',!!s.wide);li.classList.toggle('dim',!!s.dim);
+    b.type='button';b.className='zoom';b.dataset.at=at;
+    stage.append(picture(s));b.append(stage,s.name);li.append(b);row.append(li);
+  });
+  const step=d=>row.scrollBy({left:d*(row.firstElementChild.offsetWidth+16)});
+  move.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b)step(+b.dataset.step)});
+  row.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}});
+  const fits=new ResizeObserver(()=>move.classList.toggle('on',row.scrollWidth>row.clientWidth+4));
+  fits.observe(row);
+}
+const big=$('big');let at=0;
+const show=i=>{at=(i+shots.length)%shots.length;const s=shots[at],p=picture(s);$('big-img').src=p.src;$('big-img').alt=p.alt;$('big-name').textContent=s.label};
+document.addEventListener('click',e=>{const b=e.target.closest('.zoom');if(b){show(+b.dataset.at);big.showModal()}});
+$('big-close').onclick=()=>big.close();$('big-back').onclick=()=>show(at-1);$('big-on').onclick=()=>show(at+1);
+big.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(at+1);if(e.key==='ArrowLeft')show(at-1)});
+}
+</script>
+</body>
+</html>

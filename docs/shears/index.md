@@ -8,7 +8,7 @@ A Claude Code plugin for writing that doesn't read machine-made, reviews that fi
 - **Writing** Rewrite any text in a tone, strip what reads like AI wrote it, and rescue a reply you can't follow. [Writing](writing.md)
 - **Reviewers** Five review passes over your uncommitted work, each fixing what it finds before it reports. [Reviewers](reviewers.md)
 - **Memory** Sinus Flush, one cleanup pass over everything Claude remembers. [Memory](memory.md)
-- **Doc builders** Styled doc sets, Garden Tours, animated Claude sessions, honest rundowns and scoped build breakdowns. [Doc Builders](doc-builders.md)
+- **Doc builders** Styled doc sets, Show and Grow pages, Garden Tours, animated Claude sessions, honest rundowns and scoped build breakdowns. [Doc Builders](doc-builders.md)
 
 <!-- kicker: Step 1 -->
 ## Install

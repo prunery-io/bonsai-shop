@@ -27,6 +27,7 @@ Everything loads in your next Claude Code session.
 | `sinus-flush` | Memory cleanup: stale facts, broken links, misplaced rules |
 | `branded-user-docs` | Markdown doc sets rendered as styled Prunery pages |
 | `interaction-demos` | Animated Claude sessions for a docs page |
+| `show-and-grow` | Show a change while it can still move, and ask people for help with it: every screen, numbered questions, what's left |
 | `garden-tour` | Give a Garden Tour: a click-through page of what got built, on one link that keeps up |
 | `ground-truth` | Distill a hyped source into an honest Rundown |
 | `doody-docs` | Split a bloated requirements doc into scoped builds |

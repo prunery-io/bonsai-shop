@@ -539,6 +539,13 @@
 "text": "In the animated Claude sessions on these pages, the person types, and Claude runs tools and answers. The chapter buttons replay one part at a time. Each session is a small JSON file of steps, and the Markdown page carries the same session as a plain transcript that the build keeps in sync. {\"title\": \"Make a game\", \"height\": 400, \"chapters\": [{\"label\": \"Ask\", \"at\": 0, \"note\": \"Name the console and the game.\"}], \"seq\": [ {\"t\": \"user\", \"s\": \"Make me a PS1 game called dodge\"}, {\"t\": \"tool\", \"label\": \"Ran cart new ps1 dodge\"}, {\"t\": \"claude\", \"s\": \"**dodge** is running in RetroArch.\"}, {\"t\": \"idle\"}]}"
 },
 {
+"url": "shears/doc-builders#show-and-grow",
+"plugin": "Shears",
+"page": "Doc Builders",
+"heading": "Show and Grow",
+"text": "You show it, and people help it grow. One page has your change and the questions you're stuck on, so a teammate can weigh in without running anything. Ask Claude to make a Show and Grow, or to get some eyes on this. Every screen first: In dark and light, and each one opens full size. What would help: Up to three numbered questions, with a picture for each choice. People answer with the number. Changes up close: Before and after, with a few plain sentences. Matches and differs: A table beside the app it's supposed to line up with, and a reason for everything that doesn't. Where it stands: What works, what nobody has tried yet, and what's next. One link: It starts with mockups and gets rewritten until the change is merged. When it's finished, give people a Garden Tour."
+},
+{
 "url": "shears/doc-builders#garden-tour",
 "plugin": "Shears",
 "page": "Doc Builders",
@@ -571,7 +578,7 @@
 "plugin": "Shears",
 "page": "Shears",
 "heading": "The Kit",
-"text": "Writing: Rewrite any text in a tone, strip what reads like AI wrote it, and rescue a reply you can't follow. Writing Reviewers: Five review passes over your uncommitted work, each fixing what it finds before it reports. Reviewers Memory: Sinus Flush, one cleanup pass over everything Claude remembers. Memory Doc builders: Styled doc sets, Garden Tours, animated Claude sessions, honest rundowns and scoped build breakdowns. Doc Builders"
+"text": "Writing: Rewrite any text in a tone, strip what reads like AI wrote it, and rescue a reply you can't follow. Writing Reviewers: Five review passes over your uncommitted work, each fixing what it finds before it reports. Reviewers Memory: Sinus Flush, one cleanup pass over everything Claude remembers. Memory Doc builders: Styled doc sets, Show and Grow pages, Garden Tours, animated Claude sessions, honest rundowns and scoped build breakdowns. Doc Builders"
 },
 {
 "url": "shears/#install",

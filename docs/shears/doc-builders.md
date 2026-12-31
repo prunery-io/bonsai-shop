@@ -36,6 +36,20 @@ In the animated Claude sessions on these pages, the person types, and Claude run
   {"t": "idle"}]}
 ```
 
+<!-- kicker: While it can still change -->
+## Show and Grow
+
+You show it, and people help it grow. One page has your change and the questions you're stuck on, so a teammate can weigh in without running anything. Ask Claude to **make a Show and Grow**, or to **get some eyes on this**.
+
+- **Every screen first** In dark and light, and each one opens full size.
+- **What would help** Up to three numbered questions, with a picture for each choice. People answer with the number.
+- **Changes up close** Before and after, with a few plain sentences.
+- **Matches and differs** A table beside the app it's supposed to line up with, and a reason for everything that doesn't.
+- **Where it stands** What works, what nobody has tried yet, and what's next.
+- **One link** It starts with mockups and gets rewritten until the change is merged.
+
+When it's finished, give people a Garden Tour.
+
 <!-- kicker: Showing people around -->
 ## Garden Tour
 
