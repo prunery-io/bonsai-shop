@@ -53,8 +53,9 @@ you build in a session, for how the copy sounds. Take the shape from it, never a
 ### Screens
 
 The rows come from the JSON at the bottom. `key` is the file name without the mode, so `home` loads
-`img/home-dark.webp` and `img/home-light.webp`. `wide` takes two columns, `dim` darkens the backdrop. Clicking
-one opens it full size with arrows. An app with one mode gets one entry in `modes`, and the other row goes.
+`img/home-dark.webp` and `img/home-light.webp`. `width` and `height` are the picture's own, so the page doesn't jump
+while it loads. `wide` takes two columns, `dim` darkens the backdrop. Clicking one opens it full size with arrows. An
+app with one mode gets one entry in `modes`, and the other row goes.
 
 Change `class="row window"` to `class="row phone"` for phone screens and `class="row tablet"` for tablets, whose
 squarer corners keep the clock and battery in the picture. A TV or a full web page is a `window` with
@@ -69,7 +70,8 @@ Only the tokens change. Read them from the app's own theme.
 - `--acc` is the focus ring. It's set once for the page and once for the dark bands, and has to show on both.
 - Text on both bands has to pass 4.5 to 1.
 - An app with many themes uses its default one.
-- The template loads Figtree. Use the app's own font, and change or drop the Google Fonts link to match.
+- The template uses the reader's system font. To use the app's own, put the font file inside the page as a `data:` URL.
+  A font from Google or anywhere else tells them who opened the page.
 
 ## Pictures
 
@@ -91,7 +93,8 @@ This is what makes or breaks it. One screenshot people can't trust, and they sto
    scratch copy of the app and shoot that. The rows take picture files, so screenshot the drawing for those.
 9. **A busy first screen gets a circle** around what changed, and its caption says so. Leave everything else in the
    picture alone.
-10. **A state you had to force** says so in its caption, like a message that only comes up on hardware you don't have.
+10. **A photo from a phone** can carry where it was taken. Save it again without those details.
+11. **A state you had to force** says so in its caption, like a message that only comes up on hardware you don't have.
 
 Save WebP, 1200 px wide at most for a phone and 1640 for a window. Pictures go in `img/` beside `index.html`.
 
@@ -137,8 +140,8 @@ Garden Tour leaves that out.
    the live page, since a teammate may have edited it, and bring over any style a new section needs from the template.
 3. Shoot, look, fill it in.
 4. `node <this skill's folder>/check.mjs <folder>/index.html` until it says clean. It finds leftover placeholders,
-   dashes, missing alt text, too many questions, and pictures that are missing or unused. Unused ones matter
-   because anybody with the link can open everything in the folder.
+   dashes, missing alt text, too many questions, and pictures that are missing or unused. It also finds what the
+   reader shouldn't get: comments, photo details, unused pictures, and files loaded from another site.
 5. Serve the folder and look at it in a browser at 1280 and 375 wide, light and dark. Nothing scrolls sideways
    but the rows, no picture is cut off, and a screen opens full size and steps through.
 6. Publish `index.html` and each picture as one artifact. It starts private, so tell the person to share it before
